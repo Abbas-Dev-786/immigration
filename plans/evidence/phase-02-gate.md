@@ -181,3 +181,12 @@ skipped → expect 8/8), D1/D2 smoke outputs, and the SQL provenance checks in �
   raw `مریم رحیمی`, `۱ فروردین ۱۳۶۹` with `calendar_system: "jalali"`, `کابل`, relationship father `احمد رحیمی`, mother `فاطمه رحیمی` — all `approximate`, evidence-grade, quotes present.
 
 Both match the Phase 2 gate expectations. Remaining: UI re-run to 8/8 and SQL provenance checks.
+
+---
+
+## 6. Live gate closure (16 Dec 2026)
+
+- Reprocess with `extract_v2`/`extract_v3` + primary-subject guard → **8 mentions (one per document)**; live run summary **8 completed, 0 failed** (60.1 s first run; 20.5 s on the final re-run).
+- `candidate_matches = 28`, `match_evidence = 140` confirms 8 mentions × C(8,2) pairs.
+- Live fact dump verified provenance fields on every fact (`source_quote`, `source_page`, `source_locator_status`) and confirmed D6 has no `dob` fact.
+- **Phase 2: DONE.**

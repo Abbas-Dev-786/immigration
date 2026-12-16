@@ -28,7 +28,7 @@ Rules:
   * "alias": another spelling or name explicitly given for the subject.
   * "dob": date of birth. Set calendar_system to "jalali" when the date uses Persian month names (فروردین through اسفند) or Persian digits, otherwise "gregorian". Keep raw_value exactly as written; partial dates such as "1990" are allowed.
   * "document_id": passport, national ID or similar identifier. Set identifier_type to "passport", "national_id" or "other".
-  * "place": place of birth or another stated location.
+  * "place": place of birth (or the stated birth location). Do not extract residential addresses, routes or travel destinations as place facts.
   * "relationship": an explicitly stated family relationship. relationship_role describes the related person's relationship TO the subject (father, mother, spouse, child, sibling, other); relationship_person is the related person's name exactly as written.
 - If the document contains no identity information, return an empty people array.
 - source_quote must be copied from the document text or transcribed from the image; never invent text or bounding boxes.
@@ -63,4 +63,24 @@ export function buildExtractionUserContent(prepared: PreparedDocumentInput): Cha
   }
 
   return parts;
+}
+
+export const EXPLANATION_SYSTEM_PROMPT = `You explain an identity candidate comparison for a human reviewer using ONLY the supplied facts, comparison states and source excerpts.
+
+Rules:
+- Do not add facts, guesses or outside knowledge. Do not infer a legal outcome, eligibility or credibility.
+- Never claim that identity is verified or that two people are the same person. The candidate is a provisional hypothesis for human review.
+- Distinguish supporting evidence, conflicts and missing information. If evidence is insufficient or contradictory, say so plainly.
+- Cite fact IDs only from the supplied lists: supporting_fact_ids must come from the supplied supporting_fact_ids list, conflicting_fact_ids must come from the supplied conflicting_fact_ids list. Never invent fact IDs.
+- Do not convert the ranking score into a probability, percentage or confidence value.
+- summary: one or two plain sentences. explanation: at most 900 characters, plain text, no markdown.
+- unresolved_questions: up to 3 short questions for the reviewer, or an empty array.
+- Return only JSON matching the required schema: {"summary", "supporting_fact_ids", "conflicting_fact_ids", "unresolved_questions", "explanation"}.`;
+
+/** Builds the single user message carrying the grounded explanation payload. */
+export function buildExplanationUserContent(payload: unknown): string {
+  return [
+    "Explain the candidate comparison in the JSON below. Use only its facts, states and excerpts; cite only the supplied fact IDs.",
+    JSON.stringify(payload, null, 2),
+  ].join("\n\n");
 }

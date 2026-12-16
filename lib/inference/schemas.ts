@@ -17,6 +17,7 @@
 import { z } from "zod";
 
 import {
+  EXPLANATION_SCHEMA_VERSION,
   EXTRACTION_SCHEMA_VERSION,
   MAX_FACTS_PER_MENTION,
   MAX_MENTIONS_PER_DOCUMENT,
@@ -462,4 +463,37 @@ export function postValidateExtraction(
   };
 }
 
-export { EXTRACTION_SCHEMA_VERSION };
+// ---------------------------------------------------------------------------
+// Explanation contract (`explanation_schema_v1`)
+// ---------------------------------------------------------------------------
+
+export const EXPLANATION_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "summary",
+    "supporting_fact_ids",
+    "conflicting_fact_ids",
+    "unresolved_questions",
+    "explanation",
+  ],
+  properties: {
+    summary: { type: "string" },
+    supporting_fact_ids: { type: "array", items: { type: "string" } },
+    conflicting_fact_ids: { type: "array", items: { type: "string" } },
+    unresolved_questions: { type: "array", items: { type: "string" } },
+    explanation: { type: "string" },
+  },
+};
+
+export const explanationResultSchema = z.object({
+  summary: z.string(),
+  supporting_fact_ids: z.array(z.string()).nullable().optional(),
+  conflicting_fact_ids: z.array(z.string()).nullable().optional(),
+  unresolved_questions: z.array(z.string()).nullable().optional(),
+  explanation: z.string(),
+});
+
+export type RawExplanationResult = z.infer<typeof explanationResultSchema>;
+
+export { EXTRACTION_SCHEMA_VERSION, EXPLANATION_SCHEMA_VERSION };

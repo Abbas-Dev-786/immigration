@@ -14,7 +14,8 @@
     "test:unit": "vitest run tests/unit",
     "fixtures:generate": "node scripts/generate-fixtures.mjs",
     "test:integration": "vitest run tests/integration",
-    "smoke:extract": "tsx --tsconfig scripts/tsconfig.json scripts/smoke-extract.ts"
+    "smoke:extract": "tsx --tsconfig scripts/tsconfig.json scripts/smoke-extract.ts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

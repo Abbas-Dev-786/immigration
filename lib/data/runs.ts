@@ -25,3 +25,19 @@ export async function getLatestRun(
   }
   return data ?? null;
 }
+
+export async function listRuns(
+  supabase: TypedSupabaseClient,
+  caseId: string,
+): Promise<ProcessingRunRow[]> {
+  const { data, error } = await supabase
+    .from("processing_runs")
+    .select("*")
+    .eq("case_id", caseId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new AppError("DB_ERROR", { message: "Could not load processing runs.", cause: error });
+  }
+  return data ?? [];
+}

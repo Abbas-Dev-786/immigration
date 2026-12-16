@@ -149,7 +149,10 @@ Different known types (passport vs national_id) → `not_comparable`
 ### 4.6 Places (`lib/normalization/places.ts`)
 
 Tokenize + transliterate + drop country tokens (`afghanistan`); equal → `agree`
-(`place_exact` or `place_transliteration`); else `conflict` (`place_no_match`).
+(`place_exact` or `place_transliteration`); if one token set is a subset of the
+other (e.g. `kabul` ⊂ `kart e char district 3 kabul`) → `possible_equivalent`
+(`place_component_subset`); else `conflict` (`place_no_match`). A value that is
+only a dropped country token becomes empty → `not_comparable` (`place_empty`).
 One side missing → `missing`.
 
 ### 4.7 Relationships (`lib/normalization/relationships.ts`)

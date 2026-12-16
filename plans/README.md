@@ -34,10 +34,10 @@ installed in `.agents/skills/`.
 | Phase | Status | Gate evidence artifact |
 |---|---|---|
 | 0 — Docs, fixtures, schema, scaffold, env | ☑ done | `fixtures/synthetic-case/files/*` (8 files), `fixtures/answer-key.json`, `supabase/migrations/0001_init.sql`, `.env` var names |
-| 1 — Foundations: auth + data + cases | ◐ static gates green; live gates pending user run | `plans/evidence/phase-01-gate.md` |
-| 2 — Ingestion + extraction pipeline | ◐ static gates green; live Fireworks gates pending user run | `plans/evidence/phase-02-gate.md` |
-| 3 — Normalization + reconciliation | ◐ static gates green (28/28 states, 28/28 labels); live run pending user | `plans/evidence/phase-03-gate.md` |
-| 4 — Explanation + graph + review UI | ☐ pending | `plans/evidence/phase-04-gate.md` |
+| 1 — Foundations: auth + data + cases | ☑ done | `plans/evidence/phase-01-gate.md` |
+| 2 — Ingestion + extraction pipeline | ☑ done | `plans/evidence/phase-02-gate.md` |
+| 3 — Normalization + reconciliation | ☑ done (live 28/11/6/1/10 matches answer key) | `plans/evidence/phase-03-gate.md` |
+| 4 — Explanation + graph + review UI | ◐ static gates green; live UI/E2E pending user | `plans/evidence/phase-04-gate.md` |
 | 5 — Evaluation + benchmark + demo | ☐ pending | `plans/evidence/phase-05-gate.md` |
 | 6 — Hardening + deploy + submission | ☐ pending | `plans/evidence/phase-06-gate.md` |
 

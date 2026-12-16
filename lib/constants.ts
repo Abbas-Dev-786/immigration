@@ -17,7 +17,7 @@ export const SYNTHETIC_DATA_BANNER =
 // Version identifiers (recorded on processing runs)
 // ---------------------------------------------------------------------------
 
-export const PROMPT_VERSION = "extract_v2" as const;
+export const PROMPT_VERSION = "extract_v3" as const;
 export const EXPLAIN_PROMPT_VERSION = "explain_v1" as const;
 export const EXTRACTION_SCHEMA_VERSION = "extraction_schema_v1" as const;
 export const EXPLANATION_SCHEMA_VERSION = "explanation_schema_v1" as const;

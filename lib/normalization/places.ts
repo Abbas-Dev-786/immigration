@@ -43,5 +43,20 @@ export function comparePlaces(a: string, b: string): PlaceComparison {
       detail,
     };
   }
+
+  // One place value contained in the other is compatible, not contradictory
+  // (e.g. a residential address "Kart-e-Char, District 3, Kabul" contains "Kabul").
+  const [shorter, longer] =
+    placeA.tokens.length <= placeB.tokens.length
+      ? [placeA.tokens, placeB.tokens]
+      : [placeB.tokens, placeA.tokens];
+  if (shorter.length > 0 && shorter.every((token) => longer.includes(token))) {
+    return {
+      status: "possible_equivalent",
+      method: "place_component_subset",
+      detail: { ...detail, reason: "one place value is contained in the other" },
+    };
+  }
+
   return { status: "conflict", method: "place_no_match", detail };
 }

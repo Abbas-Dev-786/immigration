@@ -155,3 +155,51 @@ conflicts), inflating candidates and conflicts.
    with `extract_v2`; old mentions/candidates are replaced).
 3. Expect: 8 mentions (one per doc), **28 candidates, 140 evidence rows**, split
    high 11 / mixed 6 / insufficient 1 / conflicting 10.
+
+---
+
+## 6. Fix log #2 — 15 conflicting labels after reprocess (expected 10)
+
+**Observed (user, live SQL):** 28 candidates / 140 evidence rows (8 mentions ✓),
+but split high 7 / mixed 5 / insufficient 1 / conflicting 15. All five unexpected
+conflicts were `place=conflict (place_no_match)` on D3 × {D1, D2, D5, D6, D8}.
+
+**Diagnosis (from the live fact dump):** D3 (previous application) extracted two
+`place` facts: `Kabul, Afghanistan` (place of birth) **and**
+`Kart-e-Char, District 3, Kabul` (residential address). Comparing the address
+tokens against `KABUL` produced `place_no_match`; conflict precedence then
+overrode the agreeing `Kabul` pair in the group. D7's extra `AFGHANISTAN` place
+fact was already harmless (country token dropped → `not_comparable`).
+
+**Fix:**
+- `comparePlaces`: if one token set is a subset of the other (e.g. `kabul` ⊂
+  `kart e char district 3 kabul`) → `possible_equivalent`
+  (`place_component_subset`) instead of `conflict`. Agreeing pairs still win by
+  precedence, so D3's place group is `agree` again.
+- `PROMPT_VERSION` → `extract_v3`: `place` = place of birth only; residential
+  addresses, routes and travel destinations must not be extracted as place facts.
+- New fixture `tests/fixtures/extraction-snapshot-live.json` reproduces the real
+  live extraction (surname-first name order, D3 address place fact, D7 country
+  place fact, raw relationship values). The matrix test now runs **both**
+  snapshots through all 28 pairs against the answer key, plus two targeted
+  regression tests for the address/country place facts.
+- Suite: **19 files, 144/144 tests**; typecheck + lint clean.
+
+**Re-verification (user):** no reprocess needed — click **Run analysis** (8
+completed docs are skipped; reconciliation re-runs on the existing facts with the
+new place rule). Expect **28 candidates / 140 evidence rows / high 11 · mixed 6 ·
+insufficient 1 · conflicting 10**. Optionally tick **Reprocess completed
+documents** later to also drop the address fact at extraction time (`extract_v3`).
+
+---
+
+## 7. Live gate closure (16 Dec 2026)
+
+After the place-subset fix, the live re-run produced:
+
+| candidates | high | mixed | insufficient | conflicting |
+|---|---|---|---|---|
+| 28 | 11 | 6 | 1 | 10 |
+
+UI summary: *Run completed in 20.5 s — 8 completed, 0 failed · Candidates 28 · Conflicts 10*.
+This matches `fixtures/answer-key.json` exactly. **Phase 3: DONE.**

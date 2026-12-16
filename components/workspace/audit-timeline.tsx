@@ -1,0 +1,162 @@
+import {
+  AlertTriangleIcon,
+  CheckCircle2Icon,
+  Clock3Icon,
+  FilePlusIcon,
+  FileTextIcon,
+  PlayIcon,
+  ScaleIcon,
+  Trash2Icon,
+} from "lucide-react";
+
+import { getReviewActionLabel, shortDocumentLabel } from "@/lib/labels";
+import { formatDateTime } from "@/lib/format";
+import type { AuditEventItem, CandidateWithEvidence, Json } from "@/lib/types";
+
+function payloadString(payload: Record<string, Json> | null, key: string): string | null {
+  if (payload === null) return null;
+  const value = payload[key];
+  return typeof value === "string" ? value : null;
+}
+
+function payloadNumber(payload: Record<string, Json> | null, key: string): number | null {
+  if (payload === null) return null;
+  const value = payload[key];
+  return typeof value === "number" ? value : null;
+}
+
+function describeEvent(
+  event: AuditEventItem,
+  candidateLabels: ReadonlyMap<string, string>,
+): { readonly title: string; readonly detail: string | null } {
+  const payload = event.payload;
+  switch (event.eventType) {
+    case "case_created":
+      return { title: "Case created", detail: null };
+    case "demo_case_loaded":
+      return { title: "Synthetic demo case loaded", detail: null };
+    case "document_uploaded": {
+      const filename = payloadString(payload, "filename");
+      return { title: `Document uploaded${filename !== null ? `: ${filename}` : ""}`, detail: null };
+    }
+    case "document_deleted": {
+      const filename = payloadString(payload, "filename");
+      return { title: `Document removed${filename !== null ? `: ${filename}` : ""}`, detail: null };
+    }
+    case "run_started": {
+      const mode = payloadString(payload, "mode");
+      return { title: `Analysis run started${mode !== null ? ` (${mode})` : ""}`, detail: null };
+    }
+    case "document_completed": {
+      const mentions = payloadNumber(payload, "mentionCount");
+      const facts = payloadNumber(payload, "factCount");
+      return {
+        title: "Document extraction completed",
+        detail: mentions !== null && facts !== null ? `${mentions} mention(s), ${facts} fact(s)` : null,
+      };
+    }
+    case "document_failed": {
+      const code = payloadString(payload, "errorCode");
+      return { title: "Document extraction failed", detail: code };
+    }
+    case "run_completed": {
+      const status = payloadString(payload, "status");
+      const completed = payloadNumber(payload, "documentsCompleted");
+      const failed = payloadNumber(payload, "documentsFailed");
+      return {
+        title: `Analysis run ${status ?? "finished"}`,
+        detail:
+          completed !== null && failed !== null
+            ? `${completed} completed, ${failed} failed`
+            : null,
+      };
+    }
+    case "review_accepted":
+    case "review_rejected":
+    case "review_deferred":
+    case "review_reopened": {
+      const candidateId = payloadString(payload, "candidateId");
+      const label = candidateId !== null ? candidateLabels.get(candidateId) : undefined;
+      const action = event.eventType.replace(/^review_/, "");
+      const note = payloadString(payload, "note");
+      return {
+        title: `Review: ${getReviewActionLabel(action)}${label !== undefined ? ` — ${label}` : ""}`,
+        detail: note,
+      };
+    }
+    default:
+      return { title: event.eventType.replace(/_/g, " "), detail: null };
+  }
+}
+
+function eventIcon(eventType: string) {
+  if (eventType.startsWith("review_")) {
+    return eventType === "review_rejected" ? AlertTriangleIcon : CheckCircle2Icon;
+  }
+  switch (eventType) {
+    case "case_created":
+    case "demo_case_loaded":
+      return ScaleIcon;
+    case "document_uploaded":
+      return FilePlusIcon;
+    case "document_deleted":
+      return Trash2Icon;
+    case "run_started":
+    case "run_completed":
+      return PlayIcon;
+    case "document_failed":
+      return AlertTriangleIcon;
+    case "document_completed":
+      return FileTextIcon;
+    default:
+      return Clock3Icon;
+  }
+}
+
+export interface AuditTimelineProps {
+  readonly events: readonly AuditEventItem[];
+  readonly candidates: readonly CandidateWithEvidence[];
+}
+
+export function AuditTimeline({ events, candidates }: AuditTimelineProps) {
+  const candidateLabels = new Map(
+    candidates.map((candidate) => [
+      candidate.id,
+      `${shortDocumentLabel(candidate.mentionA.documentFilename)} ↔ ${shortDocumentLabel(candidate.mentionB.documentFilename)}`,
+    ]),
+  );
+
+  if (events.length === 0) {
+    return (
+      <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+        No audit events yet.
+      </p>
+    );
+  }
+
+  return (
+    <ol className="flex flex-col gap-2" aria-label="Audit timeline">
+      {events.map((event) => {
+        const described = describeEvent(event, candidateLabels);
+        const Icon = eventIcon(event.eventType);
+        return (
+          <li key={event.id} className="flex items-start gap-3 rounded-2xl border p-3 text-sm">
+            <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-medium">{described.title}</p>
+                <p className="text-xs text-muted-foreground">{formatDateTime(event.createdAt)}</p>
+              </div>
+              {described.detail !== null ? (
+                <p className="mt-0.5 text-xs text-muted-foreground">{described.detail}</p>
+              ) : null}
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                {event.actorEmail ?? "System / pipeline"}
+              </p>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

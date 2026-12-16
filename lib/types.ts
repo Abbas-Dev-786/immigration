@@ -48,9 +48,14 @@ import type { ErrorBody } from "@/lib/errors";
 import type {
   AttributeFactRow,
   CaseRow,
+  ComparisonStatus,
   DocumentRow,
+  ExplanationStatus,
+  Json,
   MentionExtractionStatus,
   ProcessingRunRow,
+  ReviewAction,
+  ReviewStatus,
 } from "@/lib/supabase/database.types";
 
 /** Authenticated user derived from verified JWT claims (`getClaims()`). */
@@ -127,4 +132,91 @@ export interface RunsResponse {
 export interface RunDetailResponse {
   readonly run: ProcessingRunRow;
   readonly documents: DocumentRow[];
+}
+
+/** Person-mention summary embedded in a candidate (facts included for quotes). */
+export interface CandidateMentionSummary {
+  readonly id: string;
+  readonly mentionKey: string;
+  readonly displayName: string | null;
+  readonly roleInDocument: string | null;
+  readonly documentId: string;
+  readonly documentFilename: string;
+  readonly facts: AttributeFactRow[];
+}
+
+/** One attribute-group evidence row of a candidate. */
+export interface CandidateEvidenceItem {
+  readonly id: string;
+  readonly attributeType: string;
+  readonly factAId: string | null;
+  readonly factBId: string | null;
+  readonly comparisonStatus: ComparisonStatus;
+  readonly comparisonMethod: string;
+  readonly details: Json;
+}
+
+/** Append-only review decision shown in the candidate panel. */
+export interface CandidateReviewEventItem {
+  readonly id: string;
+  readonly action: ReviewAction;
+  readonly note: string | null;
+  readonly actorEmail: string | null;
+  readonly previousStatus: string;
+  readonly newStatus: string;
+  readonly createdAt: string;
+}
+
+/** Candidate match with both mentions, evidence and review history. */
+export interface CandidateWithEvidence {
+  readonly id: string;
+  readonly caseId: string;
+  readonly rankingScore: number;
+  readonly rankingBreakdown: Json;
+  readonly reviewLabel: string | null;
+  readonly reviewStatus: ReviewStatus;
+  readonly conflictCount: number;
+  readonly explanation: string | null;
+  readonly explanationFactIds: string[];
+  readonly explanationStatus: ExplanationStatus;
+  readonly mentionA: CandidateMentionSummary;
+  readonly mentionB: CandidateMentionSummary;
+  readonly evidence: CandidateEvidenceItem[];
+  readonly reviewEvents: CandidateReviewEventItem[];
+}
+
+/** `GET /api/cases/[caseId]/candidates` response. */
+export interface CandidatesResponse {
+  readonly candidates: CandidateWithEvidence[];
+}
+
+/** One chronological audit entry (case event or review decision). */
+export interface AuditEventItem {
+  readonly id: string;
+  readonly source: "case" | "review";
+  readonly eventType: string;
+  readonly actorEmail: string | null;
+  readonly payload: Record<string, Json> | null;
+  readonly createdAt: string;
+}
+
+/** `GET /api/cases/[caseId]/audit` response. */
+export interface AuditResponse {
+  readonly events: AuditEventItem[];
+}
+
+/** `POST /api/candidates/[candidateId]/review` response. */
+export interface ReviewActionResponse {
+  readonly candidate: { readonly id: string; readonly reviewStatus: ReviewStatus };
+  readonly event: CandidateReviewEventItem;
+}
+
+/** `POST /api/candidates/[candidateId]/explain` response. */
+export interface ExplanationResponse {
+  readonly candidate: {
+    readonly id: string;
+    readonly explanation: string | null;
+    readonly explanationFactIds: string[];
+    readonly explanationStatus: ExplanationStatus;
+  };
 }
