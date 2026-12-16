@@ -1,0 +1,261 @@
+{
+  "version": "1.0",
+  "generated": "2026-12-16",
+  "note": "Human-authored ground truth for evaluation and demo narration only. Never send this file to any model and never load it into the application runtime. All persons, numbers, and dates are fictional.",
+  "case": {
+    "title": "Synthetic Demo Case — Maryam Rahimi",
+    "description": "Eight fictional records for the IdentityGraph hackathon demo: one person described inconsistently across seven records, one lookalike person in a second passport extract, and one contradictory relationship claim.",
+    "is_synthetic": true
+  },
+  "fictional_persons": {
+    "A": {
+      "label": "Primary subject (true identity across D1–D6, D8)",
+      "canonical_name": "Maryam Rahimi",
+      "aliases": ["Mariam Rahimi", "Maryam Rahimee", "M RAHIMI"],
+      "dob_gregorian": "1990-03-21",
+      "dob_jalali": "1369-01-01",
+      "place_of_birth": "Kabul",
+      "passport_number": "P1234567",
+      "national_id": "13-0441-0076",
+      "father": "Ahmad Rahimi",
+      "mother": "Fatima Rahimi",
+      "documents": ["D1", "D2", "D3", "D4", "D5", "D6", "D8"]
+    },
+    "B": {
+      "label": "Lookalike person (different individual)",
+      "canonical_name": "Mariam Rahimi",
+      "dob_gregorian": "1991-03-21",
+      "place_of_birth": "Herat",
+      "passport_number": "P7654321",
+      "documents": ["D7"]
+    }
+  },
+  "documents": [
+    {
+      "id": "D1",
+      "filename": "D1-passport-extract.pdf",
+      "format": "text_pdf",
+      "ingestion_path": "text",
+      "fictional_person": "A",
+      "mention_key": "p1",
+      "role_in_document": "passport holder",
+      "deliberate_complication": "Primary Latin-script name and Gregorian date",
+      "expected_facts": [
+        {"attribute_type": "name", "raw_value": "MARYAM RAHIMI", "source_page": 1},
+        {"attribute_type": "dob", "raw_value": "21 MAR 1990", "source_page": 1},
+        {"attribute_type": "place", "raw_value": "KABUL", "source_page": 1},
+        {"attribute_type": "document_id", "identifier_type": "passport", "raw_value": "P1234567", "source_page": 1}
+      ]
+    },
+    {
+      "id": "D2",
+      "filename": "D2-birth-certificate.pdf",
+      "format": "scanned_pdf",
+      "ingestion_path": "vision",
+      "fictional_person": "A",
+      "mention_key": "p1",
+      "role_in_document": "subject",
+      "deliberate_complication": "Name in Dari/Persian script and a Jalali (Solar Hijri) date of birth",
+      "expected_facts": [
+        {"attribute_type": "name", "raw_value": "مریم رحیمی", "source_page": 1},
+        {"attribute_type": "dob", "raw_value": "۱ فروردین ۱۳۶۹", "calendar_system": "jalali", "source_page": 1},
+        {"attribute_type": "place", "raw_value": "کابل", "source_page": 1},
+        {"attribute_type": "relationship", "relationship_role": "father", "relationship_person": "Ahmad Rahimi", "raw_value": "نام پدر: احمد رحیمی", "source_page": 1},
+        {"attribute_type": "relationship", "relationship_role": "mother", "relationship_person": "Fatima Rahimi", "raw_value": "نام مادر: فاطمه رحیمی", "source_page": 1}
+      ]
+    },
+    {
+      "id": "D3",
+      "filename": "D3-previous-application.pdf",
+      "format": "text_pdf",
+      "ingestion_path": "text",
+      "fictional_person": "A",
+      "mention_key": "p1",
+      "role_in_document": "applicant",
+      "deliberate_complication": "Reordered name fields (surname first) and an older transliteration as an alias",
+      "expected_facts": [
+        {"attribute_type": "name", "raw_value": "Maryam Rahimi", "source_page": 1},
+        {"attribute_type": "alias", "raw_value": "Mariam Rahimi", "source_page": 1},
+        {"attribute_type": "dob", "raw_value": "21/03/1990", "source_page": 1},
+        {"attribute_type": "place", "raw_value": "Kabul, Afghanistan", "source_page": 1},
+        {"attribute_type": "document_id", "identifier_type": "passport", "raw_value": "P1234567", "source_page": 1}
+      ]
+    },
+    {
+      "id": "D4",
+      "filename": "D4-travel-record.txt",
+      "format": "txt",
+      "ingestion_path": "text",
+      "fictional_person": "A",
+      "mention_key": "p1",
+      "role_in_document": "passenger",
+      "deliberate_complication": "Abbreviated name and partial date (year only)",
+      "expected_facts": [
+        {"attribute_type": "name", "raw_value": "M RAHIMI", "source_page": 1},
+        {"attribute_type": "dob", "raw_value": "1990", "source_page": 1},
+        {"attribute_type": "document_id", "identifier_type": "passport", "raw_value": "P1234567", "source_page": 1}
+      ]
+    },
+    {
+      "id": "D5",
+      "filename": "D5-family-attestation.pdf",
+      "format": "text_pdf",
+      "ingestion_path": "text",
+      "fictional_person": "A",
+      "mention_key": "p1",
+      "role_in_document": "attested person",
+      "deliberate_complication": "Relationship evidence and a variant spelling of the surname",
+      "expected_facts": [
+        {"attribute_type": "name", "raw_value": "Maryam Rahimi", "source_page": 1},
+        {"attribute_type": "alias", "raw_value": "Maryam Rahimee", "source_page": 1},
+        {"attribute_type": "dob", "raw_value": "21 March 1990", "source_page": 1},
+        {"attribute_type": "place", "raw_value": "Kabul", "source_page": 1},
+        {"attribute_type": "relationship", "relationship_role": "father", "relationship_person": "Ahmad Rahimi", "raw_value": "is my daughter (attested by Ahmad Rahimi)", "source_page": 1}
+      ]
+    },
+    {
+      "id": "D6",
+      "filename": "D6-government-record.pdf",
+      "format": "text_pdf",
+      "ingestion_path": "text",
+      "fictional_person": "A",
+      "mention_key": "p1",
+      "role_in_document": "household member",
+      "deliberate_complication": "Date of birth explicitly not recorded; national ID instead of passport",
+      "expected_facts": [
+        {"attribute_type": "name", "raw_value": "Maryam Rahimi", "source_page": 1},
+        {"attribute_type": "relationship", "relationship_role": "father", "relationship_person": "Ahmad Rahimi", "raw_value": "Father's name: Ahmad Rahimi", "source_page": 1},
+        {"attribute_type": "document_id", "identifier_type": "national_id", "raw_value": "13-0441-0076", "source_page": 1},
+        {"attribute_type": "place", "raw_value": "Kabul", "source_page": 1}
+      ],
+      "expected_absent": [
+        {"attribute_type": "dob", "reason": "The record states '[not recorded]'; no date-of-birth fact may be emitted."}
+      ]
+    },
+    {
+      "id": "D7",
+      "filename": "D7-second-passport.png",
+      "format": "png",
+      "ingestion_path": "vision",
+      "fictional_person": "B",
+      "mention_key": "p1",
+      "role_in_document": "passport holder",
+      "deliberate_complication": "Plausible lookalike belonging to a different fictional person (different DOB, place, passport number)",
+      "expected_facts": [
+        {"attribute_type": "name", "raw_value": "MARIAM RAHIMI", "source_page": 1},
+        {"attribute_type": "dob", "raw_value": "21 MAR 1991", "source_page": 1},
+        {"attribute_type": "place", "raw_value": "HERAT", "source_page": 1},
+        {"attribute_type": "document_id", "identifier_type": "passport", "raw_value": "P7654321", "source_page": 1}
+      ]
+    },
+    {
+      "id": "D8",
+      "filename": "D8-supporting-statement.txt",
+      "format": "txt",
+      "ingestion_path": "text",
+      "fictional_person": "A",
+      "mention_key": "p1",
+      "role_in_document": "subject",
+      "deliberate_complication": "One contradictory relationship claim: calls Ahmad Rahimi her brother, while D2/D5/D6 say he is her father",
+      "expected_facts": [
+        {"attribute_type": "name", "raw_value": "Maryam Rahimi", "source_page": 1},
+        {"attribute_type": "place", "raw_value": "Kabul", "source_page": 1},
+        {"attribute_type": "dob", "raw_value": "1990", "source_page": 1},
+        {"attribute_type": "relationship", "relationship_role": "sibling", "relationship_person": "Ahmad Rahimi", "raw_value": "She is the sister of Ahmad Rahimi.", "source_page": 1}
+      ]
+    }
+  ],
+  "expected_links": {
+    "same_person": [
+      ["D1", "D2"], ["D1", "D3"], ["D1", "D4"], ["D1", "D5"], ["D1", "D6"],
+      ["D2", "D3"], ["D2", "D4"], ["D2", "D5"], ["D2", "D6"],
+      ["D3", "D4"], ["D3", "D5"], ["D3", "D6"],
+      ["D4", "D5"], ["D4", "D6"],
+      ["D5", "D6"]
+    ],
+    "unresolved": [
+      ["D1", "D8"], ["D2", "D8"], ["D3", "D8"], ["D4", "D8"], ["D5", "D8"], ["D6", "D8"]
+    ],
+    "different_person": [
+      ["D1", "D7"], ["D2", "D7"], ["D3", "D7"], ["D4", "D7"], ["D5", "D7"], ["D6", "D7"], ["D7", "D8"]
+    ]
+  },
+  "expected_attribute_states": {
+    "D1|D2": {"name": "possible_equivalent", "dob": "agree", "document_id": "missing", "place": "agree", "relationship": "missing"},
+    "D1|D3": {"name": "agree", "dob": "agree", "document_id": "agree", "place": "agree", "relationship": "missing"},
+    "D1|D4": {"name": "possible_equivalent", "dob": "possible_equivalent", "document_id": "agree", "place": "missing", "relationship": "missing"},
+    "D1|D5": {"name": "agree", "dob": "agree", "document_id": "missing", "place": "agree", "relationship": "missing"},
+    "D1|D6": {"name": "agree", "dob": "missing", "document_id": "not_comparable", "place": "agree", "relationship": "missing"},
+    "D1|D7": {"name": "possible_equivalent", "dob": "conflict", "document_id": "conflict", "place": "conflict", "relationship": "missing"},
+    "D1|D8": {"name": "agree", "dob": "possible_equivalent", "document_id": "missing", "place": "agree", "relationship": "missing"},
+    "D2|D3": {"name": "possible_equivalent", "dob": "agree", "document_id": "missing", "place": "agree", "relationship": "missing"},
+    "D2|D4": {"name": "possible_equivalent", "dob": "possible_equivalent", "document_id": "missing", "place": "missing", "relationship": "missing"},
+    "D2|D5": {"name": "possible_equivalent", "dob": "agree", "document_id": "missing", "place": "agree", "relationship": "agree"},
+    "D2|D6": {"name": "possible_equivalent", "dob": "missing", "document_id": "missing", "place": "agree", "relationship": "agree"},
+    "D2|D7": {"name": "possible_equivalent", "dob": "conflict", "document_id": "missing", "place": "conflict", "relationship": "missing"},
+    "D2|D8": {"name": "possible_equivalent", "dob": "possible_equivalent", "document_id": "missing", "place": "agree", "relationship": "conflict"},
+    "D3|D4": {"name": "possible_equivalent", "dob": "possible_equivalent", "document_id": "agree", "place": "missing", "relationship": "missing"},
+    "D3|D5": {"name": "agree", "dob": "agree", "document_id": "missing", "place": "agree", "relationship": "missing"},
+    "D3|D6": {"name": "agree", "dob": "missing", "document_id": "not_comparable", "place": "agree", "relationship": "missing"},
+    "D3|D7": {"name": "possible_equivalent", "dob": "conflict", "document_id": "conflict", "place": "conflict", "relationship": "missing"},
+    "D3|D8": {"name": "agree", "dob": "possible_equivalent", "document_id": "missing", "place": "agree", "relationship": "missing"},
+    "D4|D5": {"name": "possible_equivalent", "dob": "possible_equivalent", "document_id": "missing", "place": "missing", "relationship": "missing"},
+    "D4|D6": {"name": "possible_equivalent", "dob": "missing", "document_id": "not_comparable", "place": "missing", "relationship": "missing"},
+    "D4|D7": {"name": "possible_equivalent", "dob": "conflict", "document_id": "conflict", "place": "missing", "relationship": "missing"},
+    "D4|D8": {"name": "possible_equivalent", "dob": "agree", "document_id": "missing", "place": "missing", "relationship": "missing"},
+    "D5|D6": {"name": "agree", "dob": "missing", "document_id": "missing", "place": "agree", "relationship": "agree"},
+    "D5|D7": {"name": "possible_equivalent", "dob": "conflict", "document_id": "missing", "place": "conflict", "relationship": "missing"},
+    "D5|D8": {"name": "agree", "dob": "possible_equivalent", "document_id": "missing", "place": "agree", "relationship": "conflict"},
+    "D6|D7": {"name": "possible_equivalent", "dob": "missing", "document_id": "not_comparable", "place": "conflict", "relationship": "missing"},
+    "D6|D8": {"name": "agree", "dob": "missing", "document_id": "missing", "place": "agree", "relationship": "conflict"},
+    "D7|D8": {"name": "possible_equivalent", "dob": "conflict", "document_id": "missing", "place": "conflict", "relationship": "missing"}
+  },
+  "expected_review_labels_v1": {
+    "note": "Derived from ranking config v1 (weights: name 35, dob 30, document_id 20, place 10, relationship 5; partial credit 0.6; conflicts override; coverage rules). Update if the scoring config is tuned.",
+    "D1|D2": "high_support_needs_review",
+    "D1|D3": "high_support_needs_review",
+    "D1|D4": "mixed_evidence_needs_review",
+    "D1|D5": "high_support_needs_review",
+    "D1|D6": "mixed_evidence_needs_review",
+    "D1|D7": "conflicting_evidence",
+    "D1|D8": "high_support_needs_review",
+    "D2|D3": "high_support_needs_review",
+    "D2|D4": "mixed_evidence_needs_review",
+    "D2|D5": "high_support_needs_review",
+    "D2|D6": "high_support_needs_review",
+    "D2|D7": "conflicting_evidence",
+    "D2|D8": "conflicting_evidence",
+    "D3|D4": "mixed_evidence_needs_review",
+    "D3|D5": "high_support_needs_review",
+    "D3|D6": "mixed_evidence_needs_review",
+    "D3|D7": "conflicting_evidence",
+    "D3|D8": "high_support_needs_review",
+    "D4|D5": "mixed_evidence_needs_review",
+    "D4|D6": "insufficient_evidence",
+    "D4|D7": "conflicting_evidence",
+    "D4|D8": "high_support_needs_review",
+    "D5|D6": "high_support_needs_review",
+    "D5|D7": "conflicting_evidence",
+    "D5|D8": "conflicting_evidence",
+    "D6|D7": "conflicting_evidence",
+    "D6|D8": "conflicting_evidence",
+    "D7|D8": "conflicting_evidence"
+  },
+  "deliberately_unresolved": [
+    {
+      "documents": ["D8", "D2"],
+      "attribute_type": "relationship",
+      "reason": "D8 states Ahmad Rahimi is Maryam's brother; D2 records him as her father. Needs human review and should be deferred, not accepted or silently merged."
+    },
+    {
+      "documents": ["D8", "D5"],
+      "attribute_type": "relationship",
+      "reason": "D5 (attested by Ahmad Rahimi himself) says Maryam is his daughter; D8 says she is his sister. Contradiction must be surfaced and deferred."
+    },
+    {
+      "documents": ["D8", "D6"],
+      "attribute_type": "relationship",
+      "reason": "D6 lists Ahmad Rahimi as father; D8 calls him brother. Conflict flagged, candidate deferred."
+    }
+  ]
+}

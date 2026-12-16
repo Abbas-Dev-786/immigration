@@ -1,0 +1,15 @@
+SYNTHETIC SAMPLE - NOT A REAL DOCUMENT
+IDENTITY DOCUMENT EXTRACT
+
+Document code: D1
+Document type: Passport (bio-data page extract)
+
+Surname: RAHIMI
+Given names: MARYAM
+Sex: F
+Date of birth: 21 MAR 1990
+Place of birth: KABUL
+Country of birth: AFGHANISTAN
+Passport number: P1234567
+Date of issue: 10 MAY 2019
+Date of expiry: 09 MAY 2024

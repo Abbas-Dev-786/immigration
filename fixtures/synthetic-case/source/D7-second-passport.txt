@@ -1,0 +1,15 @@
+SYNTHETIC SAMPLE - NOT A REAL DOCUMENT
+PASSPORT EXTRACT - BIO-DATA PAGE
+
+Document code: D7
+Document type: Passport (bio-data page extract)
+
+Surname: RAHIMI
+Given names: MARIAM
+Sex: F
+Date of birth: 21 MAR 1991
+Place of birth: HERAT
+Country of birth: AFGHANISTAN
+Passport number: P7654321
+Date of issue: 02 FEB 2020
+Date of expiry: 01 FEB 2025

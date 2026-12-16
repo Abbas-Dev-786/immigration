@@ -1,0 +1,11 @@
+SYNTHETIC SAMPLE - NOT A REAL RECORD
+AIRLINE PASSENGER MANIFEST EXTRACT
+
+Document code: D4
+Document type: Travel record
+
+Passenger name: M RAHIMI
+Date of birth: 1990
+Travel document: P1234567
+Route: KBL - IKA
+Travel date: 14 JUN 2021
