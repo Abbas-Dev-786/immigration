@@ -49,6 +49,7 @@ export async function extractDocument(
     documentId: prepared.documentId,
     pageCount: prepared.pageCount,
     modelId: env.FIREWORKS_MODEL_ID,
+    pageKinds: prepared.pages.map((page) => page.kind),
   });
 
   return {

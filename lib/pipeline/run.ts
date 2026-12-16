@@ -240,6 +240,12 @@ export async function runProcessing(params: RunProcessingParams): Promise<RunPro
         const appError = toAppError(error);
         const durationMs = Date.now() - documentStartedAt;
 
+        // Diagnostics: codes and safe messages only — never document text.
+        console.error(
+          "[pipeline] document failed",
+          JSON.stringify({ documentId: document.id, code: appError.code, message: appError.message }),
+        );
+
         // Best-effort failure bookkeeping must never mask the original error.
         await store
           .updateDocument(document.id, {

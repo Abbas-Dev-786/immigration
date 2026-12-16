@@ -114,3 +114,61 @@ After the checklist passes, tick Phase 2 in `plans/README.md`.
 | 4 | `lib/api-client.ts` exports `readApiError`; `lib/data/storage.ts` gains `downloadDocumentObject` | Needed by the streaming hook and the pipeline download step |
 | 5 | Added `test:integration` and `smoke:extract` npm scripts | Phase 2 creates those targets |
 | 6 | SSE `stage` events are emitted before reconciliation and explanation stages even though both are stubs | Keeps the client contract stable for Phases 3–4 |
+
+---
+
+## 5. Fix log (live gate feedback)
+
+### 16 Dec 2026 — D7 (`D7-second-passport.png`) failed with `MODEL_SCHEMA_INVALID`
+
+**Symptom (user, live run):** D7 second passport PNG → `Failed — The model response
+did not match the required schema.`
+
+**Diagnosis:** JSON parsed successfully, so the failure was our strict Zod mirror
+of `extraction_schema_v1` rejecting a model response that drifted slightly from
+the contract (e.g. `null` in an optional field, a near-synonym label such as
+`date_of_birth`, or a numeric string for `source_page`). The generic message hid
+which path failed.
+
+**Fix (`lib/inference/schemas.ts`):**
+- JSON Schema sent to Fireworks stays strict (unchanged contract for the model).
+- Zod parser is now liberal about optional/nullable fields and coerces
+  deterministic drift: attribute-type synonyms (`date_of_birth` → `dob`,
+  `passport_number` → `document_id`, …; unknown → `other`), identifier/role
+  synonyms, calendar aliases (`solar_hijri`/`persian` → `jalali`), numeric
+  `raw_value` → string, numeric-string `source_page` → number, `null`/missing
+  optional fields → safe defaults.
+- Structural violations (e.g. `people` not an array, > 8 mentions, > 40 facts)
+  still raise `MODEL_SCHEMA_INVALID` — now with the failing path + Zod message in
+  `AppError.message`, the issues list in `details`, and a server-side
+  `console.error` (documentId + paths only, never document text).
+- `lib/pipeline/run.ts` logs `[pipeline] document failed` with `{documentId, code, message}`.
+- `scripts/smoke-extract.ts` prints `AppError.details` on failure.
+
+**Tests:** `tests/integration/extraction-schema.test.ts` expanded to 11 tests
+(synonym mapping, null tolerance, numeric coercion, structural failure with
+issue details). Total suite: **9 files, 64/64 passing**; `pnpm typecheck` and
+`pnpm lint` clean.
+
+**Re-verification (user):** re-run analysis — the 7 completed documents are
+skipped and only D7 (status `failed`) is reprocessed. Or directly:
+`pnpm smoke:extract fixtures/synthetic-case/files/D7-second-passport.png`.
+
+### 16 Dec 2026 — D7 smoke passed; image locators enforced as `approximate`
+
+`pnpm smoke:extract fixtures/synthetic-case/files/D7-second-passport.png` →
+`finishReason: "stop"`, 1 attempt, 2,298 tokens, 4.5 s. Extracted:
+- `name` = `RAHIMI MARIAM` (quote `Surname: RAHIMI Given names: MARIAM`)
+- `dob` = `21 MAR 1991` (`gregorian`)
+- `place` = `HERAT`
+- `document_id` = `P7654321` (`passport`)
+- mention `person_1`, role `passport_holder`, display `MARIAM RAHIMI`
+
+Observation: the model returned `source_locator_status: "verified"` for facts
+transcribed from the PNG. Per TDD §8.3 an image transcription can never be
+verified against a text layer, so `postValidateExtraction` now **forces**
+`approximate` whenever the fact's page is an image page (page kinds are passed
+from `extractDocument`). New unit test covers this; suite is now **65/65**.
+
+Remaining to close Phase 2: re-run analysis in the UI (D7 retried, 7 completed
+skipped → expect 8/8), D1/D2 smoke outputs, and the SQL provenance checks in §3.

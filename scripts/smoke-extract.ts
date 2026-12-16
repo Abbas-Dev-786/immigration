@@ -13,6 +13,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { isAppError } from "@/lib/errors";
+
 try {
   process.loadEnvFile();
 } catch {
@@ -54,6 +56,13 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error("Smoke extraction failed:", error instanceof Error ? error.message : error);
+  if (isAppError(error)) {
+    console.error(`Smoke extraction failed [${error.code}]: ${error.message}`);
+    if (error.details !== undefined) {
+      console.error(JSON.stringify(error.details, null, 2));
+    }
+  } else {
+    console.error("Smoke extraction failed:", error instanceof Error ? error.message : error);
+  }
   process.exit(1);
 });
