@@ -1,0 +1,50 @@
+/**
+ * Case-level audit trail (`case_events`). Every event is append-only: this
+ * module exposes no update or delete operations.
+ */
+
+import "server-only";
+
+import { AppError } from "@/lib/errors";
+import type { AdminSupabaseClient } from "@/lib/supabase/admin";
+import type { Json } from "@/lib/supabase/database.types";
+
+export const CASE_EVENT_TYPES = [
+  "case_created",
+  "demo_case_loaded",
+  "document_uploaded",
+  "document_deleted",
+  "run_started",
+  "document_completed",
+  "document_failed",
+  "run_completed",
+  "review_accepted",
+  "review_rejected",
+  "review_deferred",
+  "review_reopened",
+] as const;
+
+export type CaseEventType = (typeof CASE_EVENT_TYPES)[number];
+
+export interface AppendCaseEventInput {
+  readonly caseId: string;
+  readonly eventType: CaseEventType;
+  readonly actorId?: string | null;
+  readonly payload?: Record<string, Json>;
+}
+
+export async function appendCaseEvent(
+  admin: AdminSupabaseClient,
+  input: AppendCaseEventInput,
+): Promise<void> {
+  const { error } = await admin.from("case_events").insert({
+    case_id: input.caseId,
+    event_type: input.eventType,
+    actor_id: input.actorId ?? null,
+    payload: input.payload ?? {},
+  });
+
+  if (error) {
+    throw new AppError("DB_ERROR", { message: "Could not record the audit event.", cause: error });
+  }
+}

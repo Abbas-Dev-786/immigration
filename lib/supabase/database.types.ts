@@ -1,0 +1,433 @@
+/**
+ * Database types for the Supabase schema defined in
+ * `supabase/migrations/0001_init.sql`.
+ *
+ * Hand-maintained to match the migration exactly; keep this file in sync
+ * whenever the schema changes. The shape matches what `@supabase/supabase-js`
+ * expects for a typed `Database` generic.
+ */
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+// ---------------------------------------------------------------------------
+// Enums (mirror public.* enum types)
+// ---------------------------------------------------------------------------
+
+export type CaseStatus = "draft" | "processing" | "review" | "completed" | "failed";
+export type DocumentStatus = "queued" | "processing" | "completed" | "failed" | "needs_review";
+export type RunMode = "sequential" | "concurrent";
+export type RunStatus = "queued" | "running" | "completed" | "partial" | "failed";
+export type MentionExtractionStatus = "complete" | "partial" | "ambiguous";
+export type AttributeType =
+  | "name"
+  | "alias"
+  | "dob"
+  | "document_id"
+  | "place"
+  | "relationship"
+  | "other";
+export type SourceLocatorStatus = "verified" | "approximate" | "unavailable";
+export type AmbiguityStatus = "none" | "ambiguous" | "partial" | "not_found";
+export type ReviewStatus =
+  | "needs_review"
+  | "accepted_by_reviewer"
+  | "rejected_by_reviewer"
+  | "deferred";
+export type ExplanationStatus = "valid" | "rejected" | "not_generated";
+export type ComparisonStatus =
+  | "agree"
+  | "possible_equivalent"
+  | "conflict"
+  | "missing"
+  | "not_comparable";
+export type ReviewAction = "accepted" | "rejected" | "deferred" | "reopened";
+
+// ---------------------------------------------------------------------------
+// cases
+// ---------------------------------------------------------------------------
+
+export type CaseRow = {
+  id: string;
+  owner_id: string;
+  title: string;
+  description: string | null;
+  status: CaseStatus;
+  is_synthetic: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CaseInsert = {
+  id?: string;
+  owner_id: string;
+  title: string;
+  description?: string | null;
+  status?: CaseStatus;
+  is_synthetic?: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type CaseUpdate = Partial<CaseInsert>;
+
+// ---------------------------------------------------------------------------
+// processing_runs
+// ---------------------------------------------------------------------------
+
+export type ProcessingRunRow = {
+  id: string;
+  case_id: string;
+  model_id: string;
+  prompt_version: string;
+  schema_version: string;
+  normalization_version: string;
+  ranking_version: string;
+  concurrency_limit: number;
+  mode: RunMode;
+  status: RunStatus;
+  started_at: string | null;
+  completed_at: string | null;
+  duration_ms: number | null;
+  metadata: Json;
+  created_at: string;
+};
+
+export type ProcessingRunInsert = {
+  id?: string;
+  case_id: string;
+  model_id: string;
+  prompt_version: string;
+  schema_version: string;
+  normalization_version: string;
+  ranking_version: string;
+  concurrency_limit: number;
+  mode?: RunMode;
+  status?: RunStatus;
+  started_at?: string | null;
+  completed_at?: string | null;
+  duration_ms?: number | null;
+  metadata?: Json;
+  created_at?: string;
+};
+
+export type ProcessingRunUpdate = Partial<ProcessingRunInsert>;
+
+// ---------------------------------------------------------------------------
+// documents
+// ---------------------------------------------------------------------------
+
+export type DocumentRow = {
+  id: string;
+  case_id: string;
+  filename: string;
+  mime_type: string;
+  storage_path: string;
+  file_sha256: string;
+  page_count: number | null;
+  status: DocumentStatus;
+  error_code: string | null;
+  error_message: string | null;
+  extraction_run_id: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DocumentInsert = {
+  id?: string;
+  case_id: string;
+  filename: string;
+  mime_type: string;
+  storage_path: string;
+  file_sha256: string;
+  page_count?: number | null;
+  status?: DocumentStatus;
+  error_code?: string | null;
+  error_message?: string | null;
+  extraction_run_id?: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type DocumentUpdate = Partial<DocumentInsert>;
+
+// ---------------------------------------------------------------------------
+// person_mentions
+// ---------------------------------------------------------------------------
+
+export type PersonMentionRow = {
+  id: string;
+  document_id: string;
+  mention_key: string;
+  role_in_document: string | null;
+  display_name: string | null;
+  extraction_status: MentionExtractionStatus;
+  created_at: string;
+};
+
+export type PersonMentionInsert = {
+  id?: string;
+  document_id: string;
+  mention_key: string;
+  role_in_document?: string | null;
+  display_name?: string | null;
+  extraction_status?: MentionExtractionStatus;
+  created_at?: string;
+};
+
+export type PersonMentionUpdate = Partial<PersonMentionInsert>;
+
+// ---------------------------------------------------------------------------
+// attribute_facts
+// ---------------------------------------------------------------------------
+
+export type AttributeFactRow = {
+  id: string;
+  person_mention_id: string;
+  attribute_type: AttributeType;
+  raw_value: string;
+  normalized_value: string | null;
+  normalization_method: string | null;
+  calendar_system: string | null;
+  identifier_type: string | null;
+  relationship_role: string | null;
+  relationship_person: string | null;
+  source_page: number | null;
+  source_quote: string | null;
+  source_locator_status: SourceLocatorStatus;
+  ambiguity_status: AmbiguityStatus;
+  extraction_model_id: string | null;
+  created_at: string;
+};
+
+export type AttributeFactInsert = {
+  id?: string;
+  person_mention_id: string;
+  attribute_type: AttributeType;
+  raw_value: string;
+  normalized_value?: string | null;
+  normalization_method?: string | null;
+  calendar_system?: string | null;
+  identifier_type?: string | null;
+  relationship_role?: string | null;
+  relationship_person?: string | null;
+  source_page?: number | null;
+  source_quote?: string | null;
+  source_locator_status?: SourceLocatorStatus;
+  ambiguity_status?: AmbiguityStatus;
+  extraction_model_id?: string | null;
+  created_at?: string;
+};
+
+export type AttributeFactUpdate = Partial<AttributeFactInsert>;
+
+// ---------------------------------------------------------------------------
+// candidate_matches
+// ---------------------------------------------------------------------------
+
+export type CandidateMatchRow = {
+  id: string;
+  case_id: string;
+  mention_a_id: string;
+  mention_b_id: string;
+  ranking_score: number;
+  ranking_breakdown: Json;
+  review_label: string | null;
+  review_status: ReviewStatus;
+  conflict_count: number;
+  explanation: string | null;
+  explanation_fact_ids: string[];
+  explanation_status: ExplanationStatus;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CandidateMatchInsert = {
+  id?: string;
+  case_id: string;
+  mention_a_id: string;
+  mention_b_id: string;
+  ranking_score?: number;
+  ranking_breakdown?: Json;
+  review_label?: string | null;
+  review_status?: ReviewStatus;
+  conflict_count?: number;
+  explanation?: string | null;
+  explanation_fact_ids?: string[];
+  explanation_status?: ExplanationStatus;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type CandidateMatchUpdate = Partial<CandidateMatchInsert>;
+
+// ---------------------------------------------------------------------------
+// match_evidence
+// ---------------------------------------------------------------------------
+
+export type MatchEvidenceRow = {
+  id: string;
+  candidate_match_id: string;
+  attribute_type: string;
+  fact_a_id: string | null;
+  fact_b_id: string | null;
+  comparison_status: ComparisonStatus;
+  comparison_method: string;
+  details: Json;
+  created_at: string;
+};
+
+export type MatchEvidenceInsert = {
+  id?: string;
+  candidate_match_id: string;
+  attribute_type: string;
+  fact_a_id?: string | null;
+  fact_b_id?: string | null;
+  comparison_status: ComparisonStatus;
+  comparison_method: string;
+  details?: Json;
+  created_at?: string;
+};
+
+export type MatchEvidenceUpdate = Partial<MatchEvidenceInsert>;
+
+// ---------------------------------------------------------------------------
+// review_events (append-only)
+// ---------------------------------------------------------------------------
+
+export type ReviewEventRow = {
+  id: string;
+  candidate_match_id: string;
+  actor_id: string;
+  actor_email: string | null;
+  action: ReviewAction;
+  note: string | null;
+  previous_status: string;
+  new_status: string;
+  created_at: string;
+};
+
+export type ReviewEventInsert = {
+  id?: string;
+  candidate_match_id: string;
+  actor_id: string;
+  actor_email?: string | null;
+  action: ReviewAction;
+  note?: string | null;
+  previous_status: string;
+  new_status: string;
+  created_at?: string;
+};
+
+export type ReviewEventUpdate = Partial<ReviewEventInsert>;
+
+// ---------------------------------------------------------------------------
+// case_events
+// ---------------------------------------------------------------------------
+
+export type CaseEventRow = {
+  id: string;
+  case_id: string;
+  event_type: string;
+  actor_id: string | null;
+  payload: Json;
+  created_at: string;
+};
+
+export type CaseEventInsert = {
+  id?: string;
+  case_id: string;
+  event_type: string;
+  actor_id?: string | null;
+  payload?: Json;
+  created_at?: string;
+};
+
+export type CaseEventUpdate = Partial<CaseEventInsert>;
+
+// ---------------------------------------------------------------------------
+// Database generic (consumed by @supabase/supabase-js / @supabase/ssr)
+// ---------------------------------------------------------------------------
+
+export interface Database {
+  public: {
+    Tables: {
+      cases: {
+        Row: CaseRow;
+        Insert: CaseInsert;
+        Update: CaseUpdate;
+        Relationships: [];
+      };
+      processing_runs: {
+        Row: ProcessingRunRow;
+        Insert: ProcessingRunInsert;
+        Update: ProcessingRunUpdate;
+        Relationships: [];
+      };
+      documents: {
+        Row: DocumentRow;
+        Insert: DocumentInsert;
+        Update: DocumentUpdate;
+        Relationships: [];
+      };
+      person_mentions: {
+        Row: PersonMentionRow;
+        Insert: PersonMentionInsert;
+        Update: PersonMentionUpdate;
+        Relationships: [];
+      };
+      attribute_facts: {
+        Row: AttributeFactRow;
+        Insert: AttributeFactInsert;
+        Update: AttributeFactUpdate;
+        Relationships: [];
+      };
+      candidate_matches: {
+        Row: CandidateMatchRow;
+        Insert: CandidateMatchInsert;
+        Update: CandidateMatchUpdate;
+        Relationships: [];
+      };
+      match_evidence: {
+        Row: MatchEvidenceRow;
+        Insert: MatchEvidenceInsert;
+        Update: MatchEvidenceUpdate;
+        Relationships: [];
+      };
+      review_events: {
+        Row: ReviewEventRow;
+        Insert: ReviewEventInsert;
+        Update: ReviewEventUpdate;
+        Relationships: [];
+      };
+      case_events: {
+        Row: CaseEventRow;
+        Insert: CaseEventInsert;
+        Update: CaseEventUpdate;
+        Relationships: [];
+      };
+    };
+    Views: { [_ in never]: never };
+    Functions: { [_ in never]: never };
+    Enums: {
+      case_status: CaseStatus;
+      document_status: DocumentStatus;
+      run_mode: RunMode;
+      run_status: RunStatus;
+      mention_extraction_status: MentionExtractionStatus;
+      attribute_type: AttributeType;
+      source_locator_status: SourceLocatorStatus;
+      ambiguity_status: AmbiguityStatus;
+      review_status: ReviewStatus;
+      explanation_status: ExplanationStatus;
+      comparison_status: ComparisonStatus;
+      review_action: ReviewAction;
+    };
+    CompositeTypes: { [_ in never]: never };
+  };
+}

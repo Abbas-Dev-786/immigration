@@ -34,8 +34,8 @@ installed in `.agents/skills/`.
 | Phase | Status | Gate evidence artifact |
 |---|---|---|
 | 0 — Docs, fixtures, schema, scaffold, env | ☑ done | `fixtures/synthetic-case/files/*` (8 files), `fixtures/answer-key.json`, `supabase/migrations/0001_init.sql`, `.env` var names |
-| 1 — Foundations: auth + data + cases | ☐ pending | `plans/evidence/phase-01-gate.md` |
-| 2 — Ingestion + extraction pipeline | ☐ pending | `plans/evidence/phase-02-gate.md` |
+| 1 — Foundations: auth + data + cases | ◐ static gates green; live gates pending user run | `plans/evidence/phase-01-gate.md` |
+| 2 — Ingestion + extraction pipeline | ◐ static gates green; live Fireworks gates pending user run | `plans/evidence/phase-02-gate.md` |
 | 3 — Normalization + reconciliation | ☐ pending | `plans/evidence/phase-03-gate.md` |
 | 4 — Explanation + graph + review UI | ☐ pending | `plans/evidence/phase-04-gate.md` |
 | 5 — Evaluation + benchmark + demo | ☐ pending | `plans/evidence/phase-05-gate.md` |

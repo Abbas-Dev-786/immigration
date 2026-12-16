@@ -95,11 +95,15 @@ function Carousel({
 
   React.useEffect(() => {
     if (!api) return
-    onSelect(api)
     api.on("reInit", onSelect)
     api.on("select", onSelect)
+    // Notify the parent of the initial selection outside the effect body so the
+    // subscription stays free of synchronous state updates.
+    const frame = window.requestAnimationFrame(() => onSelect(api))
 
     return () => {
+      window.cancelAnimationFrame(frame)
+      api?.off("reInit", onSelect)
       api?.off("select", onSelect)
     }
   }, [api, onSelect])
