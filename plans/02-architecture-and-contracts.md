@@ -288,10 +288,14 @@ Zod mirror + server-side post-validation:
 - Empty `source_quote` → `source_locator_status="unavailable"` (fact stored, excluded from comparison).
 - `role_in_document`, `display_name`, optional fields nullable/undefined tolerated.
 - `identifier_type` defaults `other` for `document_id` facts when absent.
+- **Primary-subject guard (`selectPrimaryMention`):** if the model still emits
+  multiple people for one document, only the primary subject mention is kept —
+  most evidence-grade facts first, then a primary `name` fact, then the earliest
+  entry. Extra entries are dropped (count logged, never document text).
 
-Prompt v1 (`lib/inference/prompts.ts`, `extract_v1`) embeds TDD App. A wording plus:
-one mention per distinct subject person (relatives named only as relationship values
-do **not** become separate mentions); preserve `raw_value` exactly as written
+Prompt v2 (`lib/inference/prompts.ts`, `extract_v2`) embeds TDD App. A wording plus:
+**one primary subject per document** (relatives, witnesses, attestors and signatories
+named only in relation to the subject do **not** become separate mentions); preserve `raw_value` exactly as written
 (original script/digits, no transliteration); `[not recorded]` / blank is **not**
 a fact; `relationship_role` = related person's relation to the subject;
 `calendar_system="jalali"` for Persian month names; image pages →

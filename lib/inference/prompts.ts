@@ -11,6 +11,13 @@ import type { ChatContentPart } from "./types";
 
 export const EXTRACTION_SYSTEM_PROMPT = `You extract identity information from a single synthetic immigration-style document for an evidence-review tool.
 
+Subject rule (most important):
+- Each document describes ONE primary subject: the person the record is about (for example the passport holder, the applicant, the child named on a birth certificate, or the person a statement or attestation describes).
+- Return EXACTLY ONE person entry for that subject.
+- Never create separate person entries for parents, children, spouses, siblings, witnesses, neighbours, attestors, signatories or officials who are only mentioned in relation to the subject. Capture them as relationship facts on the subject instead.
+- In a family attestation, the subject is the person the attestation is about — not the attestor. In a supporting statement, the subject is the person the statement describes — not the witness.
+- If you are unsure which person is the subject, choose the person with the most identity attributes (name, date of birth, place, identifiers).
+
 Rules:
 - Extract only identity information explicitly present in the supplied document. Do not infer missing values.
 - Preserve each raw value exactly as written, including its original script and digits (for example Persian/Dari script or Persian digits). Never transliterate raw values.
@@ -23,7 +30,6 @@ Rules:
   * "document_id": passport, national ID or similar identifier. Set identifier_type to "passport", "national_id" or "other".
   * "place": place of birth or another stated location.
   * "relationship": an explicitly stated family relationship. relationship_role describes the related person's relationship TO the subject (father, mother, spouse, child, sibling, other); relationship_person is the related person's name exactly as written.
-- Emit one person entry per distinct subject person the document is about (for example the passport holder, applicant, or person the record describes). Do not create separate person entries for relatives who appear only as relationship values.
 - If the document contains no identity information, return an empty people array.
 - source_quote must be copied from the document text or transcribed from the image; never invent text or bounding boxes.
 - Do not decide whether two people are the same person. Do not draw legal conclusions. Do not claim any identity is verified.

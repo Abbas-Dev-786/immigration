@@ -116,3 +116,42 @@ order by attribute_type, raw_value;
 | 3 | `parseDate` refuses numeric dates with a `jalali` hint (`numeric_jalali_not_supported`) | TDD §9.2: never guess a calendar from numbers alone |
 | 4 | Normalization modules carry `detail: Record<string, unknown>`; persistence converts to `Json` via `toJsonValue` | Keeps pure modules free of DB types while storing typed jsonb |
 | 5 | `lib/data/mentions.ts` added for the case mentions+facts loader | Reusable by reconciliation (and later the candidates/export APIs) |
+
+---
+
+## 5. Fix log (live gate feedback)
+
+### 16 Dec 2026 — Live run produced 43 candidates / 215 evidence rows / 30 conflicts (expected 28 / 140 / 10)
+
+**Observed (user, live run):** 8 completed / 0 failed, but `candidate_matches = 43`,
+`match_evidence = 215` (43 × 5), label split high 7 / mixed 5 / insufficient 1 /
+conflicting 30.
+
+**Diagnosis:** 43 cross-document pairs with 215 evidence rows implies **10 mentions
+across 8 documents** (two documents produced a second person entry; C(10,2) − 2
+same-document pairs = 43). The model had emitted extra people — e.g. a witness,
+attestor or parent — despite the single-subject rule. Those extra mentions were
+compared against the subject in other documents (different names/DOB/places →
+conflicts), inflating candidates and conflicts.
+
+**Fix:**
+- `PROMPT_VERSION` → `extract_v2`: prompt now opens with a strict **subject rule**
+  (exactly one person entry; explicit list of people who must not become entries —
+  parents, witnesses, attestors, signatories; statement/attestation subject
+  clarified; fallback: person with the most identity attributes).
+- Deterministic **primary-subject guard** in `postValidateExtraction`
+  (`selectPrimaryMention`): if multiple people are returned, keep the one with the
+  most evidence-grade facts (tie-break: has a `name` fact, then earliest). Logged
+  as `[extraction] selected primary mention {documentId, kept, droppedCount}`.
+- UI: **Reprocess completed documents** checkbox in the analysis card
+  (`force_reprocess: true`) so prompt/schema changes can be re-applied to all docs.
+- Tests: `extraction-schema.test.ts` now 12 tests (primary-subject selection,
+  dedupe, null tolerance). Suite: **19 files, 131/131**; typecheck + lint clean.
+
+**Re-verification (user):**
+1. Optional diagnostic (shows which docs had extra mentions):
+   `select d.filename, m.mention_key, m.display_name, m.role_in_document, count(f.id) as facts from public.person_mentions m join public.documents d on d.id = m.document_id left join public.attribute_facts f on f.person_mention_id = m.id group by 1,2,3,4 order by 1,2;`
+2. Tick **Reprocess completed documents** → **Run analysis** (re-extracts all 8 docs
+   with `extract_v2`; old mentions/candidates are replaced).
+3. Expect: 8 mentions (one per doc), **28 candidates, 140 evidence rows**, split
+   high 11 / mixed 6 / insufficient 1 / conflicting 10.

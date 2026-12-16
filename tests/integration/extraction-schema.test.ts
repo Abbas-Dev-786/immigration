@@ -139,13 +139,13 @@ describe("postValidateExtraction", () => {
     });
 
     const result = postValidateExtraction(raw, CONTEXT);
-    expect(result.mentions).toHaveLength(2);
-    expect(result.mentions[0]?.mentionKey).toBe("p1");
-    expect(result.mentions[0]?.extractionStatus).toBe("complete");
-    expect(result.mentions[0]?.facts).toEqual([]);
-    expect(result.mentions[1]?.extractionStatus).toBe("partial");
+    // The primary-subject guard keeps the mention with the most evidence (the
+    // second entry here); the empty first entry is dropped.
+    expect(result.mentions).toHaveLength(1);
+    expect(result.mentions[0]?.mentionKey).toBe("p2");
+    expect(result.mentions[0]?.extractionStatus).toBe("partial");
 
-    const fact = result.mentions[1]?.facts[0];
+    const fact = result.mentions[0]?.facts[0];
     expect(fact?.sourcePage).toBeNull();
     expect(fact?.sourceLocatorStatus).toBe("unavailable");
     expect(fact?.ambiguityStatus).toBe("none");
@@ -228,7 +228,7 @@ describe("postValidateExtraction", () => {
   });
 
   it("drops blank raw values and de-duplicates mention keys", () => {
-    const person = {
+    const blankPerson = {
       mention_key: "p1",
       extraction_status: "complete",
       facts: [
@@ -241,11 +241,84 @@ describe("postValidateExtraction", () => {
         },
       ],
     };
+    const namedPerson = {
+      mention_key: "p1",
+      extraction_status: "complete",
+      facts: [
+        {
+          attribute_type: "name",
+          raw_value: "Maryam Rahimi",
+          source_page: 1,
+          source_quote: "Name: Maryam Rahimi",
+          source_locator_status: "verified",
+        },
+      ],
+    };
 
-    const result = postValidateExtraction(makeRaw({ people: [person, person] }), CONTEXT);
+    const result = postValidateExtraction(
+      makeRaw({ people: [blankPerson, namedPerson] }),
+      CONTEXT,
+    );
 
-    expect(result.mentions.map((mention) => mention.mentionKey)).toEqual(["p1", "p1_2"]);
-    expect(result.mentions[0]?.facts).toHaveLength(0);
+    // The duplicate key becomes p1_2; that entry has the evidence so it is kept.
+    expect(result.mentions).toHaveLength(1);
+    expect(result.mentions[0]?.mentionKey).toBe("p1_2");
+    expect(result.mentions[0]?.facts).toHaveLength(1);
+  });
+
+  it("keeps only the primary subject when the model emits extra people", () => {
+    const raw = makeRaw({
+      people: [
+        {
+          mention_key: "witness",
+          role_in_document: "witness",
+          extraction_status: "complete",
+          facts: [
+            {
+              attribute_type: "name",
+              raw_value: "Zahra Noori",
+              source_page: 1,
+              source_quote: "Statement of: Zahra Noori (neighbour)",
+              source_locator_status: "verified",
+            },
+          ],
+        },
+        {
+          mention_key: "p1",
+          role_in_document: "subject",
+          extraction_status: "complete",
+          facts: [
+            {
+              attribute_type: "name",
+              raw_value: "Maryam Rahimi",
+              source_page: 1,
+              source_quote: "I have known Maryam Rahimi for many years.",
+              source_locator_status: "verified",
+            },
+            {
+              attribute_type: "dob",
+              raw_value: "1990",
+              source_page: 1,
+              source_quote: "She told me she was born in Kabul in 1990.",
+              source_locator_status: "verified",
+            },
+            {
+              attribute_type: "place",
+              raw_value: "Kabul",
+              source_page: 1,
+              source_quote: "She told me she was born in Kabul in 1990.",
+              source_locator_status: "verified",
+            },
+          ],
+        },
+      ],
+    });
+
+    const result = postValidateExtraction(raw, CONTEXT);
+
+    expect(result.mentions).toHaveLength(1);
+    expect(result.mentions[0]?.mentionKey).toBe("p1");
+    expect(result.mentions[0]?.facts).toHaveLength(3);
   });
 
   it("forces image-page locators to 'approximate' even if the model says 'verified'", () => {

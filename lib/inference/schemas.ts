@@ -308,6 +308,36 @@ export interface ValidatedMention {
   readonly facts: readonly ValidatedFact[];
 }
 
+function mentionRank(mention: ValidatedMention): number {
+  const evidenceFacts = mention.facts.filter((fact) => fact.evidenceGrade).length;
+  const hasName = mention.facts.some((fact) => fact.attributeType === "name") ? 1 : 0;
+  return evidenceFacts * 2 + hasName;
+}
+
+/**
+ * Deterministic primary-subject guard.
+ *
+ * Each MVP document is about one primary subject. Models occasionally emit
+ * extra person entries for relatives, witnesses or attestors; this guard keeps
+ * only the subject mention: most evidence-grade facts first, then a primary
+ * `name` fact, then the earliest entry.
+ */
+export function selectPrimaryMention(mentions: readonly ValidatedMention[]): ValidatedMention | null {
+  const first = mentions[0];
+  if (first === undefined) return null;
+
+  let best = first;
+  let bestRank = mentionRank(best);
+  for (const mention of mentions.slice(1)) {
+    const rank = mentionRank(mention);
+    if (rank > bestRank) {
+      best = mention;
+      bestRank = rank;
+    }
+  }
+  return best;
+}
+
 export interface ValidatedExtraction {
   readonly documentId: string;
   readonly mentions: readonly ValidatedMention[];
@@ -412,9 +442,22 @@ export function postValidateExtraction(
     };
   });
 
+  const primaryMention = selectPrimaryMention(mentions);
+  if (mentions.length > 1) {
+    // Diagnostics only: counts and keys — never document text.
+    console.info(
+      "[extraction] selected primary mention",
+      JSON.stringify({
+        documentId: context.documentId,
+        kept: primaryMention?.mentionKey ?? null,
+        droppedCount: mentions.length - 1,
+      }),
+    );
+  }
+
   return {
     documentId: context.documentId,
-    mentions,
+    mentions: primaryMention === null ? [] : [primaryMention],
     modelId: context.modelId,
   };
 }

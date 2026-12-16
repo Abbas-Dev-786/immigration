@@ -33,6 +33,11 @@ export interface RunSummary {
   readonly explanationsValid: number;
 }
 
+export interface StartRunOptions {
+  /** Re-extract documents that are already `completed` (default: skip them). */
+  readonly forceReprocess?: boolean;
+}
+
 export interface ProcessRunState {
   readonly isRunning: boolean;
   readonly mode: RunMode;
@@ -40,7 +45,7 @@ export interface ProcessRunState {
   readonly summary: RunSummary | null;
   readonly errorMessage: string | null;
   readonly setMode: (mode: RunMode) => void;
-  readonly startRun: () => Promise<void>;
+  readonly startRun: (options?: StartRunOptions) => Promise<void>;
 }
 
 export function useProcessRun(caseId: string): ProcessRunState {
@@ -105,7 +110,7 @@ export function useProcessRun(caseId: string): ProcessRunState {
     }
   }, []);
 
-  const startRun = useCallback(async () => {
+  const startRun = useCallback(async (options?: StartRunOptions) => {
     if (isRunning) return;
 
     setIsRunning(true);
@@ -120,7 +125,7 @@ export function useProcessRun(caseId: string): ProcessRunState {
       const response = await fetch(`/api/cases/${caseId}/process`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-        body: JSON.stringify({ mode, force_reprocess: false }),
+        body: JSON.stringify({ mode, force_reprocess: options?.forceReprocess === true }),
         signal: controller.signal,
       });
 
