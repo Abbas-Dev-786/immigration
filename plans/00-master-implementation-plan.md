@@ -219,7 +219,7 @@ tests/
   unit/*.test.ts                           P1–P4
   integration/*.test.ts                    P2–P4
   e2e/*.spec.ts                            P4–P5
-  fixtures/saved-extraction.json           P3 (deterministic extraction snapshot)
+  fixtures/extraction-snapshot.json           P3 (deterministic extraction snapshot)
 vitest.config.ts, playwright.config.ts     P1/P4
 plans/evidence/*                           every phase
 ```
