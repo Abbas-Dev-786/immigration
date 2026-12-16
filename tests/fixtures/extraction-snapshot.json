@@ -1,0 +1,96 @@
+{
+  "version": "1.0",
+  "note": "Test-only snapshot of a correct extraction for the 8 synthetic fixture documents, mirroring fixtures/answer-key.json expected_facts. Never sent to a model and never loaded by application runtime code.",
+  "mentions": [
+    {
+      "id": "D1",
+      "documentId": "doc-D1",
+      "mentionKey": "p1",
+      "facts": [
+        { "id": "D1:name", "attributeType": "name", "rawValue": "MARYAM RAHIMI", "sourcePage": 1, "sourceQuote": "Given names: MARYAM", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D1:dob", "attributeType": "dob", "rawValue": "21 MAR 1990", "sourcePage": 1, "sourceQuote": "Date of birth: 21 MAR 1990", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": "gregorian", "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D1:place", "attributeType": "place", "rawValue": "KABUL", "sourcePage": 1, "sourceQuote": "Place of birth: KABUL", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D1:docid", "attributeType": "document_id", "rawValue": "P1234567", "sourcePage": 1, "sourceQuote": "Passport number: P1234567", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": "passport", "relationshipRole": null, "relationshipPerson": null }
+      ]
+    },
+    {
+      "id": "D2",
+      "documentId": "doc-D2",
+      "mentionKey": "p1",
+      "facts": [
+        { "id": "D2:name", "attributeType": "name", "rawValue": "مریم رحیمی", "sourcePage": 1, "sourceQuote": "نام: مریم رحیمی", "sourceLocatorStatus": "approximate", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D2:dob", "attributeType": "dob", "rawValue": "۱ فروردین ۱۳۶۹", "sourcePage": 1, "sourceQuote": "تاریخ تولد: ۱ فروردین ۱۳۶۹", "sourceLocatorStatus": "approximate", "ambiguityStatus": "none", "calendarSystem": "jalali", "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D2:place", "attributeType": "place", "rawValue": "کابل", "sourcePage": 1, "sourceQuote": "محل تولد: کابل", "sourceLocatorStatus": "approximate", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D2:father", "attributeType": "relationship", "rawValue": "نام پدر: احمد رحیمی", "sourcePage": 1, "sourceQuote": "نام پدر: احمد رحیمی", "sourceLocatorStatus": "approximate", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": "father", "relationshipPerson": "احمد رحیمی" },
+        { "id": "D2:mother", "attributeType": "relationship", "rawValue": "نام مادر: فاطمه رحیمی", "sourcePage": 1, "sourceQuote": "نام مادر: فاطمه رحیمی", "sourceLocatorStatus": "approximate", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": "mother", "relationshipPerson": "فاطمه رحیمی" }
+      ]
+    },
+    {
+      "id": "D3",
+      "documentId": "doc-D3",
+      "mentionKey": "p1",
+      "facts": [
+        { "id": "D3:name", "attributeType": "name", "rawValue": "Maryam Rahimi", "sourcePage": 1, "sourceQuote": "Given names: Maryam", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D3:alias", "attributeType": "alias", "rawValue": "Mariam Rahimi", "sourcePage": 1, "sourceQuote": "Other names used: Mariam Rahimi", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D3:dob", "attributeType": "dob", "rawValue": "21/03/1990", "sourcePage": 1, "sourceQuote": "Date of birth: 21/03/1990", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": "gregorian", "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D3:place", "attributeType": "place", "rawValue": "Kabul, Afghanistan", "sourcePage": 1, "sourceQuote": "Place of birth: Kabul, Afghanistan", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D3:docid", "attributeType": "document_id", "rawValue": "P1234567", "sourcePage": 1, "sourceQuote": "Passport number: P1234567", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": "passport", "relationshipRole": null, "relationshipPerson": null }
+      ]
+    },
+    {
+      "id": "D4",
+      "documentId": "doc-D4",
+      "mentionKey": "p1",
+      "facts": [
+        { "id": "D4:name", "attributeType": "name", "rawValue": "M RAHIMI", "sourcePage": 1, "sourceQuote": "Passenger name: M RAHIMI", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D4:dob", "attributeType": "dob", "rawValue": "1990", "sourcePage": 1, "sourceQuote": "Date of birth: 1990", "sourceLocatorStatus": "verified", "ambiguityStatus": "partial", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D4:docid", "attributeType": "document_id", "rawValue": "P1234567", "sourcePage": 1, "sourceQuote": "Travel document: P1234567", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": "passport", "relationshipRole": null, "relationshipPerson": null }
+      ]
+    },
+    {
+      "id": "D5",
+      "documentId": "doc-D5",
+      "mentionKey": "p1",
+      "facts": [
+        { "id": "D5:name", "attributeType": "name", "rawValue": "Maryam Rahimi", "sourcePage": 1, "sourceQuote": "Maryam Rahimi", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D5:alias", "attributeType": "alias", "rawValue": "Maryam Rahimee", "sourcePage": 1, "sourceQuote": "also written Maryam Rahimee", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D5:dob", "attributeType": "dob", "rawValue": "21 March 1990", "sourcePage": 1, "sourceQuote": "born on 21 March 1990", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": "gregorian", "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D5:place", "attributeType": "place", "rawValue": "Kabul", "sourcePage": 1, "sourceQuote": "born on 21 March 1990 in Kabul", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D5:father", "attributeType": "relationship", "rawValue": "is my daughter (attested by Ahmad Rahimi)", "sourcePage": 1, "sourceQuote": "I, Ahmad Rahimi ... attest that Maryam Rahimi ... is my daughter.", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": "father", "relationshipPerson": "Ahmad Rahimi" }
+      ]
+    },
+    {
+      "id": "D6",
+      "documentId": "doc-D6",
+      "mentionKey": "p1",
+      "facts": [
+        { "id": "D6:name", "attributeType": "name", "rawValue": "Maryam Rahimi", "sourcePage": 1, "sourceQuote": "Full name: Maryam Rahimi", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D6:father", "attributeType": "relationship", "rawValue": "Father's name: Ahmad Rahimi", "sourcePage": 1, "sourceQuote": "Father's name: Ahmad Rahimi", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": "father", "relationshipPerson": "Ahmad Rahimi" },
+        { "id": "D6:docid", "attributeType": "document_id", "rawValue": "13-0441-0076", "sourcePage": 1, "sourceQuote": "National ID (Tazkira) number: 13-0441-0076", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": "national_id", "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D6:place", "attributeType": "place", "rawValue": "Kabul", "sourcePage": 1, "sourceQuote": "Place of birth: Kabul", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null }
+      ]
+    },
+    {
+      "id": "D7",
+      "documentId": "doc-D7",
+      "mentionKey": "p1",
+      "facts": [
+        { "id": "D7:name", "attributeType": "name", "rawValue": "MARIAM RAHIMI", "sourcePage": 1, "sourceQuote": "Surname: RAHIMI Given names: MARIAM", "sourceLocatorStatus": "approximate", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D7:dob", "attributeType": "dob", "rawValue": "21 MAR 1991", "sourcePage": 1, "sourceQuote": "Date of birth: 21 MAR 1991", "sourceLocatorStatus": "approximate", "ambiguityStatus": "none", "calendarSystem": "gregorian", "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D7:place", "attributeType": "place", "rawValue": "HERAT", "sourcePage": 1, "sourceQuote": "Place of birth: HERAT", "sourceLocatorStatus": "approximate", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D7:docid", "attributeType": "document_id", "rawValue": "P7654321", "sourcePage": 1, "sourceQuote": "Passport number: P7654321", "sourceLocatorStatus": "approximate", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": "passport", "relationshipRole": null, "relationshipPerson": null }
+      ]
+    },
+    {
+      "id": "D8",
+      "documentId": "doc-D8",
+      "mentionKey": "p1",
+      "facts": [
+        { "id": "D8:name", "attributeType": "name", "rawValue": "Maryam Rahimi", "sourcePage": 1, "sourceQuote": "I have known Maryam Rahimi for many years.", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D8:dob", "attributeType": "dob", "rawValue": "1990", "sourcePage": 1, "sourceQuote": "She told me she was born in Kabul in 1990.", "sourceLocatorStatus": "verified", "ambiguityStatus": "partial", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D8:place", "attributeType": "place", "rawValue": "Kabul", "sourcePage": 1, "sourceQuote": "She told me she was born in Kabul in 1990.", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null },
+        { "id": "D8:sibling", "attributeType": "relationship", "rawValue": "She is the sister of Ahmad Rahimi.", "sourcePage": 1, "sourceQuote": "She is the sister of Ahmad Rahimi.", "sourceLocatorStatus": "verified", "ambiguityStatus": "none", "calendarSystem": null, "identifierType": null, "relationshipRole": "sibling", "relationshipPerson": "Ahmad Rahimi" }
+      ]
+    }
+  ]
+}

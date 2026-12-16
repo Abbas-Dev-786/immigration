@@ -172,3 +172,12 @@ from `extractDocument`). New unit test covers this; suite is now **65/65**.
 
 Remaining to close Phase 2: re-run analysis in the UI (D7 retried, 7 completed
 skipped → expect 8/8), D1/D2 smoke outputs, and the SQL provenance checks in §3.
+
+### 16 Dec 2026 — D1 and D2 smoke passed
+
+- **D1** (`D1-passport-extract.pdf`, text page, 333 chars, 1 attempt, 983 tokens, 4.4 s):
+  `MARYAM RAHIMI`, `21 MAR 1990` (gregorian), `KABUL`, `P1234567` (passport) — all `verified`, evidence-grade, quotes present.
+- **D2** (`D2-birth-certificate.pdf`, image page, 1 attempt, 2,479 tokens, 6.4 s):
+  raw `مریم رحیمی`, `۱ فروردین ۱۳۶۹` with `calendar_system: "jalali"`, `کابل`, relationship father `احمد رحیمی`, mother `فاطمه رحیمی` — all `approximate`, evidence-grade, quotes present.
+
+Both match the Phase 2 gate expectations. Remaining: UI re-run to 8/8 and SQL provenance checks.
