@@ -227,6 +227,8 @@ describe("buildProofPack", () => {
       status: "review",
       isSynthetic: true,
     })
+    expect(pack.case).not.toHaveProperty("owner_id")
+    expect(Object.keys(pack.case)).not.toContain("owner_id")
     expect(pack.documents).toEqual(documents)
     expect(pack.factLedger).toHaveLength(2)
     expect(pack.factLedger[0]).toMatchObject({
@@ -287,11 +289,11 @@ describe("renderProofPackMarkdown", () => {
     expect(markdown).toContain("Human review decisions")
     expect(markdown).toContain("Rejected by reviewer@example.test")
     expect(markdown).toContain("Audit trail")
-    expect(markdown).toContain("candidate_reviewed")
+    expect(markdown).toContain("candidate\\_reviewed")
     expect(markdown).toContain("Model and pipeline metadata")
     expect(markdown).toContain("accounts/fireworks/models/glm-5p3-flash")
-    expect(markdown).toContain("normalization_v1")
-    expect(markdown).toContain("ranking_v1")
+    expect(markdown).toContain("normalization\\_v1")
+    expect(markdown).toContain("ranking\\_v1")
     expect(markdown).toContain("Human reviewer is the only decision-maker")
   })
 
@@ -302,6 +304,142 @@ describe("renderProofPackMarkdown", () => {
     expect(markdown).toContain("Candidate comparisons")
     expect(markdown).toContain("Human review decisions")
     expect(markdown).toContain("Audit trail")
+  })
+
+  it("states clearly when a candidate-less case has no cross-examinations", () => {
+    const markdown = renderProofPackMarkdown(
+      input({ candidates: [], crossExaminations: [] })
+    )
+
+    expect(markdown).toContain("No cross-examinations were generated.")
+    expect(markdown).toContain("Candidate comparisons")
+    expect(markdown).toContain("Human review decisions")
+    expect(markdown).toContain("Audit trail")
+  })
+
+  it("neutralizes untrusted Markdown and HTML while preserving the audit boundary", () => {
+    const maliciousFact = {
+      id: "fact-1",
+      attribute_type: "name",
+      raw_value: "<script>fact()</script> [Fact link](javascript:alert(1))",
+      normalized_value: "**fact**",
+      source_quote: "<img src=x onerror=alert(1)>",
+      source_page: 2,
+    }
+    const malicious = input({
+      caseRow: {
+        ...caseRow,
+        title: '<script>alert("case")</script>\n# Evil case heading',
+        description: "[Case link](javascript:alert(1)) **bold**",
+      },
+      documents: [
+        {
+          ...documents[0],
+          filename: "[Evil document](https://evil.example) <b>bold</b> `code`",
+        },
+      ],
+      mentions: [
+        {
+          mention: {
+            mention_key: "D1:<script>mention()</script>",
+            role_in_document: "<b>role</b>",
+            display_name: "<script>Maryam()</script>",
+          },
+          facts: [maliciousFact],
+        },
+      ],
+      candidates: [
+        {
+          ...candidate,
+          id: "candidate:<script>()</script>",
+          mentionA: {
+            ...candidate.mentionA,
+            displayName: "<b>Maryam A</b>",
+            mentionKey: "[Mention A](javascript:alert(1))",
+            documentFilename: "<script>document-a()</script>",
+          },
+          mentionB: {
+            ...candidate.mentionB,
+            displayName: "<b>Maryam B</b>",
+            mentionKey: "[Mention B](javascript:alert(1))",
+            documentFilename: "<script>document-b()</script>",
+          },
+          evidence: [
+            {
+              ...candidate.evidence[0],
+              details: {
+                html: "<script>evidence()</script>",
+                link: "[Evidence](javascript:alert(1))",
+              },
+            },
+          ],
+          reviewEvents: [
+            {
+              ...candidate.reviewEvents[0],
+              actorEmail: "<b>evil@example.test</b>",
+              note: "<b>Fake decision</b>\n- Fake audit bullet",
+            },
+          ],
+        },
+      ],
+      crossExaminations: [
+        {
+          ...crossExaminations[0],
+          candidateId: "candidate:<script>()</script>",
+          advocateSummary:
+            "<script>advocate()</script>\n# Evil AI heading [Advocate](javascript:alert(1))",
+          prosecutorSummary: "*** prosecutor ***",
+        },
+        {
+          ...crossExaminations[0],
+          candidateId: "candidate:<script>()</script>",
+          id: "cross-rejected",
+          status: "rejected",
+          advocateSummary: "",
+          prosecutorSummary: "",
+          advocateFactIds: [],
+          prosecutorFactIds: [],
+          reason: "<script>reason()</script> [Reason](javascript:alert(1))",
+        },
+      ],
+      audit: [
+        {
+          ...audit[0],
+          eventType: "<script>audit()</script> # Evil audit heading",
+          actorEmail: "<b>auditor@example.test</b>",
+          payload: { html: "<script>payload()</script>" },
+        },
+      ],
+      runs: [
+        {
+          ...runs[0],
+          metadata: {
+            html: "<script>metadata()</script>",
+            link: "[Run](javascript:alert(1))",
+          },
+        },
+      ],
+    })
+
+    const markdown = renderProofPackMarkdown(malicious)
+
+    expect(markdown).not.toContain("<script>")
+    expect(markdown).not.toContain("</script>")
+    expect(markdown).not.toContain("<b>")
+    expect(markdown).not.toContain("<img ")
+    expect(markdown).not.toContain("](javascript:")
+    expect(markdown).not.toContain("**bold**")
+    expect(markdown).not.toContain("*** prosecutor ***")
+    expect(
+      markdown.split("\n").some((line) => /^#{1,6}\s+Evil/.test(line))
+    ).toBe(false)
+    expect(markdown).toContain("&lt;script&gt;advocate")
+    expect(markdown).toContain("&lt;/script&gt;")
+    expect(markdown).toContain("&lt;b&gt;bold&lt;/b&gt;")
+    expect(markdown).toContain("\\# Evil AI heading")
+    expect(markdown).toContain("\\[Evil document\\]")
+    expect(markdown).toContain("Audit artifact — not a legal filing")
+    expect(markdown).toContain("Human reviewer is the only decision-maker")
   })
 
   it("shows rejection and generation-failure reasons while preserving deterministic evidence", () => {
@@ -328,10 +466,12 @@ describe("renderProofPackMarkdown", () => {
     })
 
     expect(markdown).toContain("status: rejected")
-    expect(markdown).toContain("reason: advocate_fact_out_of_group")
+    expect(markdown).toContain("reason: advocate\\_fact\\_out\\_of\\_group")
     expect(markdown).toContain("No AI arguments displayed.")
-    expect(markdown).toContain("status: not_generated")
-    expect(markdown).toContain("reason: advocate_model_error:MODEL_TIMEOUT")
+    expect(markdown).toContain("status: not\\_generated")
+    expect(markdown).toContain(
+      "reason: advocate\\_model\\_error:MODEL\\_TIMEOUT"
+    )
     expect(markdown).toContain("Deterministic comparison is authoritative.")
   })
 })

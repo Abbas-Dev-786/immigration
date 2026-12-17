@@ -162,36 +162,42 @@ function buildCandidateRecords(
   }))
 }
 
-export function buildProofPack(input: ProofPackInput): ProofPackResult {
-  const crossExaminationsByCandidate = new Map<
-    string,
-    CrossExaminationRecord[]
-  >()
-  for (const crossExamination of input.crossExaminations) {
-    const existing = crossExaminationsByCandidate.get(
-      crossExamination.candidateId
-    )
+function groupCrossExaminationsByCandidate(
+  crossExaminations: readonly CrossExaminationRecord[]
+): Map<string, CrossExaminationRecord[]> {
+  const grouped = new Map<string, CrossExaminationRecord[]>()
+  for (const crossExamination of crossExaminations) {
+    const existing = grouped.get(crossExamination.candidateId)
     if (existing === undefined) {
-      crossExaminationsByCandidate.set(crossExamination.candidateId, [
-        crossExamination,
-      ])
+      grouped.set(crossExamination.candidateId, [crossExamination])
     } else {
       existing.push(crossExamination)
     }
   }
+  return grouped
+}
 
+export function buildProofPack(input: ProofPackInput): ProofPackResult {
   return {
     case: buildCaseRecord(input.caseRow),
     documents: input.documents,
     factLedger: buildFactLedger(input.mentions),
     candidates: buildCandidateRecords(
       input.candidates,
-      crossExaminationsByCandidate
+      groupCrossExaminationsByCandidate(input.crossExaminations)
     ),
     crossExaminations: input.crossExaminations,
     audit: input.audit,
     runs: input.runs,
   }
+}
+
+const HTML_ESCAPES: Readonly<Record<string, string>> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&apos;",
 }
 
 function displayValue(value: unknown): string {
@@ -200,20 +206,31 @@ function displayValue(value: unknown): string {
     : String(value)
 }
 
+/**
+ * The single boundary for untrusted proof-pack text.
+ *
+ * Dangerous HTML characters are entity-escaped, Markdown structure characters
+ * are backslash-escaped, and line breaks become literal `\\n` text so model output,
+ * filenames, notes, audit fields, and metadata cannot create headings, lists,
+ * links, code blocks, tables, or executable HTML.
+ */
+function escapeAuditText(value: unknown): string {
+  return displayValue(value)
+    .replace(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character)
+    .replace(/[\\`*_{}\[\]()#+!|]/g, "\\$&")
+    .replace(/[\r\n\u2028\u2029]+/g, "\\n")
+}
+
 function cell(value: unknown): string {
-  const text = displayValue(typeof value === "string" ? value : String(value))
-  return text
-    .replace(/\\/g, "\\\\")
-    .replace(/\|/g, "\\|")
-    .replace(/\r?\n/g, "<br>")
+  return escapeAuditText(value)
 }
 
 function inline(value: unknown): string {
-  return cell(value)
+  return escapeAuditText(value)
 }
 
 function json(value: unknown): string {
-  return JSON.stringify(value) ?? "null"
+  return escapeAuditText(JSON.stringify(value) ?? "null")
 }
 
 function factById(
@@ -236,19 +253,23 @@ function renderCrossExaminations(
 
   const lines: string[] = []
   for (const record of crossExaminations) {
-    lines.push(`- Record \`${record.id}\` — status: ${record.status}`)
-    lines.push(`  - Generated: ${record.generatedAt}`)
-    lines.push(`  - Model: \`${record.modelId}\``)
-    lines.push(`  - Prompt version: \`${record.promptVersion}\``)
-    lines.push(`  - Schema version: \`${record.schemaVersion}\``)
-    if (record.reason !== null) lines.push(`  - reason: ${record.reason}`)
+    lines.push(
+      `- Record \`${inline(record.id)}\` — status: ${inline(record.status)}`
+    )
+    lines.push(`  - Generated: ${inline(record.generatedAt)}`)
+    lines.push(`  - Model: \`${inline(record.modelId)}\``)
+    lines.push(`  - Prompt version: \`${inline(record.promptVersion)}\``)
+    lines.push(`  - Schema version: \`${inline(record.schemaVersion)}\``)
+    if (record.reason !== null) {
+      lines.push(`  - reason: ${inline(record.reason)}`)
+    }
 
     if (record.status === "valid") {
-      lines.push(`  - Advocate: ${record.advocateSummary}`)
+      lines.push(`  - Advocate: ${inline(record.advocateSummary)}`)
       lines.push(
         `  - Advocate — Cited facts: ${renderCitations(record.advocateFactIds, factLookup)}`
       )
-      lines.push(`  - Prosecutor: ${record.prosecutorSummary}`)
+      lines.push(`  - Prosecutor: ${inline(record.prosecutorSummary)}`)
       lines.push(
         `  - Prosecutor — Cited facts: ${renderCitations(record.prosecutorFactIds, factLookup)}`
       )
@@ -268,34 +289,21 @@ function renderCitations(
     .map((factId) => {
       const fact = factLookup.get(factId)
       return fact === undefined
-        ? factId
-        : `${factId} (${fact.attribute_type}: ${fact.raw_value})`
+        ? inline(factId)
+        : `${inline(factId)} (${inline(fact.attribute_type)}: ${inline(fact.raw_value)})`
     })
     .join(", ")
 }
 
 export function renderProofPackMarkdown(input: ProofPackInput): string {
   const factLookup = factById(input)
-  const crossExaminationsByCandidate = new Map<
-    string,
-    CrossExaminationRecord[]
-  >()
-  for (const crossExamination of input.crossExaminations) {
-    const existing = crossExaminationsByCandidate.get(
-      crossExamination.candidateId
-    )
-    if (existing === undefined) {
-      crossExaminationsByCandidate.set(crossExamination.candidateId, [
-        crossExamination,
-      ])
-    } else {
-      existing.push(crossExamination)
-    }
-  }
+  const crossExaminationsByCandidate = groupCrossExaminationsByCandidate(
+    input.crossExaminations
+  )
 
   const lines: string[] = []
   lines.push("# IdentityGraph proof pack", "")
-  lines.push(`Exported at: ${input.exportedAt}`, "")
+  lines.push(`Exported at: ${inline(input.exportedAt)}`, "")
   lines.push("**Audit artifact — not a legal filing.**", "")
   lines.push("- Human reviewer is the only decision-maker.")
   lines.push(
@@ -344,39 +352,45 @@ export function renderProofPackMarkdown(input: ProofPackInput): string {
   lines.push("")
 
   lines.push("## Candidate comparisons", "")
+  if (input.crossExaminations.length === 0) {
+    lines.push("No cross-examinations were generated.", "")
+  }
+  if (input.candidates.length === 0) {
+    lines.push("No candidate comparisons were generated.", "")
+  }
   for (const candidate of input.candidates) {
     lines.push(
-      `### ${candidate.mentionA.documentFilename} ↔ ${candidate.mentionB.documentFilename}`,
+      `### ${inline(candidate.mentionA.documentFilename)} ↔ ${inline(candidate.mentionB.documentFilename)}`,
       ""
     )
-    lines.push(`- Candidate ID: \`${candidate.id}\``)
+    lines.push(`- Candidate ID: \`${inline(candidate.id)}\``)
     lines.push(
-      `- Match ranking score: ${candidate.rankingScore} (priority only — not a probability)`
+      `- Match ranking score: ${inline(candidate.rankingScore)} (priority only — not a probability)`
     )
     lines.push(
-      `- Evidence label: ${getReviewLabelTitle(candidate.reviewLabel)}`
+      `- Evidence label: ${inline(getReviewLabelTitle(candidate.reviewLabel))}`
     )
     lines.push(
-      `- Review status: ${getReviewStatusLabel(candidate.reviewStatus)}`
+      `- Review status: ${inline(getReviewStatusLabel(candidate.reviewStatus))}`
     )
-    lines.push(`- Conflicts: ${candidate.conflictCount}`)
+    lines.push(`- Conflicts: ${inline(candidate.conflictCount)}`)
     lines.push(
-      `- Mention A: ${inline(candidate.mentionA.displayName ?? candidate.mentionA.mentionKey)} (${candidate.mentionA.mentionKey}) — ${candidate.mentionA.documentFilename}`
+      `- Mention A: ${inline(candidate.mentionA.displayName ?? candidate.mentionA.mentionKey)} (${inline(candidate.mentionA.mentionKey)}) — ${inline(candidate.mentionA.documentFilename)}`
     )
     lines.push(
-      `- Mention B: ${inline(candidate.mentionB.displayName ?? candidate.mentionB.mentionKey)} (${candidate.mentionB.mentionKey}) — ${candidate.mentionB.documentFilename}`
+      `- Mention B: ${inline(candidate.mentionB.displayName ?? candidate.mentionB.mentionKey)} (${inline(candidate.mentionB.mentionKey)}) — ${inline(candidate.mentionB.documentFilename)}`
     )
     lines.push("- Deterministic evidence:")
     for (const evidence of candidate.evidence) {
       lines.push(
-        `  - ${getAttributeGroupLabel(evidence.attributeType)}: ${getComparisonStateLabel(evidence.comparisonStatus)} (${formatComparisonMethod(evidence.comparisonMethod)})`
+        `  - ${inline(getAttributeGroupLabel(evidence.attributeType))}: ${inline(getComparisonStateLabel(evidence.comparisonStatus))} (${inline(formatComparisonMethod(evidence.comparisonMethod))})`
       )
-      lines.push(`    - Fact A: ${displayValue(evidence.factAId)}`)
-      lines.push(`    - Fact B: ${displayValue(evidence.factBId)}`)
+      lines.push(`    - Fact A: ${inline(evidence.factAId)}`)
+      lines.push(`    - Fact B: ${inline(evidence.factBId)}`)
       lines.push(`    - Details: ${json(evidence.details)}`)
     }
 
-    lines.push("", `#### Adversarial review — ${candidate.id}`, "")
+    lines.push("", `#### Adversarial review — ${inline(candidate.id)}`, "")
     lines.push("AI-generated adversarial review — not a decision.", "")
     lines.push(
       ...renderCrossExaminations(
@@ -396,9 +410,11 @@ export function renderProofPackMarkdown(input: ProofPackInput): string {
   } else {
     for (const { candidate, event } of decisions) {
       lines.push(
-        `- ${getReviewActionLabel(event.action)} by ${displayValue(event.actorEmail)} at ${event.createdAt} for candidate \`${candidate.id}\` — ${event.previousStatus} → ${event.newStatus}`
+        `- ${inline(getReviewActionLabel(event.action))} by ${inline(event.actorEmail)} at ${inline(event.createdAt)} for candidate \`${inline(candidate.id)}\` — ${inline(event.previousStatus)} → ${inline(event.newStatus)}`
       )
-      if (event.note !== null) lines.push(`  - Note: ${event.note}`)
+      if (event.note !== null) {
+        lines.push(`  - Note: ${inline(event.note)}`)
+      }
     }
   }
   lines.push("")
@@ -409,10 +425,11 @@ export function renderProofPackMarkdown(input: ProofPackInput): string {
   } else {
     for (const event of input.audit) {
       lines.push(
-        `- ${event.createdAt} — ${event.eventType}${event.actorEmail !== null ? ` (${event.actorEmail})` : ""} — source: ${event.source}`
+        `- ${inline(event.createdAt)} — ${inline(event.eventType)}${event.actorEmail !== null ? ` (${inline(event.actorEmail)})` : ""} — source: ${inline(event.source)}`
       )
-      if (event.payload !== null)
+      if (event.payload !== null) {
         lines.push(`  - Payload: ${json(event.payload)}`)
+      }
     }
   }
   lines.push("")
@@ -422,16 +439,18 @@ export function renderProofPackMarkdown(input: ProofPackInput): string {
     lines.push("No processing runs recorded.")
   } else {
     for (const run of input.runs) {
-      lines.push(`- Run \`${run.id}\``)
-      lines.push(`  - Model: \`${run.model_id}\``)
-      lines.push(`  - Mode/status: ${run.mode} / ${run.status}`)
-      lines.push(`  - Prompt version: \`${run.prompt_version}\``)
-      lines.push(`  - Schema version: \`${run.schema_version}\``)
-      lines.push(`  - Normalization version: \`${run.normalization_version}\``)
-      lines.push(`  - Ranking version: \`${run.ranking_version}\``)
-      lines.push(`  - Started: ${displayValue(run.started_at)}`)
-      lines.push(`  - Completed: ${displayValue(run.completed_at)}`)
-      lines.push(`  - Duration (ms): ${displayValue(run.duration_ms)}`)
+      lines.push(`- Run \`${inline(run.id)}\``)
+      lines.push(`  - Model: \`${inline(run.model_id)}\``)
+      lines.push(`  - Mode/status: ${inline(run.mode)} / ${inline(run.status)}`)
+      lines.push(`  - Prompt version: \`${inline(run.prompt_version)}\``)
+      lines.push(`  - Schema version: \`${inline(run.schema_version)}\``)
+      lines.push(
+        `  - Normalization version: \`${inline(run.normalization_version)}\``
+      )
+      lines.push(`  - Ranking version: \`${inline(run.ranking_version)}\``)
+      lines.push(`  - Started: ${inline(run.started_at)}`)
+      lines.push(`  - Completed: ${inline(run.completed_at)}`)
+      lines.push(`  - Duration (ms): ${inline(run.duration_ms)}`)
       lines.push(`  - Metadata: ${json(run.metadata)}`)
     }
   }
