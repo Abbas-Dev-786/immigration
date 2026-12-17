@@ -34,7 +34,7 @@
 - **Advocate citing a conflicting fact:** the validator must reject it.
 - **Prosecutor citing a supporting fact:** the validator must reject it.
 - **A model call failing on one side:** the API must still return a deterministic, useful result and not crash.
-- **A user trying to cross-examine another user’s case:** the API must return `403`.
+- **A user trying to cross-examine another user’s case:** the API must return `404`, matching the existing RLS pattern and avoiding resource disclosure.
 - **A proof pack export for a case with no cross-examinations:** the export must still work and clearly show that none were generated.
 - **A proof pack export for a case with rejected AI arguments:** the export must show the rejection reason and still include the deterministic comparison.
 
@@ -98,6 +98,7 @@ Create `0004_cross_examinations.sql` with:
 - `model_id text not null`
 - `prompt_version text not null`
 - `schema_version text not null`
+- `reason text` (nullable; records why the cross-examination was rejected or not generated)
 
 Add RLS policies that allow only the case owner to select and insert.
 
@@ -404,6 +405,7 @@ export interface CrossExaminationRecord {
   readonly prosecutorSummary: string;
   readonly advocateFactIds: string[];
   readonly prosecutorFactIds: string[];
+  readonly reason: string | null;
   readonly generatedAt: string;
   readonly modelId: string;
   readonly promptVersion: string;
@@ -516,12 +518,13 @@ describe("POST /api/candidates/:id/cross-examine", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.crossExamination.status).toBe("valid");
+    expect(response.body.crossExamination.reason).toBeNull();
   });
 
-  it("returns 403 for a non-owner", async () => {
+  it("returns 404 for a non-owner", async () => {
     const response = await requestAsOtherUser("/api/candidates/c1/cross-examine", { method: "POST" });
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(404);
   });
 });
 ```
@@ -787,10 +790,10 @@ describe("GET /api/cases/:id/proof-pack", () => {
     expect(response.headers.get("content-type")).toContain("application/json");
   });
 
-  it("returns 403 for a non-owner", async () => {
+  it("returns 404 for a non-owner", async () => {
     const response = await requestAsOtherUser("/api/cases/case1/proof-pack?format=md");
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(404);
   });
 });
 ```
