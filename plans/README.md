@@ -39,7 +39,7 @@ installed in `.agents/skills/`.
 | 3 — Normalization + reconciliation | ☑ done (live 28/11/6/1/10 matches answer key) | `plans/evidence/phase-03-gate.md` |
 | 4 — Explanation + graph + review UI | ☑ done (E2E 2/2 passed) | `plans/evidence/phase-04-gate.md` |
 | 5 — Evaluation + benchmark + demo | ☑ done (eval PASS; bench 2.97× observed) | `plans/evidence/phase-05-gate.md` |
-| 6 — Hardening + deploy + submission | ◐ hardening done; user steps pending (migration 0002, bench, build, deploy, video, submit) | `plans/evidence/phase-06-gate.md` |
+| 6 — Hardening + deploy + submission | ◐ hardening, migrations, advisor check, benchmark, and bundle hygiene done; pending Vercel deploy + production smoke, demo video, Nexus proof, submission | `plans/evidence/phase-06-gate.md` |
 
 ## Execution loop (per phase)
 
@@ -82,3 +82,10 @@ plans/evidence/
   security-review.md      # findings + resolutions (Phase 6)
   dod-signoff.md          # Definition of Done sign-off (Phase 6)
 ```
+
+## Feature extensions
+
+| Document | What it adds |
+|---|---|
+| [`../docs/superpowers/specs/2026-12-17-adversarial-courtroom-proof-pack-design.md`](../docs/superpowers/specs/2026-12-17-adversarial-courtroom-proof-pack-design.md) | Approved design for the Adversarial Identity Courtroom and Filing-Grade Proof Pack |
+| [`../docs/superpowers/plans/2026-12-17-adversarial-courtroom-proof-pack.md`](../docs/superpowers/plans/2026-12-17-adversarial-courtroom-proof-pack.md) | Task-by-task implementation plan for both features |
