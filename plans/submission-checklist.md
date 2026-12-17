@@ -42,6 +42,7 @@
 ## 5. Final verification before submitting
 
 - [ ] `supabase/migrations/0002_single_running_run.sql` applied.
+- [x] `supabase/migrations/0003_harden_rls_auto_enable.sql` applied; advisor rerun shows only the Free-plan `auth_leaked_password_protection` accepted-risk warning.
 - [ ] Vercel deployment live with env vars; production smoke passed (signup → load demo → run → review → export).
 - [ ] `plans/evidence/eval-report.json` and `bench-report.json` present.
 - [ ] `pnpm typecheck && pnpm test && pnpm e2e && pnpm build` green.
