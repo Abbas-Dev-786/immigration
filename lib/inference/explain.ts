@@ -4,19 +4,22 @@
  * The model receives only: mention labels, the ranking summary, per-group
  * deterministic states/methods with representative fact IDs and excerpts, and
  * the allowed/supporting/conflicting fact-ID sets. Its JSON is validated and
- * every citation is checked against those sets. Model failures never throw —
- * they return `not_generated`; invalid citations return `rejected`.
+ * every citation is checked against those sets. When grounding fails, one
+ * corrective retry is made with the rejection reason; if that still fails the
+ * result is `rejected`. Model failures never throw — they return
+ * `not_generated`.
  */
 
 import "server-only";
 
-import { validateExplanation } from "@/lib/reconciliation/explain-grounding";
 import { isAppError } from "@/lib/errors";
+import { validateExplanation, type ExplanationGrounding } from "@/lib/reconciliation/explain-grounding";
 import type { ComparisonStatus, Json } from "@/lib/supabase/database.types";
 
 import { chatJson } from "./fireworks";
 import { buildExplanationUserContent, EXPLANATION_SYSTEM_PROMPT } from "./prompts";
 import { EXPLANATION_JSON_SCHEMA, EXPLANATION_SCHEMA_VERSION } from "./schemas";
+import type { ChatMessage } from "./types";
 
 export interface ExplanationFactRef {
   readonly id: string;
@@ -67,6 +70,18 @@ function extractReason(details: Json): string | null {
   return typeof reason === "string" ? reason : null;
 }
 
+function buildCorrectionMessage(reason: string, grounding: ExplanationGrounding): string {
+  return [
+    `Your previous answer was rejected (${reason}).`,
+    "Return the JSON again and cite ONLY fact IDs from allowed_fact_ids:",
+    "supporting_fact_ids may only use IDs from supporting_fact_ids; conflicting_fact_ids may only use IDs from conflicting_fact_ids.",
+    `allowed_fact_ids: ${JSON.stringify([...grounding.allowedFactIds])}`,
+    `supporting_fact_ids: ${JSON.stringify([...grounding.supportingFactIds])}`,
+    `conflicting_fact_ids: ${JSON.stringify([...grounding.conflictingFactIds])}`,
+    "Do not add new facts or IDs. Return only the JSON object.",
+  ].join("\n");
+}
+
 export async function explainCandidate(
   input: CandidateExplanationInput,
 ): Promise<CandidateExplanationResult> {
@@ -86,6 +101,8 @@ export async function explainCandidate(
       }
     }
   }
+
+  const grounding: ExplanationGrounding = { allowedFactIds, supportingFactIds, conflictingFactIds };
 
   const payload = {
     candidate_id: input.candidateId,
@@ -118,18 +135,24 @@ export async function explainCandidate(
     conflicting_fact_ids: [...conflictingFactIds],
   };
 
-  let raw: unknown;
-  try {
+  const baseMessages: ChatMessage[] = [
+    { role: "system", content: EXPLANATION_SYSTEM_PROMPT },
+    { role: "user", content: buildExplanationUserContent(payload) },
+  ];
+
+  const callModel = async (messages: readonly ChatMessage[]) => {
     const result = await chatJson({
       schemaName: EXPLANATION_SCHEMA_VERSION,
       schema: EXPLANATION_JSON_SCHEMA,
-      messages: [
-        { role: "system", content: EXPLANATION_SYSTEM_PROMPT },
-        { role: "user", content: buildExplanationUserContent(payload) },
-      ],
+      messages,
       maxTokens: 1024,
     });
-    raw = result.json;
+    return { json: result.json, rawContent: result.rawContent };
+  };
+
+  let firstCall: { json: unknown; rawContent: string };
+  try {
+    firstCall = await callModel(baseMessages);
   } catch (error) {
     const code = isAppError(error) ? error.code : "UNKNOWN";
     console.error(
@@ -139,26 +162,55 @@ export async function explainCandidate(
     return { status: "not_generated", text: null, factIds: [], reason: code };
   }
 
-  const grounding = validateExplanation(raw, {
-    allowedFactIds,
-    supportingFactIds,
-    conflictingFactIds,
-  });
-
-  if (!grounding.valid) {
+  const firstValidation = validateExplanation(firstCall.json, grounding);
+  if (!firstValidation.valid) {
     console.error(
-      "[explanation] grounding rejected",
-      JSON.stringify({ candidateId: input.candidateId, reason: grounding.reason }),
+      "[explanation] grounding rejected — retrying once with correction",
+      JSON.stringify({ candidateId: input.candidateId, reason: firstValidation.reason }),
     );
-    return { status: "rejected", text: null, factIds: [], reason: grounding.reason };
+
+    let retryCall: { json: unknown; rawContent: string };
+    try {
+      retryCall = await callModel([
+        ...baseMessages,
+        { role: "assistant", content: firstCall.rawContent },
+        { role: "user", content: buildCorrectionMessage(firstValidation.reason, grounding) },
+      ]);
+    } catch (error) {
+      const code = isAppError(error) ? error.code : "UNKNOWN";
+      console.error(
+        "[explanation] correction retry failed",
+        JSON.stringify({ candidateId: input.candidateId, code }),
+      );
+      return { status: "rejected", text: null, factIds: [], reason: firstValidation.reason };
+    }
+
+    const retryValidation = validateExplanation(retryCall.json, grounding);
+    if (!retryValidation.valid) {
+      console.error(
+        "[explanation] grounding rejected after retry",
+        JSON.stringify({ candidateId: input.candidateId, reason: retryValidation.reason }),
+      );
+      return { status: "rejected", text: null, factIds: [], reason: retryValidation.reason };
+    }
+
+    return toValidResult(retryValidation.explanation);
   }
 
-  const grounded = grounding.explanation;
+  return toValidResult(firstValidation.explanation);
+}
+
+function toValidResult(grounded: {
+  readonly summary: string;
+  readonly explanation: string;
+  readonly supportingFactIds: readonly string[];
+  readonly conflictingFactIds: readonly string[];
+  readonly unresolvedQuestions: readonly string[];
+}): CandidateExplanationResult {
   const parts: string[] = [grounded.summary, grounded.explanation];
   if (grounded.unresolvedQuestions.length > 0) {
     parts.push(`Open questions:\n${grounded.unresolvedQuestions.map((question) => `- ${question}`).join("\n")}`);
   }
-
   return {
     status: "valid",
     text: parts.join("\n\n"),

@@ -63,6 +63,11 @@ export async function listAuditEvents(
   const items: AuditEventItem[] = [];
 
   for (const event of caseEvents ?? []) {
+    // Review decisions are represented by the authoritative `review_events`
+    // rows below (actor email, note, previous/new status); their mirrored
+    // `case_events` entries are skipped so the timeline shows each decision once.
+    if (event.event_type.startsWith("review_")) continue;
+
     items.push({
       id: event.id,
       source: "case",

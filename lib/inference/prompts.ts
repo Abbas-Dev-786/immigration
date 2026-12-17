@@ -73,7 +73,7 @@ Rules:
 - Distinguish supporting evidence, conflicts and missing information. If evidence is insufficient or contradictory, say so plainly.
 - Cite fact IDs only from the supplied lists: supporting_fact_ids must come from the supplied supporting_fact_ids list, conflicting_fact_ids must come from the supplied conflicting_fact_ids list. Never invent fact IDs.
 - Do not convert the ranking score into a probability, percentage or confidence value.
-- summary: one or two plain sentences. explanation: at most 900 characters, plain text, no markdown.
+- summary: one or two plain sentences, at most 300 characters. explanation: at most 900 characters, plain text, no markdown.
 - unresolved_questions: up to 3 short questions for the reviewer, or an empty array.
 - Return only JSON matching the required schema: {"summary", "supporting_fact_ids", "conflicting_fact_ids", "unresolved_questions", "explanation"}.`;
 

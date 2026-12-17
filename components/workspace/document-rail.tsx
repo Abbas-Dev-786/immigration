@@ -10,13 +10,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ExternalLinkIcon, FileTextIcon, Loader2Icon, Trash2Icon, UploadIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToastManager } from "@/components/ui/toast";
 import { DocumentStatusBadge } from "@/components/workspace/state-badge";
 import { ApiClientError, apiRequest } from "@/lib/api-client";
 import { ALLOWED_UPLOAD_ACCEPT } from "@/lib/constants";
 import type { DocumentRow, DocumentUploadResponse } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export interface DocumentRailProps {
   readonly caseId: string;
@@ -180,20 +181,15 @@ export function DocumentRail({ caseId, documents }: DocumentRailProps) {
                   ) : null}
 
                   <div className="flex items-center justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      render={
-                        <Link
-                          href={`/api/cases/${caseId}/documents/${document.id}/file`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        />
-                      }
+                    <Link
+                      href={`/api/cases/${caseId}/documents/${document.id}/file`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
                     >
                       <ExternalLinkIcon aria-hidden="true" />
                       Open
-                    </Button>
+                    </Link>
                     {canDelete ? (
                       <Button
                         variant="ghost"

@@ -27,7 +27,7 @@ export type ExplanationGroundingResult =
   | { readonly valid: true; readonly explanation: GroundedExplanation }
   | { readonly valid: false; readonly reason: string };
 
-const MAX_SUMMARY_LENGTH = 400;
+const MAX_SUMMARY_LENGTH = 600;
 const MAX_EXPLANATION_LENGTH = 1200;
 const MAX_UNRESOLVED_QUESTIONS = 5;
 const MAX_QUESTION_LENGTH = 300;

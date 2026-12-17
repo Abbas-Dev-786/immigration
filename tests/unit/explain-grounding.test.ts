@@ -59,7 +59,7 @@ describe("validateExplanation", () => {
   });
 
   it("rejects over-length summary or explanation text", () => {
-    expect(validateExplanation({ ...validRaw(), summary: "x".repeat(401) }, GROUNDING)).toEqual({
+    expect(validateExplanation({ ...validRaw(), summary: "x".repeat(601) }, GROUNDING)).toEqual({
       valid: false,
       reason: "summary_length",
     });

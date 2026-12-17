@@ -100,3 +100,52 @@ Manual smoke on the existing demo case (already processed → 28 candidates):
 | 3 | Graph layout is a deterministic circle (documents on the outer ring, mentions inner) | Stable screenshots/E2E, no random layout; React Flow v13 |
 | 4 | E2E selects candidates via the Candidates table (graph edge count asserted separately) | SVG edge clicks are less stable than table rows in headless Chromium |
 | 5 | `lib/export.ts` renders Markdown; JSON export composed in the route | Keeps the formatter pure/testable |
+
+---
+
+## 5. Fix log (live E2E feedback)
+
+### 17 Dec 2026 — `demo-case.spec.ts` timed out waiting for the `D1 ↔ D7` row
+
+**Root cause:** candidate pair labels follow the canonical mention order
+(`mention_a_id < mention_b_id`, UUID order), which is arbitrary relative to
+document labels. In that run the D1/D7 pair was stored as `D7 ↔ D1`, so the E2E
+locator `/D1 ↔ D7/` never matched. The app is correct — the test was
+order-sensitive.
+
+**Fix:** E2E now uses a `pairPattern(a, b)` helper matching either order
+(`D1 ↔ D7|D7 ↔ D1`) for table rows and audit-timeline titles.
+
+**Also addressed from the same run:**
+- `[explanation] grounding rejected … reason: "summary_length"` — one model
+  summary exceeded the 400-char cap. Validator cap relaxed to 600 chars
+  (`MAX_SUMMARY_LENGTH`), prompt now asks for a summary ≤ 300 chars. (A rejected
+  summary is handled gracefully: deterministic results remain, "Regenerate
+  summary" retries.)
+- Base UI warning `A component that acts as a button expected a native <button>`
+  from the document rail's "Open" action → replaced `Button render={<Link/>}`
+  with a `Link` styled via `buttonVariants`.
+- Suite re-verified: **23 files, 164/164**, typecheck + lint clean.
+
+### 17 Dec 2026 — second E2E run: audit timeline showed duplicate review entries; explanation correction retry added
+
+**Observed:** the demo E2E got through load → run → accept D1↔D2 → reject D1↔D7
+→ defer D5↔D8, then failed on the audit-timeline assertion with a strict-mode
+violation: `Review: Accepted — D2 ↔ D1` resolved to **2 elements**.
+
+**Root cause:** `listAuditEvents` merged `case_events` and `review_events`; each
+review decision exists in both (`review_accepted` case event mirrors the
+`review_events` row), so the timeline rendered every decision twice.
+
+**Fix:**
+- `lib/data/audit.ts`: `case_events` entries whose `event_type` starts with
+  `review_` are skipped — `review_events` is the authoritative decision record
+  (actor email, note, previous/new status). Each decision now appears once.
+- `lib/inference/explain.ts`: when grounding validation fails (the run logged two
+  `unknown_fact_id` rejections), one **corrective retry** is made — the rejected
+  answer is appended as an assistant message plus a correction listing the
+  allowed/supporting/conflicting fact IDs. Still-invalid answers remain
+  `rejected`; model failures remain `not_generated`.
+- New `tests/integration/explain-candidate.test.ts` (4 tests: first-attempt valid,
+  corrective retry recovers, still-invalid → rejected, model failure →
+  not_generated). Suite: **24 files, 168/168**; typecheck + lint clean.

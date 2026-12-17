@@ -4,6 +4,11 @@ function uniqueEmail(prefix: string): string {
   return `${prefix}-${String(Date.now())}-${String(Math.floor(Math.random() * 1_000_000))}@example.test`;
 }
 
+/** Pair labels follow canonical mention order (A/B), which is arbitrary relative to doc labels. */
+function pairPattern(a: string, b: string): RegExp {
+  return new RegExp(`${a} ↔ ${b}|${b} ↔ ${a}`);
+}
+
 async function signUp(page: Page): Promise<void> {
   await page.goto("/signup");
   await page.getByLabel("Email").fill(uniqueEmail("e2e-demo"));
@@ -40,7 +45,7 @@ test("synthetic demo case: load → run → accept/reject/defer → audit persis
   const table = page.getByRole("table");
   const detail = page.locator('[aria-label="Candidate details"]');
 
-  await table.getByRole("button", { name: /D1 ↔ D2/ }).click();
+  await table.getByRole("button", { name: pairPattern("D1", "D2") }).click();
   await expect(detail.getByText("Match ranking score")).toBeVisible();
   await expect(detail.getByText("AI-generated summary")).toBeVisible();
   await expect(detail.getByText("Possible equivalent").first()).toBeVisible();
@@ -49,7 +54,7 @@ test("synthetic demo case: load → run → accept/reject/defer → audit persis
   await expect(detail.getByText("Accepted by reviewer").first()).toBeVisible();
 
   // Lookalike D1 ↔ D7 shows conflicts → reject with a note.
-  await table.getByRole("button", { name: /D1 ↔ D7/ }).click();
+  await table.getByRole("button", { name: pairPattern("D1", "D7") }).click();
   await expect(detail.getByText(/explicit conflict/)).toBeVisible();
   await detail
     .getByLabel("Reviewer note (optional)")
@@ -58,7 +63,7 @@ test("synthetic demo case: load → run → accept/reject/defer → audit persis
   await expect(page.getByText("Decision recorded: Rejected")).toBeVisible({ timeout: 20_000 });
 
   // Ambiguous relationship D5 ↔ D8 → defer with a note.
-  await table.getByRole("button", { name: /D5 ↔ D8/ }).click();
+  await table.getByRole("button", { name: pairPattern("D5", "D8") }).click();
   await detail
     .getByLabel("Reviewer note (optional)")
     .fill("The statement calls Ahmad her brother; other records say father.");
@@ -67,9 +72,9 @@ test("synthetic demo case: load → run → accept/reject/defer → audit persis
 
   // Audit timeline lists all three decisions with the reviewer note.
   await page.getByRole("tab", { name: "Audit timeline" }).click();
-  await expect(page.getByText(/Review: Accepted — D1 ↔ D2/)).toBeVisible();
-  await expect(page.getByText(/Review: Rejected — D1 ↔ D7/)).toBeVisible();
-  await expect(page.getByText(/Review: Deferred — D5 ↔ D8/)).toBeVisible();
+  await expect(page.getByText(new RegExp(`Review: Accepted — (D1 ↔ D2|D2 ↔ D1)`))).toBeVisible();
+  await expect(page.getByText(new RegExp(`Review: Rejected — (D1 ↔ D7|D7 ↔ D1)`))).toBeVisible();
+  await expect(page.getByText(new RegExp(`Review: Deferred — (D5 ↔ D8|D8 ↔ D5)`))).toBeVisible();
   await expect(page.getByText("Different date of birth, place and passport number.")).toBeVisible();
 
   // Reload: decisions persisted.
