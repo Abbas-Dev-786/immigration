@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToastManager } from "@/components/ui/toast";
 import { AttributeComparison } from "@/components/workspace/attribute-comparison";
+import { CrossExaminationPanel } from "@/components/workspace/cross-examination-panel";
 import { ReviewControls } from "@/components/workspace/review-controls";
 import {
   ComparisonStateBadge,
@@ -287,6 +288,8 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
             </Button>
           </div>
         </section>
+
+        <CrossExaminationPanel candidateId={candidate.id} />
 
         <ReviewControls candidateId={candidate.id} reviewStatus={candidate.reviewStatus} />
 
