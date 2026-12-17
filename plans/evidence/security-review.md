@@ -69,7 +69,22 @@
 ## 6. Pending user-run verification
 
 - [ ] Apply `supabase/migrations/0002_single_running_run.sql` in the Supabase SQL editor.
-- [ ] Supabase Dashboard → Advisors (or `supabase db advisors`) → no unresolved warnings.
+- [x] Supabase advisor run captured (17 Dec 2026): 3 WARN / 0 ERROR (see §7).
+- [ ] Apply `0003_harden_rls_auto_enable.sql`, enable leaked-password protection if the plan allows, then rerun advisors → no unresolved warnings (or only the plan-gated auth warning on Free).
 - [ ] `pnpm build` then: `grep -r "sb_secret\|fw_" .next/static` → empty.
 - [ ] `grep -r "answer-key" .next/static` → empty.
 - [ ] Confirm `.env` is untracked (`git status --ignored | grep .env`) and `.env.example` contains placeholders only.
+
+
+---
+
+## 7. Supabase advisors (live, 17 Dec 2026)
+
+`npx supabase db advisors --remote` returned three WARN items; no ERROR items.
+
+| Lint | What it is | Resolution |
+|---|---|---|
+| `anon_security_definer_function_executable` + `authenticated_security_definer_function_executable` — `public.rls_auto_enable()` | Supabase's optional **automatic RLS** helper (event trigger `ensure_rls`) that was enabled at project creation. It is a `SECURITY DEFINER` event-trigger function in the exposed `public` schema, so PostgREST exposes `/rest/v1/rpc/rls_auto_enable` to `anon`/`authenticated`. Not created by our migrations. | `supabase/migrations/0003_harden_rls_auto_enable.sql`: `revoke execute on function public.rls_auto_enable() from public, anon, authenticated` (conditional on the function existing). Event-trigger invocation is unaffected, so auto-RLS for future public tables keeps working; the RPC endpoint is no longer callable by API roles. |
+| `auth_leaked_password_protection` | Supabase Auth's HaveIBeenPwned check (`password_hibp_enabled`) is off. | If the project is on **Pro or above**: Authentication → Sign In / Providers → Email → enable **"Prevent use of leaked passwords"** → Save (or Management API `PATCH /v1/projects/{ref}/config/auth` with `{"password_hibp_enabled": true}`), then rerun the advisor. On the **Free plan** the switch is plan-gated and cannot be enabled: accepted risk for this synthetic-data demo — the app still enforces ≥ 8-char passwords and the project contains no real client data. Record the plan choice in the gate file. |
+
+After applying `0003_harden_rls_auto_enable.sql` (and enabling leaked-password protection if available), rerun `npx supabase db advisors --remote` and expect only the plan-gated auth warning (if on Free) or a clean report.
