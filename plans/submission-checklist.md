@@ -20,7 +20,7 @@
 
 ## 2. Demo video (HackerSquad)
 
-- [ ] Recording is **≤ 2:00** and follows the exact `plans/demo-script.md` beat order.
+- [ ] Recording targets **1:50**, follows the exact `plans/demo-script.md` beat order, and remains under the **2:00** hard ceiling.
 - [ ] **Human speaker**; no AI voiceover.
 - [ ] Shows real application behavior and no mocked or fabricated results.
 - [ ] Shows the synthetic-data warning banner before loading documents.
@@ -28,7 +28,7 @@
 - [ ] Shows the concurrent extraction run and the pinned Fireworks Nexus model ID in run history.
 - [ ] Opens `D1 ↔ D7` and shows the deterministic DOB, place, and passport conflicts.
 - [ ] Clicks **Cross-examine** and shows the Advocate/Prosecutor panel, cited-fact chips, AI-generated label, and human-reviewer boundary.
-- [ ] Shows the Prosecutor identifying the lookalike conflict.
+- [ ] Shows the Prosecutor focusing on the lookalike conflict when generation succeeds; if generation fails, shows the honest rejected/not-generated state.
 - [ ] Shows the human reviewer—not the AI—rejecting the link with a note.
 - [ ] Clicks **Export proof pack** and shows the downloaded Markdown audit artifact.
 - [ ] Shows the proof-pack chain: source → fact → comparison → AI argument → human decision → audit.
@@ -73,11 +73,11 @@
 - [ ] `supabase/migrations/0004_cross_examinations.sql` applied to the demo Supabase project.
 - [x] `pnpm typecheck` passes.
 - [x] `pnpm test` passes — 35 files, 224 tests.
-- [x] `pnpm exec next build --webpack` passes — production build, TypeScript, and 9 static pages.
-- [ ] `pnpm build` passes from the environment used for submission. The local default Turbopack run currently hits an environment-level worker process/port-binding error; it is not a documentation or application-code failure.
+- [x] `pnpm build` passes — uses Next.js 16’s supported `next build --webpack` production build.
+- [x] Build wording in `README.md` documents that the local default Turbopack build is blocked by the sandbox’s local port-binding restriction.
 - [ ] Vercel deployment is live with server-only `FIREWORKS_API_KEY` and `SUPABASE_SECRET_KEY`; production smoke passes signup → load demo → run → cross-examine → reject → export.
 - [ ] `plans/evidence/eval-report.json` and `plans/evidence/bench-report.json` are present.
 - [ ] Optional live E2E (`pnpm e2e`) is green when a real Supabase + Fireworks environment is available.
-- [ ] Demo rehearsal is timed and remains under 2:00, including extraction and proof-pack download.
+- [ ] Demo rehearsal is timed, targets 1:50, and remains under the 2:00 hard ceiling, including the extraction fallback and proof-pack download.
 - [ ] Nexus screenshot and usage note are ready for the private submission field.
 - [ ] Re-read the current hackathon rules page and submit before the deadline.

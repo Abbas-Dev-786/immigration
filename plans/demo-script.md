@@ -1,6 +1,6 @@
 # IdentityGraph — 2-Minute Demo Script
 
-**Total time:** 2:00
+**Target time:** 1:50 (2:00 hard ceiling)
 **Format:** screen recording on HackerSquad — **human speaker**, no AI voiceover
 **Tone:** calm, precise, evidence-first. Never claim identity verification or a legal decision.
 
@@ -18,20 +18,29 @@
 - [ ] Set browser zoom to ~110% and use a ~1440px window so the three-column workspace is visible.
 - [ ] Turn notifications off. Never show real client data.
 
-## 2-minute beat sheet
+## 1:50 beat sheet (10-second buffer)
 
-| Time | Beat | Screen and action | Spoken line |
-|---|---|---|---|
-| 0:00–0:12 | **1. Problem** | `/cases` | “Immigration packets mix transliterations, reordered names, different calendars, missing fields—and lookalike identities. Extraction alone doesn’t tell a reviewer whether two records are the same person, or where every claim came from.” |
-| 0:12–0:24 | **2. Upload 8 synthetic documents** | New case → **Load synthetic demo case**; point at D1–D8 | “I load eight synthetic documents—never real client records: a passport, a scanned Dari birth certificate, applications, a travel record, a family attestation, a government record, a second passport, and a statement.” |
-| 0:24–0:42 | **3. Run concurrent extraction** | Click **Run analysis** with **Concurrent**; watch live statuses and the pinned model in run history | “The eight documents run concurrently, four at a time, through one pinned open-weight model on Fireworks Nexus. Each fact keeps its raw value, source page, and quote; one failed document would not abort the case.” |
-| 0:42–0:54 | **4. Open D1 ↔ D7** | **Candidates** tab → `D1 ↔ D7` | “This second passport looks similar, but the deterministic comparison already flags the date of birth, place, and passport number as conflicts. Similar names are not identity.” |
-| 0:54–1:04 | **5. Click Cross-examine** | Click **Cross-examine**; keep the deterministic comparison visible while the request runs | “Now I ask two grounded AI agents to argue this hypothesis in opposite directions. They can cite only facts from this candidate’s deterministic evidence.” |
-| 1:04–1:16 | **6. Prosecutor catches the lookalike conflict** | Show Prosecutor column and cited fact chips; briefly show Advocate | “The Prosecutor catches the lookalike conflict: different birth dates, places, and passport numbers. Every argument is labelled AI-generated and cites extracted fact IDs—not a decision.” |
-| 1:16–1:25 | **7. Human rejects** | In human review controls, choose **Reject**, add note `Lookalike: DOB, place, and passport conflict`, submit | “The human reviewer rejects the link. IdentityGraph never merges automatically—the adversarial review informs the reviewer; it does not decide.” |
-| 1:25–1:38 | **8. Export proof pack** | Click **Export proof pack**; open/download the Markdown artifact | “One click exports a filing-grade proof pack: an audit artifact, not a legal filing. It records source documents, raw and normalized facts, deterministic comparisons, AI arguments with citations, and the human rejection.” |
-| 1:38–1:52 | **9. Show audit trail** | Scroll the downloaded proof-pack audit section, then switch to the app’s **Audit timeline** | “The chain is complete: source → fact → comparison → grounded cross-examination → human decision → audit event, with actor, time, model, and prompt version.” |
-| 1:52–2:00 | **10. Close with the safety line** | Return to the candidate panel | “IdentityGraph gives caseworkers an auditable adversarial review—not an automated identity decision.” |
+| Time      | Beat                                              | Screen and action                                                                                            | Spoken line                                                                                                                                                  |
+| --------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0:00–0:10 | **1. Problem**                                    | `/cases`                                                                                                     | “Immigration packets mix names, calendars, missing fields—and lookalikes. Extraction alone doesn’t prove whether two records are the same person.”           |
+| 0:10–0:20 | **2. Upload 8 synthetic documents**               | New case → **Load synthetic demo case**; point at D1–D8                                                      | “I load eight synthetic documents—never real client records.”                                                                                                |
+| 0:20–0:38 | **3. Run concurrent extraction**                  | Click **Run analysis** with **Concurrent**; watch live statuses and the pinned model in run history          | “Eight documents run four at a time through one pinned open-weight model on Fireworks Nexus. Every fact keeps its raw value, page, and quote.”               |
+| 0:38–0:48 | **4. Open D1 ↔ D7**                               | **Candidates** tab → `D1 ↔ D7`                                                                               | “The names look similar, but date of birth, place, and passport number conflict. Similar names are not identity.”                                            |
+| 0:48–0:57 | **5. Click Cross-examine**                        | Click **Cross-examine**; keep the deterministic comparison visible                                           | “Two grounded AI agents argue opposite sides. They can cite only this candidate’s deterministic facts.”                                                      |
+| 0:57–1:08 | **6. Prosecutor examines the lookalike conflict** | Show Prosecutor column and cited fact chips; briefly show Advocate                                           | “When generation succeeds, the Prosecutor focuses on those conflicts and cites extracted fact IDs. This is AI-generated review support—not a decision.”      |
+| 1:08–1:16 | **7. Human rejects**                              | In human review controls, choose **Reject**, add note `Lookalike: DOB, place, and passport conflict`, submit | “The human reviewer rejects the link. IdentityGraph never merges automatically.”                                                                             |
+| 1:16–1:28 | **8. Export proof pack**                          | Click **Export proof pack**; open/download the Markdown artifact                                             | “One click exports a filing-grade proof pack—an audit artifact, not a legal filing—with sources, facts, comparisons, AI arguments, and the human rejection.” |
+| 1:28–1:41 | **9. Show audit trail**                           | Scroll the downloaded proof-pack audit section, then switch to the app’s **Audit timeline**                  | “The chain is complete: source → fact → comparison → cross-examination → human decision → audit, with actor, time, model, and prompt version.”               |
+| 1:41–1:50 | **10. Close with the safety line**                | Return to the candidate panel                                                                                | “IdentityGraph gives caseworkers an auditable adversarial review—not an automated identity decision.”                                                        |
+
+## Time control and fallback
+
+- The primary target is **1:50**, leaving a 10-second buffer before the 2:00 hard ceiling.
+- The live-extraction budget is **20 seconds** (approximately 0:20–0:40).
+- If extraction is not complete at **0:40**, stop waiting immediately. Say: “This case was processed a moment ago with the same pinned model and pipeline—here is the result.” Switch to the pre-processed tab and resume at beat 4 by **0:42**. Do not wait for the background run.
+- If cross-examination has not returned by **1:00**, stop waiting and show the deterministic D1 ↔ D7 conflicts. Continue to the human rejection at **1:08**; if the failure state arrives, show it honestly.
+- If proof-pack export has not completed by **1:26**, continue speaking about the audit chain and open the file as soon as it lands. Do not extend the close past **1:50**.
+- Never fake or pre-record an AI result. A failed model call or rejected argument is shown honestly within the same time budget.
 
 ## Things to point at (judges look for these)
 
@@ -47,14 +56,6 @@
 - Proof-pack boundary: **“Audit artifact — not a legal filing.”**
 - App audit timeline entries with reviewer, timestamp, and note.
 - Graph legend: **“Edges are provisional hypotheses until reviewed — not verified identities.”**
-
-## Fallback plan
-
-- If the live extraction exceeds about 45 seconds, switch to the pre-processed case and say: “This case was processed a moment ago with the same pinned model and pipeline—here is the result.” Continue from D1 ↔ D7.
-- If cross-examination is slow, keep talking through the deterministic D1 ↔ D7 conflicts. Do not fill the silence with an unsupported conclusion.
-- If a model call fails, show the honest **No cross-examination generated** state and exact reason. Say: “The model call failed; the deterministic comparison remains authoritative.”
-- If an AI argument is rejected, show the rejection reason and say: “The argument failed grounding validation, so no AI argument is displayed.”
-- If the browser download is blocked, open the downloaded file from the browser’s download list. Never fabricate the proof-pack content.
 
 ## What not to say
 

@@ -9,7 +9,7 @@
 
 ## What it does
 
-Immigration case files often contain several records for the same person with inconsistent details: names transliterated or reordered differently, dates in different calendars or formats, missing fields, or genuinely different people with similar names. Document extraction alone does not answer *"are these the same person, why, and where is the proof?"*
+Immigration case files often contain several records for the same person with inconsistent details: names transliterated or reordered differently, dates in different calendars or formats, missing fields, or genuinely different people with similar names. Document extraction alone does not answer _"are these the same person, why, and where is the proof?"_
 
 IdentityGraph turns a small document packet into a reviewable identity evidence graph:
 
@@ -36,22 +36,22 @@ IdentityGraph turns a small document packet into a reviewable identity evidence 
 
 Eight fictional records in `fixtures/synthetic-case/files/` describe one person inconsistently, plus one lookalike person and one contradictory relationship claim:
 
-| ID | File | Format | Deliberate complication |
-|---|---|---|---|
-| D1 | `D1-passport-extract.pdf` | text PDF | Primary Latin-script name, Gregorian DOB, passport number |
-| D2 | `D2-birth-certificate.pdf` | scanned PDF (image-only) | Dari/Persian script name, **Jalali** DOB `۱ فروردین ۱۳۶۹` = 1990-03-21 |
-| D3 | `D3-previous-application.pdf` | text PDF | Reordered name fields, older transliteration alias (`Mariam Rahimi`) |
-| D4 | `D4-travel-record.txt` | TXT | Abbreviated name (`M RAHIMI`), partial DOB (`1990`) |
-| D5 | `D5-family-attestation.pdf` | text PDF | Relationship evidence (father Ahmad Rahimi), variant spelling `Rahimee` |
-| D6 | `D6-government-record.pdf` | text PDF | DOB explicitly `[not recorded]`; national ID (Tazkira), not passport |
-| D7 | `D7-second-passport.png` | PNG | **Lookalike person**: DOB 1991-03-21, Herat, passport P7654321 |
-| D8 | `D8-supporting-statement.txt` | TXT | **Contradictory claim**: calls Ahmad Rahimi her brother (he is her father elsewhere) |
+| ID  | File                          | Format                   | Deliberate complication                                                              |
+| --- | ----------------------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| D1  | `D1-passport-extract.pdf`     | text PDF                 | Primary Latin-script name, Gregorian DOB, passport number                            |
+| D2  | `D2-birth-certificate.pdf`    | scanned PDF (image-only) | Dari/Persian script name, **Jalali** DOB `۱ فروردین ۱۳۶۹` = 1990-03-21               |
+| D3  | `D3-previous-application.pdf` | text PDF                 | Reordered name fields, older transliteration alias (`Mariam Rahimi`)                 |
+| D4  | `D4-travel-record.txt`        | TXT                      | Abbreviated name (`M RAHIMI`), partial DOB (`1990`)                                  |
+| D5  | `D5-family-attestation.pdf`   | text PDF                 | Relationship evidence (father Ahmad Rahimi), variant spelling `Rahimee`              |
+| D6  | `D6-government-record.pdf`    | text PDF                 | DOB explicitly `[not recorded]`; national ID (Tazkira), not passport                 |
+| D7  | `D7-second-passport.png`      | PNG                      | **Lookalike person**: DOB 1991-03-21, Herat, passport P7654321                       |
+| D8  | `D8-supporting-statement.txt` | TXT                      | **Contradictory claim**: calls Ahmad Rahimi her brother (he is her father elsewhere) |
 
 `fixtures/answer-key.json` is the human-authored ground truth (expected facts, 28 pair classifications, 140 attribute states, expected labels). It is used only by tests and `pnpm eval` — never by application runtime code and never sent to a model.
 
 ### Signature demo moment: the lookalike courtroom
 
-The demo focuses on `D1 ↔ D7`: the names look similar, but the deterministic comparison conflicts on date of birth, place, and passport number. Clicking **Cross-examine** produces a clearly labelled Advocate/Prosecutor argument pair. The Prosecutor calls out the lookalike conflicts and cites only deterministic fact IDs. The human reviewer then rejects the provisional link, and **Export proof pack** downloads the complete source-to-audit chain. The AI informs the review; the human remains the decision-maker.
+The demo focuses on `D1 ↔ D7`: the names look similar, but the deterministic comparison conflicts on date of birth, place, and passport number. Clicking **Cross-examine** requests a clearly labelled Advocate/Prosecutor argument pair. When generation succeeds, the Prosecutor can call out the lookalike conflicts and cite only deterministic fact IDs. The human reviewer then rejects the provisional link, and **Export proof pack** downloads the complete source-to-audit chain. The AI informs the review; the human remains the decision-maker.
 
 ### New API routes and export format
 
@@ -104,15 +104,15 @@ pnpm install
 
 Copy `.env.example` to `.env.local` (or `.env`) and fill in:
 
-| Variable | Purpose |
-|---|---|
-| `FIREWORKS_API_KEY` | Server-only Fireworks key |
-| `FIREWORKS_MODEL_ID` | **Pinned** model id — `accounts/fireworks/models/glm-5p3-flash` (must not be `auto`) |
-| `FIREWORKS_BASE_URL` | `https://api.fireworks.ai/inference/v1` |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key (`sb_publishable_…`) — browser-safe, RLS enforced |
-| `SUPABASE_SECRET_KEY` | Secret key (`sb_secret_…`) — **server-only**, never `NEXT_PUBLIC_*` |
-| `MAX_DOCUMENTS_PER_CASE`, `MAX_FILE_SIZE_MB`, `MAX_PAGES_PER_DOCUMENT`, `MAX_CONCURRENT_DOCUMENTS`, `MODEL_REQUEST_TIMEOUT_MS`, `MODEL_MAX_RETRIES` | Optional processing limits (defaults 12 / 10 / 3 / 4 / 60000 / 2) |
+| Variable                                                                                                                                            | Purpose                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `FIREWORKS_API_KEY`                                                                                                                                 | Server-only Fireworks key                                                            |
+| `FIREWORKS_MODEL_ID`                                                                                                                                | **Pinned** model id — `accounts/fireworks/models/glm-5p3-flash` (must not be `auto`) |
+| `FIREWORKS_BASE_URL`                                                                                                                                | `https://api.fireworks.ai/inference/v1`                                              |
+| `NEXT_PUBLIC_SUPABASE_URL`                                                                                                                          | Supabase project URL                                                                 |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`                                                                                                              | Publishable key (`sb_publishable_…`) — browser-safe, RLS enforced                    |
+| `SUPABASE_SECRET_KEY`                                                                                                                               | Secret key (`sb_secret_…`) — **server-only**, never `NEXT_PUBLIC_*`                  |
+| `MAX_DOCUMENTS_PER_CASE`, `MAX_FILE_SIZE_MB`, `MAX_PAGES_PER_DOCUMENT`, `MAX_CONCURRENT_DOCUMENTS`, `MODEL_REQUEST_TIMEOUT_MS`, `MODEL_MAX_RETRIES` | Optional processing limits (defaults 12 / 10 / 3 / 4 / 60000 / 2)                    |
 
 ### 2. Database
 
@@ -144,17 +144,19 @@ Sign up → **Load synthetic demo case** → **Run analysis** (Concurrent) → i
 
 ## Scripts
 
-| Command | What it does |
-|---|---|
-| `pnpm dev` / `pnpm build` / `pnpm start` | Next.js dev / production build / serve |
-| `pnpm typecheck` / `pnpm lint` | TypeScript strict check / ESLint |
-| `pnpm test` | Vitest: unit + integration (35 files, 224 tests) |
-| `pnpm test:unit` / `pnpm test:integration` | Test subsets |
-| `pnpm e2e` | Playwright E2E (starts `pnpm dev`; runs real Supabase + Fireworks) |
-| `pnpm eval` | Runs the real pipeline in-process on the 8 fixtures and writes `plans/evidence/eval-report.json` |
-| `pnpm bench` | Sequential vs concurrent extraction benchmark → `plans/evidence/bench-report.json` |
-| `pnpm smoke:extract <file>` | Live single-document extraction smoke test |
-| `pnpm fixtures:generate` | Regenerates the 8 synthetic fixture files from `fixtures/synthetic-case/source/` |
+| Command                                    | What it does                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `pnpm dev` / `pnpm build` / `pnpm start`   | Next.js dev / supported webpack production build / serve                                         |
+| `pnpm typecheck` / `pnpm lint`             | TypeScript strict check / ESLint                                                                 |
+| `pnpm test`                                | Vitest: unit + integration (35 files, 224 tests)                                                 |
+| `pnpm test:unit` / `pnpm test:integration` | Test subsets                                                                                     |
+| `pnpm e2e`                                 | Playwright E2E (starts `pnpm dev`; runs real Supabase + Fireworks)                               |
+| `pnpm eval`                                | Runs the real pipeline in-process on the 8 fixtures and writes `plans/evidence/eval-report.json` |
+| `pnpm bench`                               | Sequential vs concurrent extraction benchmark → `plans/evidence/bench-report.json`               |
+| `pnpm smoke:extract <file>`                | Live single-document extraction smoke test                                                       |
+| `pnpm fixtures:generate`                   | Regenerates the 8 synthetic fixture files from `fixtures/synthetic-case/source/`                 |
+
+The `build` script uses Next.js 16’s supported `next build --webpack` opt-in. The default local Turbopack build is blocked by the sandbox’s local port-binding restriction, so project verification uses the webpack production build.
 
 ---
 
@@ -162,14 +164,14 @@ Sign up → **Load synthetic demo case** → **Run analysis** (Concurrent) → i
 
 `pnpm eval` — 8/8 documents extracted on the first attempt (29.8 s total), pinned `glm-5p3-flash`:
 
-| type | expected | extracted | matched | precision | recall | f1 |
-|---|---:|---:|---:|---:|---:|---:|
-| name | 8 | 8 | 8 | 100% | 100% | 1.000 |
-| alias | 2 | 2 | 2 | 100% | 100% | 1.000 |
-| dob | 7 | 7 | 7 | 100% | 100% | 1.000 |
-| document_id | 5 | 5 | 5 | 100% | 100% | 1.000 |
-| place | 7 | 7 | 7 | 100% | 100% | 1.000 |
-| relationship | 5 | 5 | 5 | 100% | 100% | 1.000 |
+| type         | expected | extracted | matched | precision | recall |    f1 |
+| ------------ | -------: | --------: | ------: | --------: | -----: | ----: |
+| name         |        8 |         8 |       8 |      100% |   100% | 1.000 |
+| alias        |        2 |         2 |       2 |      100% |   100% | 1.000 |
+| dob          |        7 |         7 |       7 |      100% |   100% | 1.000 |
+| document_id  |        5 |         5 |       5 |      100% |   100% | 1.000 |
+| place        |        7 |         7 |       7 |      100% |   100% | 1.000 |
+| relationship |        5 |         5 |       5 |      100% |   100% | 1.000 |
 
 - Provenance valid rate **100%** · unexpected facts **0**
 - Attribute-state accuracy **140/140** · review-label accuracy **28/28**
@@ -180,10 +182,10 @@ Full report: `plans/evidence/eval-report.json`.
 
 **Sequential vs concurrent benchmark** (`pnpm bench`, same 8 documents, same model and prompt, warm-up excluded):
 
-| mode | wall time | observed speedup |
-|---|---:|---:|
-| sequential (limit 1) | 29,646 ms | — |
-| concurrent (limit 4) | 9,995 ms | **2.97×** |
+| mode                 | wall time | observed speedup |
+| -------------------- | --------: | ---------------: |
+| sequential (limit 1) | 29,646 ms |                — |
+| concurrent (limit 4) |  9,995 ms |        **2.97×** |
 
 Report: `plans/evidence/bench-report.json`. Provider queueing, rate limits and network latency affect the result; numbers are observed, not predicted.
 
