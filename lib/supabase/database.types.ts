@@ -40,6 +40,7 @@ export type ReviewStatus =
   | "rejected_by_reviewer"
   | "deferred";
 export type ExplanationStatus = "valid" | "rejected" | "not_generated";
+export type CrossExaminationStatus = "valid" | "rejected" | "not_generated";
 export type ComparisonStatus =
   | "agree"
   | "possible_equivalent"
@@ -297,6 +298,41 @@ export type MatchEvidenceInsert = {
 export type MatchEvidenceUpdate = Partial<MatchEvidenceInsert>;
 
 // ---------------------------------------------------------------------------
+// cross_examinations (append-only)
+// ---------------------------------------------------------------------------
+
+export type CrossExaminationRow = {
+  id: string;
+  candidate_match_id: string;
+  status: CrossExaminationStatus;
+  advocate_summary: string;
+  prosecutor_summary: string;
+  advocate_fact_ids: string[];
+  prosecutor_fact_ids: string[];
+  generated_at: string;
+  model_id: string;
+  prompt_version: string;
+  schema_version: string;
+};
+
+export type CrossExaminationInsert = {
+  id?: string;
+  candidate_match_id: string;
+  status?: CrossExaminationStatus;
+  advocate_summary: string;
+  prosecutor_summary: string;
+  advocate_fact_ids?: string[];
+  prosecutor_fact_ids?: string[];
+  generated_at?: string;
+  model_id: string;
+  prompt_version: string;
+  schema_version: string;
+};
+
+// Append-only: authenticated callers cannot update rows through the typed client.
+export type CrossExaminationUpdate = never;
+
+// ---------------------------------------------------------------------------
 // review_events (append-only)
 // ---------------------------------------------------------------------------
 
@@ -397,6 +433,12 @@ export interface Database {
         Row: MatchEvidenceRow;
         Insert: MatchEvidenceInsert;
         Update: MatchEvidenceUpdate;
+        Relationships: [];
+      };
+      cross_examinations: {
+        Row: CrossExaminationRow;
+        Insert: CrossExaminationInsert;
+        Update: CrossExaminationUpdate;
         Relationships: [];
       };
       review_events: {
