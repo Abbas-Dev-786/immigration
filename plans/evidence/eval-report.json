@@ -1,0 +1,182 @@
+{
+  "generatedAt": "2026-12-17T02:42:52.565Z",
+  "durationMs": 29841,
+  "meta": {
+    "modelId": "accounts/fireworks/models/glm-5p3-flash",
+    "promptVersion": "extract_v3",
+    "schemaVersion": "extraction_schema_v1",
+    "normalizationVersion": "norm_v1",
+    "rankingVersion": "ranking_v1",
+    "documents": 8,
+    "perDocument": [
+      {
+        "id": "D1",
+        "file": "D1-passport-extract.pdf",
+        "durationMs": 3649,
+        "attempts": 1,
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "D2",
+        "file": "D2-birth-certificate.pdf",
+        "durationMs": 3813,
+        "attempts": 1,
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "D3",
+        "file": "D3-previous-application.pdf",
+        "durationMs": 3306,
+        "attempts": 1,
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "D4",
+        "file": "D4-travel-record.txt",
+        "durationMs": 2934,
+        "attempts": 1,
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "D5",
+        "file": "D5-family-attestation.pdf",
+        "durationMs": 3605,
+        "attempts": 1,
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "D6",
+        "file": "D6-government-record.pdf",
+        "durationMs": 5531,
+        "attempts": 1,
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "D7",
+        "file": "D7-second-passport.png",
+        "durationMs": 3719,
+        "attempts": 1,
+        "status": "completed",
+        "error": null
+      },
+      {
+        "id": "D8",
+        "file": "D8-supporting-statement.txt",
+        "durationMs": 3259,
+        "attempts": 1,
+        "status": "completed",
+        "error": null
+      }
+    ]
+  },
+  "extraction": {
+    "byType": {
+      "name": {
+        "expected": 8,
+        "extracted": 8,
+        "matched": 8,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "alias": {
+        "expected": 2,
+        "extracted": 2,
+        "matched": 2,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "dob": {
+        "expected": 7,
+        "extracted": 7,
+        "matched": 7,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "document_id": {
+        "expected": 5,
+        "extracted": 5,
+        "matched": 5,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "place": {
+        "expected": 7,
+        "extracted": 7,
+        "matched": 7,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "relationship": {
+        "expected": 5,
+        "extracted": 5,
+        "matched": 5,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      }
+    },
+    "provenanceValidRate": 1,
+    "unexpectedFactCount": 0,
+    "unexpectedFacts": [
+      {
+        "documentId": "D6",
+        "attributeType": "dob",
+        "count": 0
+      }
+    ],
+    "documentsMissing": []
+  },
+  "reconciliation": {
+    "stateAccuracy": {
+      "matched": 140,
+      "total": 140,
+      "rate": 1
+    },
+    "labelAccuracy": {
+      "matched": 28,
+      "total": 28,
+      "rate": 1,
+      "mismatches": []
+    },
+    "samePersonRecall": {
+      "matched": 14,
+      "total": 15,
+      "rate": 0.933,
+      "misses": [
+        "D4|D6"
+      ]
+    },
+    "lookalikeFalsePositiveRate": {
+      "falsePositives": 0,
+      "total": 7,
+      "rate": 0
+    },
+    "conflictDetection": {
+      "matched": 10,
+      "total": 10,
+      "rate": 1,
+      "misses": []
+    },
+    "unresolvedHandling": {
+      "conflictBearingFlagged": 3,
+      "conflictBearingTotal": 3,
+      "autoAccepted": 0,
+      "passed": true
+    }
+  },
+  "targets": {
+    "passed": true,
+    "failures": []
+  }
+}

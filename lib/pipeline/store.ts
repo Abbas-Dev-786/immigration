@@ -20,6 +20,11 @@ import type {
   ProcessingRunUpdate,
 } from "@/lib/supabase/database.types";
 
+function isUniqueViolation(error: unknown): boolean {
+  if (typeof error !== "object" || error === null || !("code" in error)) return false;
+  return (error as { code?: unknown }).code === "23505";
+}
+
 export interface PipelineStore {
   listDocuments(caseId: string): Promise<DocumentRow[]>;
   createRun(input: ProcessingRunInsert): Promise<ProcessingRunRow>;
@@ -54,6 +59,10 @@ export function createSupabasePipelineStore(admin: AdminSupabaseClient): Pipelin
         .select("*")
         .single();
 
+      if (error !== null && isUniqueViolation(error)) {
+        // Partial unique index `processing_runs_one_running_per_case` (migration 0002).
+        throw new AppError("RUN_IN_PROGRESS");
+      }
       if (error || data === null) {
         throw new AppError("DB_ERROR", {
           message: "Could not create a processing run.",

@@ -77,6 +77,15 @@ export async function POST(
     const env = getServerEnv();
     const admin = createAdminClient();
 
+    // Guard against oversized requests before buffering the multipart body.
+    const declaredLength = Number(request.headers.get("content-length") ?? "");
+    const maxTotalBytes = env.MAX_FILE_SIZE_MB * 1024 * 1024 * env.MAX_DOCUMENTS_PER_CASE + 1024 * 1024;
+    if (Number.isFinite(declaredLength) && declaredLength > maxTotalBytes) {
+      throw new AppError("FILE_TOO_LARGE", {
+        message: "The upload exceeds the total size allowed for this case.",
+      });
+    }
+
     const incomingFiles = await readIncomingFiles(request);
     if (incomingFiles.length === 0) {
       throw new AppError("VALIDATION_ERROR", { message: "No files were included in the upload." });

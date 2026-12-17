@@ -37,9 +37,9 @@ installed in `.agents/skills/`.
 | 1 — Foundations: auth + data + cases | ☑ done | `plans/evidence/phase-01-gate.md` |
 | 2 — Ingestion + extraction pipeline | ☑ done | `plans/evidence/phase-02-gate.md` |
 | 3 — Normalization + reconciliation | ☑ done (live 28/11/6/1/10 matches answer key) | `plans/evidence/phase-03-gate.md` |
-| 4 — Explanation + graph + review UI | ◐ static gates green; live UI/E2E pending user | `plans/evidence/phase-04-gate.md` |
-| 5 — Evaluation + benchmark + demo | ☐ pending | `plans/evidence/phase-05-gate.md` |
-| 6 — Hardening + deploy + submission | ☐ pending | `plans/evidence/phase-06-gate.md` |
+| 4 — Explanation + graph + review UI | ☑ done (E2E 2/2 passed) | `plans/evidence/phase-04-gate.md` |
+| 5 — Evaluation + benchmark + demo | ☑ done (eval PASS; bench 2.97× observed) | `plans/evidence/phase-05-gate.md` |
+| 6 — Hardening + deploy + submission | ◐ hardening done; user steps pending (migration 0002, bench, build, deploy, video, submit) | `plans/evidence/phase-06-gate.md` |
 
 ## Execution loop (per phase)
 

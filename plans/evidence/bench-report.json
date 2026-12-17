@@ -1,0 +1,131 @@
+{
+  "generatedAt": "2026-12-17T02:45:15.546Z",
+  "modelId": "accounts/fireworks/models/glm-5p3-flash",
+  "promptVersion": "extract_v3",
+  "documents": 8,
+  "concurrency": 4,
+  "sequential": {
+    "wallMs": 29646,
+    "perDocument": [
+      {
+        "file": "D1-passport-extract.pdf",
+        "durationMs": 3328,
+        "attempts": 1,
+        "totalTokens": 1069,
+        "status": "completed"
+      },
+      {
+        "file": "D2-birth-certificate.pdf",
+        "durationMs": 4054,
+        "attempts": 1,
+        "totalTokens": 2588,
+        "status": "completed"
+      },
+      {
+        "file": "D3-previous-application.pdf",
+        "durationMs": 3381,
+        "attempts": 1,
+        "totalTokens": 1176,
+        "status": "completed"
+      },
+      {
+        "file": "D4-travel-record.txt",
+        "durationMs": 3063,
+        "attempts": 1,
+        "totalTokens": 1056,
+        "status": "completed"
+      },
+      {
+        "file": "D5-family-attestation.pdf",
+        "durationMs": 3570,
+        "attempts": 1,
+        "totalTokens": 1215,
+        "status": "completed"
+      },
+      {
+        "file": "D6-government-record.pdf",
+        "durationMs": 5364,
+        "attempts": 1,
+        "totalTokens": 1107,
+        "status": "completed"
+      },
+      {
+        "file": "D7-second-passport.png",
+        "durationMs": 3319,
+        "attempts": 1,
+        "totalTokens": 2449,
+        "status": "completed"
+      },
+      {
+        "file": "D8-supporting-statement.txt",
+        "durationMs": 3566,
+        "attempts": 1,
+        "totalTokens": 1142,
+        "status": "completed"
+      }
+    ]
+  },
+  "concurrent": {
+    "wallMs": 9995,
+    "perDocument": [
+      {
+        "file": "D1-passport-extract.pdf",
+        "durationMs": 2985,
+        "attempts": 1,
+        "totalTokens": 1081,
+        "status": "completed"
+      },
+      {
+        "file": "D2-birth-certificate.pdf",
+        "durationMs": 4314,
+        "attempts": 1,
+        "totalTokens": 2590,
+        "status": "completed"
+      },
+      {
+        "file": "D3-previous-application.pdf",
+        "durationMs": 4594,
+        "attempts": 1,
+        "totalTokens": 1176,
+        "status": "completed"
+      },
+      {
+        "file": "D4-travel-record.txt",
+        "durationMs": 3362,
+        "attempts": 1,
+        "totalTokens": 1047,
+        "status": "completed"
+      },
+      {
+        "file": "D5-family-attestation.pdf",
+        "durationMs": 3742,
+        "attempts": 1,
+        "totalTokens": 1210,
+        "status": "completed"
+      },
+      {
+        "file": "D6-government-record.pdf",
+        "durationMs": 6633,
+        "attempts": 1,
+        "totalTokens": 1109,
+        "status": "completed"
+      },
+      {
+        "file": "D7-second-passport.png",
+        "durationMs": 3693,
+        "attempts": 1,
+        "totalTokens": 2449,
+        "status": "completed"
+      },
+      {
+        "file": "D8-supporting-statement.txt",
+        "durationMs": 3218,
+        "attempts": 1,
+        "totalTokens": 1139,
+        "status": "completed"
+      }
+    ]
+  },
+  "observedSpeedup": 2.97,
+  "notes": "Provider queueing, rate limits and network latency affect results; numbers are observed, not predicted."
+}

@@ -149,3 +149,13 @@ review decision exists in both (`review_accepted` case event mirrors the
 - New `tests/integration/explain-candidate.test.ts` (4 tests: first-attempt valid,
   corrective retry recovers, still-invalid → rejected, model failure →
   not_generated). Suite: **24 files, 168/168**; typecheck + lint clean.
+
+---
+
+## 6. Live gate closure (17 Dec 2026)
+
+`pnpm e2e` — **2 passed (1.9 m)**:
+- `tests/e2e/auth.spec.ts` ✓ (guest redirect, signup, sign out, sign in)
+- `tests/e2e/demo-case.spec.ts` ✓ (load demo case → 8 documents → run analysis → 8/0 → graph 16 nodes / 36 edges → accept D1↔D2 → reject D1↔D7 with note → defer D5↔D8 with note → audit timeline shows all three decisions with notes → reload persists)
+
+**Phase 4: DONE.**

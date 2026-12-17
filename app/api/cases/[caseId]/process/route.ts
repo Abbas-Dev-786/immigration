@@ -24,6 +24,8 @@ export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
 const HEARTBEAT_INTERVAL_MS = 15_000;
+/** Runs older than this are considered abandoned (route maxDuration is 300 s). */
+const STALE_RUN_AFTER_MS = 10 * 60 * 1000;
 
 const processRequestSchema = z.strictObject({
   mode: z.enum(["concurrent", "sequential"]).default("concurrent"),
@@ -54,7 +56,26 @@ export async function POST(
       throw new AppError("NO_DOCUMENTS");
     }
 
-    const { data: runningRun, error: runningError } = await supabase
+    const admin = createAdminClient();
+
+    // A run left `running` by a crashed/timed-out invocation must not lock the
+    // case forever: expire anything older than the maximum run duration.
+    const staleCutoff = new Date(Date.now() - STALE_RUN_AFTER_MS).toISOString();
+    const { error: expireError } = await admin
+      .from("processing_runs")
+      .update({ status: "failed", completed_at: new Date().toISOString() })
+      .eq("case_id", caseId)
+      .eq("status", "running")
+      .lt("started_at", staleCutoff);
+
+    if (expireError) {
+      throw new AppError("DB_ERROR", {
+        message: "Could not check for running analyses.",
+        cause: expireError,
+      });
+    }
+
+    const { data: runningRun, error: runningError } = await admin
       .from("processing_runs")
       .select("id")
       .eq("case_id", caseId)
@@ -71,8 +92,6 @@ export async function POST(
     if (runningRun !== null) {
       throw new AppError("RUN_IN_PROGRESS");
     }
-
-    const admin = createAdminClient();
     const deps = createDefaultPipelineDeps(admin);
     const acceptHeader = request.headers.get("accept") ?? "";
 
