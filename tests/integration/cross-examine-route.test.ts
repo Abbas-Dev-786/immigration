@@ -45,9 +45,11 @@ const listCandidatesForCaseMock = vi.mocked(listCandidatesForCase)
 const crossExamineCandidateMock = vi.mocked(crossExamineCandidate)
 const insertCrossExaminationMock = vi.mocked(insertCrossExamination)
 
-function makeVisibleCandidateQuery(
-  data: { id: string; case_id: string } | null
+function makeRlsScopedCandidateQuery(
+  authenticatedUserId: string,
+  candidate: { id: string; case_id: string }
 ) {
+  const data = authenticatedUserId === "user-1" ? candidate : null
   return {
     from: (table: string) => {
       expect(table).toBe("candidate_matches")
@@ -203,6 +205,7 @@ const RECORD: CrossExaminationRecord = {
   prosecutorSummary: "The converted dates conflict.",
   advocateFactIds: ["fact-a-name", "fact-b-name"],
   prosecutorFactIds: ["fact-a-dob", "fact-b-dob"],
+  reason: null,
   generatedAt: "2026-12-17T10:01:00.000Z",
   modelId: "accounts/fireworks/models/glm-5p3-flash",
   promptVersion: "cross_examination_v1",
@@ -226,7 +229,7 @@ describe("POST /api/candidates/:id/cross-examine", () => {
   it("returns a cross examination for the case owner", async () => {
     const admin = { name: "admin" } as never
     createServerSupabaseClientMock.mockResolvedValue(
-      makeVisibleCandidateQuery({
+      makeRlsScopedCandidateQuery("user-1", {
         id: "candidate-1",
         case_id: "case-1",
       }) as never
@@ -316,6 +319,57 @@ describe("POST /api/candidates/:id/cross-examine", () => {
       prosecutor_summary: "The converted dates conflict.",
       advocate_fact_ids: ["fact-a-name", "fact-b-name"],
       prosecutor_fact_ids: ["fact-a-dob", "fact-b-dob"],
+      reason: null,
+      model_id: "accounts/fireworks/models/glm-5p3-flash",
+      prompt_version: "cross_examination_v1",
+      schema_version: "cross_examination_schema_v1",
+    })
+  })
+
+  it("persists an immutable rejected record when citations are invalid", async () => {
+    const admin = { name: "admin" } as never
+    createServerSupabaseClientMock.mockResolvedValue(
+      makeRlsScopedCandidateQuery("user-1", {
+        id: "candidate-1",
+        case_id: "case-1",
+      }) as never
+    )
+    createAdminClientMock.mockReturnValue(admin)
+    listCandidatesForCaseMock.mockResolvedValue([CANDIDATE])
+    crossExamineCandidateMock.mockResolvedValue({
+      status: "rejected",
+      advocateSummary: null,
+      prosecutorSummary: null,
+      advocateFactIds: [],
+      prosecutorFactIds: [],
+      reason: "advocate_fact_out_of_group",
+    })
+    const rejectedRecord: CrossExaminationRecord = {
+      ...RECORD,
+      status: "rejected",
+      advocateSummary: "",
+      prosecutorSummary: "",
+      advocateFactIds: [],
+      prosecutorFactIds: [],
+      reason: "advocate_fact_out_of_group",
+    }
+    insertCrossExaminationMock.mockResolvedValue(rejectedRecord)
+
+    const response = await POST(REQUEST, CONTEXT)
+
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toEqual({
+      crossExamination: rejectedRecord,
+    })
+    expect(crossExamineCandidateMock).toHaveBeenCalledOnce()
+    expect(insertCrossExaminationMock).toHaveBeenCalledWith(admin, {
+      candidate_match_id: "candidate-1",
+      status: "rejected",
+      advocate_summary: "",
+      prosecutor_summary: "",
+      advocate_fact_ids: [],
+      prosecutor_fact_ids: [],
+      reason: "advocate_fact_out_of_group",
       model_id: "accounts/fireworks/models/glm-5p3-flash",
       prompt_version: "cross_examination_v1",
       schema_version: "cross_examination_schema_v1",
@@ -325,7 +379,7 @@ describe("POST /api/candidates/:id/cross-examine", () => {
   it("persists and returns a deterministic not_generated result when a model call fails", async () => {
     const admin = { name: "admin" } as never
     createServerSupabaseClientMock.mockResolvedValue(
-      makeVisibleCandidateQuery({
+      makeRlsScopedCandidateQuery("user-1", {
         id: "candidate-1",
         case_id: "case-1",
       }) as never
@@ -347,6 +401,7 @@ describe("POST /api/candidates/:id/cross-examine", () => {
       prosecutorSummary: "",
       advocateFactIds: [],
       prosecutorFactIds: [],
+      reason: "advocate_model_error:MODEL_TIMEOUT",
     }
     insertCrossExaminationMock.mockResolvedValue(notGeneratedRecord)
 
@@ -363,15 +418,21 @@ describe("POST /api/candidates/:id/cross-examine", () => {
       prosecutor_summary: "",
       advocate_fact_ids: [],
       prosecutor_fact_ids: [],
+      reason: "advocate_model_error:MODEL_TIMEOUT",
       model_id: "accounts/fireworks/models/glm-5p3-flash",
       prompt_version: "cross_examination_v1",
       schema_version: "cross_examination_schema_v1",
     })
   })
 
-  it("does not generate or persist a cross examination for a non-owner", async () => {
+  it("does not generate or persist a cross examination for a different authenticated user", async () => {
+    const otherUser = { id: "user-2", email: "other@example.test" }
+    requireUserMock.mockResolvedValue(otherUser)
     createServerSupabaseClientMock.mockResolvedValue(
-      makeVisibleCandidateQuery(null) as never
+      makeRlsScopedCandidateQuery(otherUser.id, {
+        id: "candidate-1",
+        case_id: "case-1",
+      }) as never
     )
 
     const response = await POST(REQUEST, CONTEXT)

@@ -24,6 +24,7 @@ export interface CrossExaminationRecord {
   readonly prosecutorSummary: string;
   readonly advocateFactIds: string[];
   readonly prosecutorFactIds: string[];
+  readonly reason: string | null;
   readonly generatedAt: string;
   readonly modelId: string;
   readonly promptVersion: string;
@@ -39,6 +40,7 @@ function toRecord(row: CrossExaminationRow): CrossExaminationRecord {
     prosecutorSummary: row.prosecutor_summary,
     advocateFactIds: [...row.advocate_fact_ids],
     prosecutorFactIds: [...row.prosecutor_fact_ids],
+    reason: row.reason,
     generatedAt: row.generated_at,
     modelId: row.model_id,
     promptVersion: row.prompt_version,

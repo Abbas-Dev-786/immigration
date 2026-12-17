@@ -110,6 +110,7 @@ class InMemorySupabase {
       prosecutor_summary: input.prosecutor_summary,
       advocate_fact_ids: input.advocate_fact_ids ?? [],
       prosecutor_fact_ids: input.prosecutor_fact_ids ?? [],
+      reason: input.reason ?? null,
       generated_at: input.generated_at ?? `2026-12-17T10:00:${String(this.nextId).padStart(2, "0")}.000Z`,
       model_id: input.model_id,
       prompt_version: input.prompt_version,
@@ -157,6 +158,7 @@ const baseInput: CrossExaminationInsert = {
   prosecutor_summary: "challenges match",
   advocate_fact_ids: ["fact-1"],
   prosecutor_fact_ids: ["fact-2"],
+  reason: null,
   model_id: "accounts/fireworks/models/glm-5p3-flash",
   prompt_version: "cross_examination_v1",
   schema_version: "cross_examination_v1",
@@ -178,6 +180,7 @@ describe("cross examination data access", () => {
       prosecutorSummary: "challenges match",
       advocateFactIds: ["fact-1"],
       prosecutorFactIds: ["fact-2"],
+      reason: null,
       generatedAt: "2026-12-17T10:00:01.000Z",
       modelId: "accounts/fireworks/models/glm-5p3-flash",
       promptVersion: "cross_examination_v1",
@@ -198,6 +201,7 @@ describe("cross examination data access", () => {
     await insertCrossExamination(client, {
       ...baseInput,
       status: "rejected",
+      reason: "advocate_fact_out_of_group",
       generated_at: "2026-12-17T10:00:02.000Z",
     });
     await insertCrossExamination(client, {
@@ -210,6 +214,7 @@ describe("cross examination data access", () => {
 
     expect(rows.map((row) => row.id)).toEqual(["cross-1", "cross-2"]);
     expect(rows.map((row) => row.status)).toEqual(["valid", "rejected"]);
+    expect(rows.map((row) => row.reason)).toEqual([null, "advocate_fact_out_of_group"]);
     expect(rows.every((row) => row.candidateId === "candidate-1")).toBe(true);
   });
 

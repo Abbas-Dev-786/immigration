@@ -309,6 +309,7 @@ export type CrossExaminationRow = {
   prosecutor_summary: string;
   advocate_fact_ids: string[];
   prosecutor_fact_ids: string[];
+  reason: string | null;
   generated_at: string;
   model_id: string;
   prompt_version: string;
@@ -323,6 +324,7 @@ export type CrossExaminationInsert = {
   prosecutor_summary: string;
   advocate_fact_ids?: string[];
   prosecutor_fact_ids?: string[];
+  reason?: string | null;
   generated_at?: string;
   model_id: string;
   prompt_version: string;

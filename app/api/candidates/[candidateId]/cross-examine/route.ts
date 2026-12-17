@@ -162,6 +162,7 @@ export async function POST(
       prosecutor_summary: result.prosecutorSummary ?? "",
       advocate_fact_ids: [...result.advocateFactIds],
       prosecutor_fact_ids: [...result.prosecutorFactIds],
+      reason: result.reason,
       model_id: getServerEnv().FIREWORKS_MODEL_ID,
       prompt_version: CROSS_EXAMINATION_PROMPT_VERSION,
       schema_version: CROSS_EXAMINATION_SCHEMA_VERSION,

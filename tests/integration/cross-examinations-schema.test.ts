@@ -13,6 +13,7 @@ const REQUIRED_COLUMNS = [
   { name: "prosecutor_summary", type: "text", notNull: true, defaultValue: null },
   { name: "advocate_fact_ids", type: "text[]", notNull: true, defaultValue: "'{}'" },
   { name: "prosecutor_fact_ids", type: "text[]", notNull: true, defaultValue: "'{}'" },
+  { name: "reason", type: "text", notNull: false, defaultValue: null },
   { name: "generated_at", type: "timestamptz", notNull: true, defaultValue: "now()" },
   { name: "model_id", type: "text", notNull: true, defaultValue: null },
   { name: "prompt_version", type: "text", notNull: true, defaultValue: null },

@@ -14,6 +14,7 @@ create table public.cross_examinations (
   prosecutor_summary text not null,
   advocate_fact_ids text[] not null default '{}',
   prosecutor_fact_ids text[] not null default '{}',
+  reason text,
   generated_at timestamptz not null default now(),
   model_id text not null,
   prompt_version text not null,
