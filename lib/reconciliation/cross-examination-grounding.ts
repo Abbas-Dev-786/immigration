@@ -47,6 +47,10 @@ function validateCitations(
   otherRoleFactIds: ReadonlySet<string>,
   role: "advocate" | "prosecutor",
 ): CitationFailure {
+  if (values.length === 0) {
+    return { valid: false, reason: `${role}_citations_empty` };
+  }
+
   const factIds: string[] = [];
   const seen = new Set<string>();
 

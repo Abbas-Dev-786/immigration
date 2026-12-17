@@ -32,7 +32,10 @@ describe("validateCrossExamination", () => {
       grounding,
     );
 
-    expect(result.valid).toBe(false);
+    expect(result).toEqual({
+      valid: false,
+      reason: "advocate_fact_out_of_group",
+    });
   });
 
   it("rejects a prosecutor that cites an advocate fact", () => {
@@ -44,7 +47,21 @@ describe("validateCrossExamination", () => {
       grounding,
     );
 
-    expect(result.valid).toBe(false);
+    expect(result).toEqual({
+      valid: false,
+      reason: "prosecutor_fact_out_of_group",
+    });
+  });
+
+  it("rejects empty citation lists", () => {
+    expect(validateCrossExamination({ ...validRaw(), advocate_fact_ids: [] }, grounding)).toEqual({
+      valid: false,
+      reason: "advocate_citations_empty",
+    });
+    expect(validateCrossExamination({ ...validRaw(), prosecutor_fact_ids: [] }, grounding)).toEqual({
+      valid: false,
+      reason: "prosecutor_citations_empty",
+    });
   });
 
   it("rejects structurally invalid payloads", () => {
