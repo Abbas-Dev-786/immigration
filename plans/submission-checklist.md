@@ -10,40 +10,74 @@
 
 ## 1. Public GitHub repository
 
-- [ ] Repo is public and contains: `README.md`, `docs/`, `plans/`, `fixtures/`, `supabase/`, `scripts/`, `tests/`, `app/`, `components/`, `lib/`.
+- [ ] Repo is public and contains `README.md`, `docs/`, `plans/`, `fixtures/`, `supabase/`, `scripts/`, `tests/`, `app/`, `components/`, and `lib/`.
 - [x] No secrets committed: `.env` absent from history (`git log --all -- .env` empty); `.env.example` has placeholders only.
 - [x] `pnpm-lock.yaml` committed; `@supabase/supabase-js` / `@supabase/ssr` pinned (exact versions).
-- [x] `fixtures/answer-key.json` note: kept in repo for evaluation transparency; **never** imported by app runtime code (verified via `grep -r "answer-key" .next/static` → empty).
-- [ ] `pnpm install && pnpm typecheck && pnpm test && pnpm build` succeed from a clean clone with a fresh `.env`.
+- [x] `fixtures/answer-key.json` note: kept for evaluation transparency; **never** imported by app runtime code.
+- [x] `supabase/migrations/0004_cross_examinations.sql` is present and defines the append-only `cross_examinations` table.
+- [ ] `pnpm install && pnpm typecheck && pnpm test && pnpm build` succeeds from a clean clone with a fresh `.env`.
 - [ ] Latest commits pushed.
 
 ## 2. Demo video (HackerSquad)
 
-- [ ] ≤ 2 minutes; follows `plans/demo-script.md` beat sheet.
-- [ ] **Human speaker**, no AI voiceover.
-- [ ] Shows real runs (no mocked/faked results); if anything fails, says so honestly.
-- [ ] Shows: synthetic banner → 8-document packet → concurrent run → D1↔D2 evidence (transliteration + Jalali conversion + quotes + ranking breakdown + AI summary) → reject D1↔D7 lookalike → defer D5↔D8 conflict → audit timeline + run history → closing line.
-- [ ] Uploaded to HackerSquad as required by the event.
+- [ ] Recording is **≤ 2:00** and follows the exact `plans/demo-script.md` beat order.
+- [ ] **Human speaker**; no AI voiceover.
+- [ ] Shows real application behavior and no mocked or fabricated results.
+- [ ] Shows the synthetic-data warning banner before loading documents.
+- [ ] Shows all eight synthetic documents being loaded/represented as the uploaded packet.
+- [ ] Shows the concurrent extraction run and the pinned Fireworks Nexus model ID in run history.
+- [ ] Opens `D1 ↔ D7` and shows the deterministic DOB, place, and passport conflicts.
+- [ ] Clicks **Cross-examine** and shows the Advocate/Prosecutor panel, cited-fact chips, AI-generated label, and human-reviewer boundary.
+- [ ] Shows the Prosecutor identifying the lookalike conflict.
+- [ ] Shows the human reviewer—not the AI—rejecting the link with a note.
+- [ ] Clicks **Export proof pack** and shows the downloaded Markdown audit artifact.
+- [ ] Shows the proof-pack chain: source → fact → comparison → AI argument → human decision → audit.
+- [ ] Shows the in-app audit timeline with reviewer, timestamp, and note.
+- [ ] Ends with the safety line: “not an automated identity decision.”
+- [ ] Uploaded to HackerSquad in the required format before the deadline.
 
 ## 3. Builder, track & model option
 
 - [ ] Track: Indie.
 - [ ] Coding agent: Codex (OpenAI).
-- [ ] Model option: Fireworks-hosted open-weight-only; model `accounts/fireworks/models/glm-5p3-flash` stated in the submission + README.
-- [ ] Project overview / description: use README + `docs/01-project-overview.md` pitch.
+- [ ] Model option: Fireworks-hosted open-weight-only; model `accounts/fireworks/models/glm-5p3-flash` stated in the submission and README.
+- [ ] No router, closed-model fallback, or automatic model substitution appears in the demo.
+- [ ] Project overview / description uses README + `docs/01-project-overview.md` and describes both the Adversarial Identity Courtroom and Filing-Grade Proof Pack.
 
 ## 4. Private Nexus usage proof
 
-- [ ] Redacted Fireworks/Nexus dashboard screenshot showing models used and usage/spend during the build window (16–20 Dec 2026).
-- [ ] Estimated savings figure.
-- [ ] Short note connecting Nexus activity to the project (concurrent extraction + grounded explanations; benchmark numbers from `plans/evidence/bench-report.json`).
-- [ ] Measured vs estimated clearly distinguished; no fabricated usage; screenshot is private (not in the public repo).
+- [ ] Redacted Fireworks/Nexus dashboard screenshot showing model usage/spend during the build window (16–20 Dec 2026).
+- [ ] Screenshot remains private—not committed to the public repository.
+- [ ] Nexus activity is visibly connected to the project: concurrent document extraction, grounded explanations, and the two-call Advocate/Prosecutor cross-examination.
+- [ ] Any cost or savings figure is platform-provided or measured; clearly distinguish measured values from estimates and do not fabricate a number.
+- [ ] If quoting performance, use only the existing `plans/evidence/eval-report.json` and `plans/evidence/bench-report.json` values.
 
-## 5. Final verification before submitting
+## 5. End-to-end functional proof
+
+- [ ] Fresh signup works.
+- [ ] Synthetic demo case loads exactly eight documents.
+- [ ] Concurrent analysis completes on the pinned model.
+- [ ] `D1 ↔ D7` opens and displays deterministic lookalike conflicts.
+- [ ] **Cross-examine** returns a record with status, summaries when valid, cited fact IDs, model ID, prompt version, and schema version.
+- [ ] A citation-invalid or failed model result is handled honestly as `rejected` / `not_generated`, with the deterministic comparison still visible.
+- [ ] The human **Reject** action updates review state and creates an audit event.
+- [ ] **Export proof pack** downloads a Markdown artifact through the owner-only API.
+- [ ] `format=json` also downloads a machine-readable proof pack.
+- [ ] A foreign case or candidate remains inaccessible (`404`, matching the RLS resource-disclosure pattern).
+- [ ] No candidate row is mutated by cross-examination; records remain append-only.
+
+## 6. Final verification before submitting
 
 - [x] `supabase/migrations/0002_single_running_run.sql` applied.
 - [x] `supabase/migrations/0003_harden_rls_auto_enable.sql` applied; advisor rerun shows only the Free-plan `auth_leaked_password_protection` accepted-risk warning.
-- [ ] Vercel deployment live with env vars; production smoke passed (signup → load demo → run → review → export).
-- [ ] `plans/evidence/eval-report.json` and `bench-report.json` present.
-- [ ] `pnpm typecheck && pnpm test && pnpm e2e && pnpm build` green.
-- [ ] Re-read the current hackathon rules page; submit before the deadline.
+- [ ] `supabase/migrations/0004_cross_examinations.sql` applied to the demo Supabase project.
+- [x] `pnpm typecheck` passes.
+- [x] `pnpm test` passes — 35 files, 224 tests.
+- [x] `pnpm exec next build --webpack` passes — production build, TypeScript, and 9 static pages.
+- [ ] `pnpm build` passes from the environment used for submission. The local default Turbopack run currently hits an environment-level worker process/port-binding error; it is not a documentation or application-code failure.
+- [ ] Vercel deployment is live with server-only `FIREWORKS_API_KEY` and `SUPABASE_SECRET_KEY`; production smoke passes signup → load demo → run → cross-examine → reject → export.
+- [ ] `plans/evidence/eval-report.json` and `plans/evidence/bench-report.json` are present.
+- [ ] Optional live E2E (`pnpm e2e`) is green when a real Supabase + Fireworks environment is available.
+- [ ] Demo rehearsal is timed and remains under 2:00, including extraction and proof-pack download.
+- [ ] Nexus screenshot and usage note are ready for the private submission field.
+- [ ] Re-read the current hackathon rules page and submit before the deadline.

@@ -19,8 +19,10 @@ IdentityGraph turns a small document packet into a reviewable identity evidence 
 4. **Reconcile** — every cross-document mention pair is compared into attribute states (`agree`, `possible_equivalent`, `conflict`, `missing`, `not_comparable`) with the comparison method and evidence rows, then scored with a transparent **match ranking score** (weights: name 35 · DOB 30 · document ID 20 · place 10 · relationship 5; `ranking_v1`). The score is a priority for review — **not a probability**.
 5. **Explain** — a grounded, clearly-labelled **AI-generated summary** that may cite only fact IDs supplied for that pair; unknown or out-of-group citations are rejected (with one corrective retry) and the deterministic comparison remains authoritative.
 6. **Visualize** — an evidence graph (document nodes + person-mention nodes + candidate edges coloured by review status, dashed for conflicting evidence) and a side-by-side evidence panel showing raw values, normalized values, quotes, page numbers, score breakdown and conflicts.
-7. **Review** — a human **accepts, rejects or defers** each candidate link with an optional note. Decisions are appended to an **append-only audit trail** (`review_events` has no UPDATE/DELETE policies); the case timeline and run history record who did what, when, and with which model/mode.
-8. **Measure** — `pnpm eval` scores the pipeline against a human-authored answer key; `pnpm bench` measures sequential vs concurrent extraction on the same fixture.
+7. **Cross-examine — Adversarial Identity Courtroom** — for any candidate, an Advocate and Prosecutor call the same pinned Fireworks model in parallel. The Advocate can cite only supporting/possible-equivalent deterministic facts; the Prosecutor can cite only conflicting/missing/not-comparable facts. A strict validator rejects unknown, duplicate, empty, or out-of-role citations. The result is an immutable, append-only record; it never mutates or merges the candidate and never replaces the human decision.
+8. **Review** — a human **accepts, rejects or defers** each candidate link with an optional note. Decisions are appended to an **append-only audit trail** (`review_events` has no UPDATE/DELETE policies); the case timeline and run history record who did what, when, and with which model/mode.
+9. **Export — Filing-Grade Proof Pack** — an owner-only case export records the complete chain: source document → raw and normalized fact → deterministic comparison → grounded adversarial argument → human decision → audit event. It includes model, prompt, schema, run, actor, and timestamp metadata. The proof pack is an **audit artifact, not a legal filing**.
+10. **Measure** — `pnpm eval` scores the pipeline against a human-authored answer key; `pnpm bench` measures sequential vs concurrent extraction on the same fixture.
 
 ### What IdentityGraph is not
 
@@ -46,6 +48,15 @@ Eight fictional records in `fixtures/synthetic-case/files/` describe one person 
 | D8 | `D8-supporting-statement.txt` | TXT | **Contradictory claim**: calls Ahmad Rahimi her brother (he is her father elsewhere) |
 
 `fixtures/answer-key.json` is the human-authored ground truth (expected facts, 28 pair classifications, 140 attribute states, expected labels). It is used only by tests and `pnpm eval` — never by application runtime code and never sent to a model.
+
+### Signature demo moment: the lookalike courtroom
+
+The demo focuses on `D1 ↔ D7`: the names look similar, but the deterministic comparison conflicts on date of birth, place, and passport number. Clicking **Cross-examine** produces a clearly labelled Advocate/Prosecutor argument pair. The Prosecutor calls out the lookalike conflicts and cites only deterministic fact IDs. The human reviewer then rejects the provisional link, and **Export proof pack** downloads the complete source-to-audit chain. The AI informs the review; the human remains the decision-maker.
+
+### New API routes and export format
+
+- `POST /api/candidates/[candidateId]/cross-examine` — verifies ownership through the request-scoped RLS client, loads deterministic evidence, makes the two role-specific Fireworks calls, validates citations, and inserts one append-only cross-examination record. Model or validation failures return a useful `not_generated` or `rejected` record rather than silently replacing the deterministic comparison.
+- `GET /api/cases/[caseId]/proof-pack?format=md|json` — owner-only export. `format=md` returns a human-readable Markdown audit artifact; `format=json` returns the machine-readable pack. Both are attachment downloads with `Cache-Control: no-store`.
 
 ---
 
@@ -73,10 +84,10 @@ flowchart LR
 ## Tech stack
 
 - **App:** Next.js 16 (App Router, `proxy.ts`), React 19, TypeScript (strict, no `any`), Tailwind CSS 4, shadcn (base-ui), React Flow 13, Zod 4
-- **Data:** Supabase Postgres (9 tables, RLS, explicit grants), Supabase Auth (email + password), Supabase Storage (private bucket, 60 s signed URLs)
+- **Data:** Supabase Postgres (10 tables, RLS, explicit grants), Supabase Auth (email + password), Supabase Storage (private bucket, 60 s signed URLs)
 - **Ingestion:** `pdfjs-dist` 6 (text + page rendering), `@napi-rs/canvas`, `sharp`
 - **Dates:** `jalaali-js` 2.0.1 (pinned, round-trip verified)
-- **Inference:** Fireworks Nexus — OpenAI-compatible `POST /inference/v1/chat/completions`, pinned `accounts/fireworks/models/glm-5p3-flash`, `response_format: json_schema`, `temperature: 0`
+- **Inference:** Fireworks Nexus — OpenAI-compatible `POST /inference/v1/chat/completions`, pinned `accounts/fireworks/models/glm-5p3-flash`, `response_format: json_schema`, `temperature: 0`; used for extraction, explanations, and the two-call adversarial cross-examination
 - **Testing:** Vitest (unit + integration), Playwright (E2E)
 
 ---
@@ -110,6 +121,7 @@ In the Supabase SQL editor (fresh project), run in order:
 1. `supabase/migrations/0001_init.sql` — enums, 9 tables, indexes, RLS policies, grants, private `documents` bucket
 2. `supabase/migrations/0002_single_running_run.sql` — one running analysis per case (race guard)
 3. `supabase/migrations/0003_harden_rls_auto_enable.sql` — revokes API-role `EXECUTE` on Supabase's auto-RLS helper (clears the Security Advisor `rls_auto_enable` warnings)
+4. `supabase/migrations/0004_cross_examinations.sql` — append-only `cross_examinations` table, owner-only `SELECT`/`INSERT` policies, and no authenticated `UPDATE`/`DELETE` policies
 
 Auth settings: **Email** provider enabled, **Confirm email off** (frictionless demo sign-up), Site URL `http://localhost:3000` locally; set the Vercel production URL as the Site URL after deployment. On the Supabase Free plan, leaked-password protection is plan-gated and recorded as an accepted risk for this synthetic-data MVP.
 
@@ -119,7 +131,7 @@ Auth settings: **Email** provider enabled, **Confirm email off** (frictionless d
 pnpm dev          # http://localhost:3000
 ```
 
-Sign up → **Load synthetic demo case** → **Run analysis** (Concurrent) → inspect the evidence graph → open a candidate → Accept / Reject / Defer → check the Audit timeline.
+Sign up → **Load synthetic demo case** → **Run analysis** (Concurrent) → inspect the evidence graph → open a candidate → **Cross-examine** → Accept / Reject / Defer → **Export proof pack** → check the Audit timeline.
 
 ### 4. Deploy (Vercel)
 
@@ -136,7 +148,7 @@ Sign up → **Load synthetic demo case** → **Run analysis** (Concurrent) → i
 |---|---|
 | `pnpm dev` / `pnpm build` / `pnpm start` | Next.js dev / production build / serve |
 | `pnpm typecheck` / `pnpm lint` | TypeScript strict check / ESLint |
-| `pnpm test` | Vitest: unit + integration (25 files, 175 tests) |
+| `pnpm test` | Vitest: unit + integration (35 files, 224 tests) |
 | `pnpm test:unit` / `pnpm test:integration` | Test subsets |
 | `pnpm e2e` | Playwright E2E (starts `pnpm dev`; runs real Supabase + Fireworks) |
 | `pnpm eval` | Runs the real pipeline in-process on the 8 fixtures and writes `plans/evidence/eval-report.json` |
@@ -180,8 +192,10 @@ Report: `plans/evidence/bench-report.json`. Provider queueing, rate limits and n
 ## Safety, privacy & limitations
 
 - **Synthetic data only.** Every fixture is fictional and watermarked; the UI shows a persistent warning banner. Delete-case removes stored files and cascades database rows.
-- **Hosted inference.** Extraction and explanation calls go to Fireworks Nexus over synthetic demo content. Do not describe or use this as on-device or private inference for real records.
+- **Hosted inference.** Extraction, explanation, and adversarial cross-examination calls go to Fireworks Nexus over synthetic demo content. Do not describe or use this as on-device or private inference for real records.
 - **No verified identities.** Labels describe evidence state (`high_support_needs_review`, `mixed_evidence_needs_review`, `insufficient_evidence`, `conflicting_evidence`); the ranking score is a priority, not a probability.
+- **Adversarial AI is review support.** Advocate and Prosecutor arguments are clearly labelled AI-generated, role-restricted, citation-validated, append-only, and never a review decision. The human reviewer remains the only decision-maker.
+- **Proof packs are audit artifacts.** They preserve raw and normalized values and the full source-to-human-decision chain, but they are not legal filings and contain no legal advice or eligibility determination.
 - **Narrow scope by design.** One non-Gregorian calendar (Jalali) with a curated transliteration table for fixture vocabulary; text-first ingestion with vision for scanned pages; bounded documents (12) and pages (3). Broad language, script, calendar and OCR/handwriting coverage is out of scope for the MVP.
 - **Not legal advice.** No eligibility, credibility, fraud or case-outcome determinations.
 
@@ -194,15 +208,16 @@ app/                 Next.js routes: (auth) login/signup, (app) cases + workspac
 components/          UI: app shell, auth forms, cases list/dialogs, workspace (graph, table, detail, review, audit, runs)
 lib/
   ingestion/         hybrid TXT / text-PDF / scanned-PDF / image preparation
-  inference/         Fireworks adapter, prompts, Zod schemas, extraction + grounded explanation
+  inference/         Fireworks adapter, prompts, Zod schemas, extraction + grounded explanation + adversarial cross-examination
   normalization/     deterministic text, transliteration, Jalali dates, names, identifiers, places, relationships
-  reconciliation/    comparison engine, ranking_v1, candidate generation, persistence, grounding, breakdown reader
+  reconciliation/    comparison engine, ranking_v1, candidate generation, persistence, grounding, breakdown reader, cross-examination grounding
   pipeline/          bounded concurrency, run orchestration, persistence, SSE events, explanation stage
-  data/              Supabase data access (cases, documents, runs, mentions, candidates, audit, storage)
+  data/              Supabase data access (cases, documents, runs, mentions, candidates, cross-examinations, audit, storage)
+  proof-pack.ts      pure source → fact → comparison → AI review → human decision → audit pack builder
   supabase/          typed Database, browser/SSR/proxy/admin clients
   review.ts          review state machine + append-only audit events
 proxy.ts             Next 16 session refresh + route guards
-supabase/migrations/ 0001_init.sql, 0002_single_running_run.sql
+supabase/migrations/ 0001_init.sql–0004_cross_examinations.sql
 fixtures/            8 synthetic documents (source + generated files), answer-key.json
 scripts/             eval.ts, bench.ts, smoke-extract.ts, check-rls.ts, generate-fixtures.mjs
 tests/               unit/, integration/, e2e/, fixtures/
@@ -218,5 +233,6 @@ plans/               master implementation plan, contracts, phase plans, evidenc
 - **Model option:** Fireworks-hosted **open-weight-only**; pinned model `accounts/fireworks/models/glm-5p3-flash` via Nexus (no router, no closed fallback)
 - **Coding agent:** Codex
 - **Evidence:** `plans/evidence/eval-report.json`, `plans/evidence/bench-report.json`, `plans/evidence/dod-signoff.md`, `plans/evidence/security-review.md`
+- **Demo moment:** D1 ↔ D7 adversarial cross-examination, human rejection, and proof-pack export
 - **Demo script:** `plans/demo-script.md`
 - **Docs:** [`docs/01-project-overview.md`](./docs/01-project-overview.md) · [`docs/02-product-requirements.md`](./docs/02-product-requirements.md) · [`docs/03-technical-design.md`](./docs/03-technical-design.md) · [`plans/`](./plans/README.md)
