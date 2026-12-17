@@ -11,9 +11,9 @@
 ## 1. Public GitHub repository
 
 - [ ] Repo is public and contains: `README.md`, `docs/`, `plans/`, `fixtures/`, `supabase/`, `scripts/`, `tests/`, `app/`, `components/`, `lib/`.
-- [ ] No secrets committed: `.env` absent from history (`git log --all -- .env` empty); `.env.example` has placeholders only.
-- [ ] `pnpm-lock.yaml` committed; `@supabase/supabase-js` / `@supabase/ssr` pinned (exact versions).
-- [ ] `fixtures/answer-key.json` note: kept in repo for evaluation transparency; **never** imported by app runtime code (verified via `grep -r "answer-key" .next/static` → empty).
+- [x] No secrets committed: `.env` absent from history (`git log --all -- .env` empty); `.env.example` has placeholders only.
+- [x] `pnpm-lock.yaml` committed; `@supabase/supabase-js` / `@supabase/ssr` pinned (exact versions).
+- [x] `fixtures/answer-key.json` note: kept in repo for evaluation transparency; **never** imported by app runtime code (verified via `grep -r "answer-key" .next/static` → empty).
 - [ ] `pnpm install && pnpm typecheck && pnpm test && pnpm build` succeed from a clean clone with a fresh `.env`.
 - [ ] Latest commits pushed.
 
@@ -41,7 +41,7 @@
 
 ## 5. Final verification before submitting
 
-- [ ] `supabase/migrations/0002_single_running_run.sql` applied.
+- [x] `supabase/migrations/0002_single_running_run.sql` applied.
 - [x] `supabase/migrations/0003_harden_rls_auto_enable.sql` applied; advisor rerun shows only the Free-plan `auth_leaked_password_protection` accepted-risk warning.
 - [ ] Vercel deployment live with env vars; production smoke passed (signup → load demo → run → review → export).
 - [ ] `plans/evidence/eval-report.json` and `bench-report.json` present.

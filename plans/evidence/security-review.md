@@ -68,12 +68,12 @@
 
 ## 6. Pending user-run verification
 
-- [ ] Apply `supabase/migrations/0002_single_running_run.sql` in the Supabase SQL editor.
+- [x] `supabase/migrations/0002_single_running_run.sql` applied (user-confirmed).
 - [x] Supabase advisor run captured (17 Dec 2026): initial 3 WARN / 0 ERROR; rerun after `0003` shows only the plan-gated `auth_leaked_password_protection` warning (Free plan — accepted risk, see §7).
 - [x] `0003_harden_rls_auto_enable.sql` applied; `rls_auto_enable` warnings cleared.
-- [ ] `pnpm build` then: `grep -r "sb_secret\|fw_" .next/static` → empty.
-- [ ] `grep -r "answer-key" .next/static` → empty.
-- [ ] Confirm `.env` is untracked (`git status --ignored | grep .env`) and `.env.example` contains placeholders only.
+- [x] `pnpm build` then: `grep -r "sb_secret\|fw_" .next/static` → empty (user-confirmed).
+- [x] `grep -r "answer-key" .next/static` → empty (user-confirmed).
+- [x] `.env` is ignored/untracked; `.env.example` is committed and contains placeholders only.
 
 
 ---

@@ -109,8 +109,9 @@ In the Supabase SQL editor (fresh project), run in order:
 
 1. `supabase/migrations/0001_init.sql` — enums, 9 tables, indexes, RLS policies, grants, private `documents` bucket
 2. `supabase/migrations/0002_single_running_run.sql` — one running analysis per case (race guard)
+3. `supabase/migrations/0003_harden_rls_auto_enable.sql` — revokes API-role `EXECUTE` on Supabase's auto-RLS helper (clears the Security Advisor `rls_auto_enable` warnings)
 
-Auth settings: **Email** provider enabled, **Confirm email off** (frictionless demo sign-up), Site URL `http://localhost:3000`.
+Auth settings: **Email** provider enabled, **Confirm email off** (frictionless demo sign-up), Site URL `http://localhost:3000` locally; set the Vercel production URL as the Site URL after deployment. On the Supabase Free plan, leaked-password protection is plan-gated and recorded as an accepted risk for this synthetic-data MVP.
 
 ### 3. Run
 
@@ -119,6 +120,13 @@ pnpm dev          # http://localhost:3000
 ```
 
 Sign up → **Load synthetic demo case** → **Run analysis** (Concurrent) → inspect the evidence graph → open a candidate → Accept / Reject / Defer → check the Audit timeline.
+
+### 4. Deploy (Vercel)
+
+1. Import the GitHub repository into Vercel.
+2. Add the Production environment variables listed in the table above (the `NEXT_PUBLIC_*` values are browser-safe; keep `FIREWORKS_API_KEY` and `SUPABASE_SECRET_KEY` server-only).
+3. Deploy. The processing route runs on the Node.js runtime with `maxDuration = 300` and bounded concurrency 4.
+4. In Supabase → Authentication → URL Configuration, set **Site URL** to the Vercel production URL and add it to **Redirect URLs**.
 
 ---
 

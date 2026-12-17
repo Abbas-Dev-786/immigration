@@ -1,7 +1,7 @@
 # Phase 6 Gate — Hardening, Deployment & Submission
 
 **Date:** 17 December 2026
-**Status:** ◐ in progress — hardening implemented, static checks and benchmark verified, `0003` applied and advisor rerun shows only the plan-gated Free-plan auth warning; remaining user-run steps: confirm `0002`, build + bundle greps, Vercel deploy + production smoke, demo video, Nexus proof, submission.
+**Status:** ◐ in progress — hardening implemented, static checks, benchmark, migrations, advisor rerun and build/bundle hygiene verified; remaining user-run steps: Vercel deploy + production smoke, demo video, Nexus proof, submission.
 **Plan:** [`plans/phase-06-hardening-deploy-submission.md`](../phase-06-hardening-deploy-submission.md)
 
 ---
@@ -31,27 +31,15 @@
 - [x] **Benchmark** (`pnpm bench`) → `plans/evidence/bench-report.json`: sequential 29,646 ms vs concurrent limit 4 9,995 ms → **2.97×** observed speedup.
 - [x] **Supabase advisor run + rerun** (`npx supabase db advisors --remote`, 17 Dec 2026) → initial **3 WARN / 0 ERROR**, then after `0003` only `auth_leaked_password_protection` (Free plan, accepted risk; see §5).
 - [x] **RLS hardening migration** `0003_harden_rls_auto_enable.sql` applied; both `rls_auto_enable` warnings cleared.
+- [x] **Run-race index migration** `0002_single_running_run.sql` applied (user-confirmed).
+- [x] **Build + bundle hygiene** (`pnpm build` + `.next/static` greps): no `sb_secret`/`fw_` values and no `answer-key` references in the client bundle (user-confirmed).
 
 ### Pending (in order)
 
-1. **Confirm migration 0002** is applied in the Supabase SQL editor (or run it if not):
-   ```sql
-   -- 0002_single_running_run.sql
-   create unique index if not exists processing_runs_one_running_per_case
-     on public.processing_runs (case_id)
-     where status = 'running';
-   ```
-   `0003_harden_rls_auto_enable.sql` is applied and verified by the advisor rerun.
-2. **Build + bundle hygiene:**
-   ```bash
-   pnpm build
-   grep -r "sb_secret\|fw_" .next/static || echo "no secrets in client bundle"
-   grep -r "answer-key" .next/static || echo "answer key not in client bundle"
-   ```
-3. **Vercel deploy:** import repo; env vars for Production (`FIREWORKS_API_KEY`, `FIREWORKS_MODEL_ID`, `FIREWORKS_BASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, limits); add the Vercel URL to Supabase Auth Site URL + Redirect URLs; deploy.
-4. **Production smoke:** signup → Load synthetic demo case → Run analysis (concurrent) → 8/8 → accept D1↔D2 → reject D1↔D7 → defer D5↔D8 → reload persists → export JSON/MD → delete case.
-5. **Submission pack:** record 2-minute video (`plans/demo-script.md`, human speaker), capture private Nexus usage proof, complete `plans/submission-checklist.md`, submit before **Mon 21 Dec 2026, 1:29 PM IST**.
-6. **Final re-run after changes:** `pnpm typecheck && pnpm test && pnpm e2e` (E2E must still pass with the proxy matcher change and new headers).
+1. **Vercel deploy:** import repo; env vars for Production (`FIREWORKS_API_KEY`, `FIREWORKS_MODEL_ID`, `FIREWORKS_BASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, limits); add the Vercel URL to Supabase Auth Site URL + Redirect URLs; deploy.
+2. **Production smoke:** signup → Load synthetic demo case → Run analysis (concurrent) → 8/8 → accept D1↔D2 → reject D1↔D7 → defer D5↔D8 → reload persists → export JSON/MD → delete case.
+3. **Submission pack:** record 2-minute video (`plans/demo-script.md`, human speaker), capture private Nexus usage proof, complete `plans/submission-checklist.md`, submit before **Mon 21 Dec 2026, 1:29 PM IST**.
+4. **Final re-run after changes:** `pnpm typecheck && pnpm test && pnpm e2e` (E2E must still pass with the proxy matcher change and new headers).
 
 ## 4. Deviations / notes
 
