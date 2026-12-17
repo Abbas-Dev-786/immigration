@@ -497,3 +497,33 @@ export const explanationResultSchema = z.object({
 export type RawExplanationResult = z.infer<typeof explanationResultSchema>;
 
 export { EXTRACTION_SCHEMA_VERSION, EXPLANATION_SCHEMA_VERSION };
+
+// ---------------------------------------------------------------------------
+// Adversarial cross-examination contract (`cross_examination_schema_v1`)
+// ---------------------------------------------------------------------------
+
+export const CROSS_EXAMINATION_SCHEMA_VERSION = "cross_examination_schema_v1" as const;
+
+export const CROSS_EXAMINATION_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["summary", "fact_ids"],
+  properties: {
+    summary: { type: "string", minLength: 1, maxLength: 600 },
+    fact_ids: {
+      type: "array",
+      items: { type: "string" },
+      minItems: 1,
+      uniqueItems: true,
+    },
+  },
+};
+
+export const crossExaminationArgumentSchema = z
+  .object({
+    summary: z.string().min(1).max(600),
+    fact_ids: z.array(z.string().min(1)).min(1),
+  })
+  .strict();
+
+export type RawCrossExaminationArgument = z.infer<typeof crossExaminationArgumentSchema>;
