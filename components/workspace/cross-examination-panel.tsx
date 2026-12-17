@@ -7,7 +7,7 @@
  * never updates the candidate, merges mentions, or makes a review decision.
  */
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { GavelIcon, Loader2Icon, ShieldCheckIcon } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -36,6 +36,22 @@ interface CrossExaminationResult {
 
 interface CrossExaminationResponse {
   readonly crossExamination: CrossExaminationResult
+}
+
+interface CrossExaminationPanelState {
+  readonly candidateId: string
+  readonly pending: boolean
+  readonly result: CrossExaminationResult | null
+  readonly errorMessage: string | null
+}
+
+function createPanelState(candidateId: string): CrossExaminationPanelState {
+  return {
+    candidateId,
+    pending: false,
+    result: null,
+    errorMessage: null,
+  }
 }
 
 export interface CrossExaminationPanelProps {
@@ -98,29 +114,77 @@ function ArgumentColumn({
 export function CrossExaminationPanel({
   candidateId,
 }: CrossExaminationPanelProps) {
-  const [pending, setPending] = useState(false)
-  const [result, setResult] = useState<CrossExaminationResult | null>(null)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [panelState, setPanelState] = useState(() =>
+    createPanelState(candidateId)
+  )
+  const latestCandidateIdRef = useRef(candidateId)
+  latestCandidateIdRef.current = candidateId
+
+  // Reset derived state during render when the selected candidate changes.
+  // This avoids retaining one candidate's courtroom result in another candidate's panel.
+  if (panelState.candidateId !== candidateId) {
+    setPanelState(createPanelState(candidateId))
+  }
+
+  const { pending, result, errorMessage } = panelState
 
   async function crossExamine() {
     if (pending) return
 
-    setPending(true)
-    setErrorMessage(null)
+    const targetCandidateId = candidateId
+    setPanelState((previous) => ({
+      candidateId: targetCandidateId,
+      pending: true,
+      result:
+        previous.candidateId === targetCandidateId ? previous.result : null,
+      errorMessage: null,
+    }))
+
     try {
       const response = await apiRequest<CrossExaminationResponse>(
-        `/api/candidates/${encodeURIComponent(candidateId)}/cross-examine`,
+        `/api/candidates/${encodeURIComponent(targetCandidateId)}/cross-examine`,
         { method: "POST" }
       )
-      setResult(response.crossExamination)
+      setPanelState((previous) => {
+        if (
+          previous.candidateId !== targetCandidateId ||
+          latestCandidateIdRef.current !== targetCandidateId
+        ) {
+          return previous
+        }
+        return {
+          ...previous,
+          pending: false,
+          result: response.crossExamination,
+        }
+      })
     } catch (error) {
-      setErrorMessage(
-        error instanceof ApiClientError
-          ? error.message
-          : "Unexpected error — try again in a moment."
-      )
+      setPanelState((previous) => {
+        if (
+          previous.candidateId !== targetCandidateId ||
+          latestCandidateIdRef.current !== targetCandidateId
+        ) {
+          return previous
+        }
+        return {
+          ...previous,
+          pending: false,
+          errorMessage:
+            error instanceof ApiClientError
+              ? error.message
+              : "Unexpected error — try again in a moment.",
+        }
+      })
     } finally {
-      setPending(false)
+      setPanelState((previous) => {
+        if (
+          previous.candidateId !== targetCandidateId ||
+          latestCandidateIdRef.current !== targetCandidateId
+        ) {
+          return previous
+        }
+        return { ...previous, pending: false }
+      })
     }
   }
 
@@ -243,7 +307,7 @@ export function CrossExaminationPanel({
               <p className="font-mono text-[11px]">{result.reason}</p>
             ) : null}
             <p>
-              A citation violated the grounding rules. The deterministic
+              The AI argument failed grounding validation. The deterministic
               comparison remains authoritative.
             </p>
           </AlertDescription>

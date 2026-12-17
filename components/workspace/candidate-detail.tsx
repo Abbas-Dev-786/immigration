@@ -289,7 +289,10 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
           </div>
         </section>
 
-        <CrossExaminationPanel candidateId={candidate.id} />
+        <CrossExaminationPanel
+          key={candidate.id}
+          candidateId={candidate.id}
+        />
 
         <ReviewControls candidateId={candidate.id} reviewStatus={candidate.reviewStatus} />
 

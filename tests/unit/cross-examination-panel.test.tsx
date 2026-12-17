@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest"
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -120,6 +121,59 @@ describe("CrossExaminationPanel", () => {
     ).toBeInTheDocument()
   })
 
+  it("clears the previous result when the selected candidate changes", async () => {
+    apiRequestMock.mockResolvedValueOnce(response())
+    const view = render(<CrossExaminationPanel candidateId="c1" />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "The records share a matching full name and date of birth."
+        )
+      ).toBeInTheDocument()
+    )
+
+    view.rerender(<CrossExaminationPanel candidateId="c2" />)
+
+    expect(
+      screen.queryByText(
+        "The records share a matching full name and date of birth."
+      )
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText("Validated citations")).not.toBeInTheDocument()
+    expect(screen.queryByText("Cited fact fact-a")).not.toBeInTheDocument()
+  })
+
+  it("ignores a stale response after the selected candidate changes", async () => {
+    let resolveStaleResponse:
+      ((value: ReturnType<typeof response>) => void) | undefined
+    apiRequestMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveStaleResponse = resolve
+        })
+    )
+    const view = render(<CrossExaminationPanel candidateId="c1" />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
+    view.rerender(<CrossExaminationPanel candidateId="c2" />)
+
+    expect(resolveStaleResponse).toBeDefined()
+    await act(async () => {
+      resolveStaleResponse?.(response())
+    })
+
+    expect(
+      screen.queryByText(
+        "The records share a matching full name and date of birth."
+      )
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText("Validated citations")).not.toBeInTheDocument()
+    expect(apiRequestMock).toHaveBeenCalledTimes(1)
+  })
+
   it("shows the rejection reason while preserving the deterministic-review boundary", async () => {
     apiRequestMock.mockResolvedValueOnce(
       response({
@@ -141,10 +195,47 @@ describe("CrossExaminationPanel", () => {
     expect(screen.getByText("advocate_fact_out_of_group")).toBeInTheDocument()
     expect(
       screen.getByText(
-        "A citation violated the grounding rules. The deterministic comparison remains authoritative."
+        "The AI argument failed grounding validation. The deterministic comparison remains authoritative."
       )
     ).toBeInTheDocument()
     expect(screen.getByText("No AI argument displayed.")).toBeInTheDocument()
+  })
+
+  it("shows the not-generated reason without displaying an AI argument", async () => {
+    apiRequestMock.mockResolvedValueOnce(
+      response({
+        status: "not_generated",
+        advocateSummary: "",
+        prosecutorSummary: "",
+        advocateFactIds: [],
+        prosecutorFactIds: [],
+        reason: "advocate_model_error:MODEL_TIMEOUT",
+      })
+    )
+    render(<CrossExaminationPanel candidateId="c1" />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
+
+    await waitFor(() =>
+      expect(
+        screen.getByText("No cross-examination generated")
+      ).toBeInTheDocument()
+    )
+    expect(
+      screen.getByText("advocate_model_error:MODEL_TIMEOUT")
+    ).toBeInTheDocument()
+    expect(screen.getByText("No AI argument displayed.")).toBeInTheDocument()
+    expect(
+      screen.getByText("The deterministic comparison remains authoritative.")
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText(
+        "The records share a matching full name and date of birth."
+      )
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByText("The records contain conflicting passport numbers.")
+    ).not.toBeInTheDocument()
   })
 
   it("shows a useful failure state when the API fails", async () => {
