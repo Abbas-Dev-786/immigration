@@ -318,7 +318,7 @@ export type CrossExaminationRow = {
 export type CrossExaminationInsert = {
   id?: string;
   candidate_match_id: string;
-  status?: CrossExaminationStatus;
+  status: CrossExaminationStatus;
   advocate_summary: string;
   prosecutor_summary: string;
   advocate_fact_ids?: string[];
