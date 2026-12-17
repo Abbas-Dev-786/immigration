@@ -7,7 +7,6 @@
  * edge click or a table row opens the same evidence panel.
  */
 
-import Link from "next/link";
 import { useState } from "react";
 import { FileDownIcon, ListIcon, NetworkIcon, ScrollTextIcon } from "lucide-react";
 
@@ -55,14 +54,14 @@ export function CaseWorkspace({
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[320px_minmax(0,1fr)_400px]">
       <div className="flex flex-col gap-4">
-        <Link
+        <a
           href={`/api/cases/${caseId}/proof-pack?format=md`}
-          prefetch={false}
+          download
           className={buttonVariants({ variant: "outline", size: "sm" })}
         >
           <FileDownIcon aria-hidden="true" />
           Export proof pack
-        </Link>
+        </a>
         <CaseWorkspacePanel caseId={caseId} documents={documents} />
         <RunHistory runs={runs} />
       </div>
