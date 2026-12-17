@@ -7,9 +7,11 @@
  * edge click or a table row opens the same evidence panel.
  */
 
+import Link from "next/link";
 import { useState } from "react";
-import { ListIcon, NetworkIcon, ScrollTextIcon } from "lucide-react";
+import { FileDownIcon, ListIcon, NetworkIcon, ScrollTextIcon } from "lucide-react";
 
+import { buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AuditTimeline } from "@/components/workspace/audit-timeline";
 import { CandidateDetail } from "@/components/workspace/candidate-detail";
@@ -53,6 +55,14 @@ export function CaseWorkspace({
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[320px_minmax(0,1fr)_400px]">
       <div className="flex flex-col gap-4">
+        <Link
+          href={`/api/cases/${caseId}/proof-pack?format=md`}
+          prefetch={false}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          <FileDownIcon aria-hidden="true" />
+          Export proof pack
+        </Link>
         <CaseWorkspacePanel caseId={caseId} documents={documents} />
         <RunHistory runs={runs} />
       </div>
