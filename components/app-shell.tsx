@@ -14,6 +14,13 @@ export interface AppShellProps {
 export function AppShell({ user, children }: AppShellProps) {
   return (
     <div className="flex min-h-svh flex-col bg-background">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
+
       <header className="border-b bg-card">
         <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-6">
@@ -55,7 +62,13 @@ export function AppShell({ user, children }: AppShellProps) {
         </span>
       </div>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">{children}</main>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6"
+      >
+        {children}
+      </main>
     </div>
   );
 }
