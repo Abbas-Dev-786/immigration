@@ -292,6 +292,7 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
         <CrossExaminationPanel
           key={candidate.id}
           candidateId={candidate.id}
+          factsById={factsById}
         />
 
         <ReviewControls candidateId={candidate.id} reviewStatus={candidate.reviewStatus} />

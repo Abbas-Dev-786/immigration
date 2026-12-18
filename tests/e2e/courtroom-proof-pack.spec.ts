@@ -37,15 +37,31 @@ test("reviewer cross-examines, rejects, and downloads a proof pack", async ({
   await table.getByRole("button", { name: pairPattern("D1", "D7") }).click()
   await expect(detail.getByText(/explicit conflict/)).toBeVisible()
 
+  const crossExaminationSection = detail.locator(
+    'section[aria-label="Adversarial cross-examination"]'
+  )
   await detail.getByRole("button", { name: "Cross-examine" }).click()
-  await expect(
-    page.getByText(
+  const outcome = crossExaminationSection
+    .getByText(
       /Validated citations|Argument rejected|No cross-examination generated/
     )
-  ).toBeVisible({ timeout: 120_000 })
+    .first()
+  await expect(outcome).toBeVisible({ timeout: 120_000 })
   await expect(
     detail.getByRole("heading", { name: "Prosecutor" })
   ).toBeVisible()
+
+  const outcomeText = (await outcome.textContent()) ?? ""
+  const crossExaminationStatus = outcomeText.includes("Validated citations")
+    ? "valid"
+    : outcomeText.includes("Argument rejected")
+      ? "rejected"
+      : "not_generated"
+  const reasonLocator = crossExaminationSection.locator("p.font-mono").first()
+  const crossExaminationReason =
+    crossExaminationStatus === "valid" || (await reasonLocator.count()) === 0
+      ? null
+      : ((await reasonLocator.textContent())?.trim() ?? null)
 
   await detail.getByRole("button", { name: "Reject" }).click()
   await expect(page.getByText("Decision recorded: Rejected")).toBeVisible({
@@ -66,6 +82,10 @@ test("reviewer cross-examines, rejects, and downloads a proof pack", async ({
   const proofPack = await readFile(downloadPath, "utf8")
   expect(proofPack).toContain("# IdentityGraph proof pack")
   expect(proofPack).toContain("Adversarial review")
+  expect(proofPack).toContain(`— status: ${crossExaminationStatus}`)
+  if (crossExaminationReason !== null) {
+    expect(proofPack).toContain(`- reason: ${crossExaminationReason}`)
+  }
   expect(proofPack).toContain("Rejected by reviewer")
   expect(proofPack).toContain("Human review decisions")
   expect(proofPack).toContain("Audit artifact — not a legal filing.")

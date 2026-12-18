@@ -40,6 +40,7 @@
 - If extraction is not complete at **0:40**, stop waiting immediately. Say: “This case was processed a moment ago with the same pinned model and pipeline—here is the result.” Switch to the pre-processed tab and resume at beat 4 by **0:42**. Do not wait for the background run.
 - If cross-examination has not returned by **1:00**, stop waiting and show the deterministic D1 ↔ D7 conflicts. Continue to the human rejection at **1:08**; if the failure state arrives, show it honestly.
 - If proof-pack export has not completed by **1:26**, continue speaking about the audit chain and open the file as soon as it lands. Do not extend the close past **1:50**.
+- If the browser blocks the download, open the completed file from the browser’s download list without changing or fabricating its contents. If no file was produced, say so honestly and continue with the in-app audit timeline.
 - Never fake or pre-record an AI result. A failed model call or rejected argument is shown honestly within the same time budget.
 
 ## Things to point at (judges look for these)

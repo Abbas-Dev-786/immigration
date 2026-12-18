@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { CandidateDetail } from "@/components/workspace/candidate-detail"
 import { CrossExaminationPanel } from "@/components/workspace/cross-examination-panel"
-import type { CandidateWithEvidence } from "@/lib/types"
+import type { AttributeFactRow, CandidateWithEvidence } from "@/lib/types"
 
 const { apiRequestMock, TestApiClientError } = vi.hoisted(() => {
   class TestApiClientError extends Error {
@@ -72,6 +72,52 @@ function response(overrides = {}) {
   }
 }
 
+function fact(
+  id: string,
+  attributeType: AttributeFactRow["attribute_type"],
+  rawValue: string,
+  sourceQuote: string,
+  sourcePage: number
+): AttributeFactRow {
+  return {
+    id,
+    person_mention_id: "mention-a",
+    attribute_type: attributeType,
+    raw_value: rawValue,
+    normalized_value: rawValue,
+    normalization_method: "identity",
+    calendar_system: null,
+    identifier_type: null,
+    relationship_role: null,
+    relationship_person: null,
+    source_page: sourcePage,
+    source_quote: sourceQuote,
+    source_locator_status: "verified",
+    ambiguity_status: "none",
+    extraction_model_id: "test-extraction-model",
+    created_at: "2026-12-17T09:00:00.000Z",
+  }
+}
+
+const advocateFact = fact(
+  "fact-a",
+  "name",
+  "Demo Person",
+  "Full name: Demo Person",
+  1
+)
+const prosecutorFact = fact(
+  "fact-p",
+  "document_id",
+  "PASSPORT-123",
+  "Passport number: PASSPORT-123",
+  3
+)
+const factsById = new Map<string, AttributeFactRow>([
+  [advocateFact.id, advocateFact],
+  [prosecutorFact.id, prosecutorFact],
+])
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -79,7 +125,7 @@ afterEach(() => {
 
 describe("CrossExaminationPanel", () => {
   it("renders advocate and prosecutor columns", () => {
-    render(<CrossExaminationPanel candidateId="c1" />)
+    render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
 
     expect(screen.getByText("Advocate")).toBeInTheDocument()
     expect(screen.getByText("Prosecutor")).toBeInTheDocument()
@@ -93,7 +139,7 @@ describe("CrossExaminationPanel", () => {
 
   it("calls the cross-examination API and renders both grounded arguments", async () => {
     apiRequestMock.mockResolvedValueOnce(response())
-    render(<CrossExaminationPanel candidateId="c1" />)
+    render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
 
     fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
 
@@ -113,8 +159,14 @@ describe("CrossExaminationPanel", () => {
     expect(
       screen.getByText("The records contain conflicting passport numbers.")
     ).toBeInTheDocument()
-    expect(screen.getByText("Cited fact fact-a")).toBeInTheDocument()
-    expect(screen.getByText("Cited fact fact-p")).toBeInTheDocument()
+    expect(screen.getByText("name: Demo Person")).toBeInTheDocument()
+    expect(screen.getByText("document_id: PASSPORT-123")).toBeInTheDocument()
+    expect(
+      screen.getByText("“Full name: Demo Person” · p. 1")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText("“Passport number: PASSPORT-123” · p. 3")
+    ).toBeInTheDocument()
     expect(screen.getByText("Validated citations")).toBeInTheDocument()
     expect(
       screen.getByText("The human reviewer remains the decision-maker.")
@@ -123,7 +175,7 @@ describe("CrossExaminationPanel", () => {
 
   it("clears the previous result when the selected candidate changes", async () => {
     apiRequestMock.mockResolvedValueOnce(response())
-    const view = render(<CrossExaminationPanel candidateId="c1" />)
+    const view = render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
 
     fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
 
@@ -135,7 +187,7 @@ describe("CrossExaminationPanel", () => {
       ).toBeInTheDocument()
     )
 
-    view.rerender(<CrossExaminationPanel candidateId="c2" />)
+    view.rerender(<CrossExaminationPanel candidateId="c2" factsById={factsById} />)
 
     expect(
       screen.queryByText(
@@ -143,7 +195,7 @@ describe("CrossExaminationPanel", () => {
       )
     ).not.toBeInTheDocument()
     expect(screen.queryByText("Validated citations")).not.toBeInTheDocument()
-    expect(screen.queryByText("Cited fact fact-a")).not.toBeInTheDocument()
+    expect(screen.queryByText("name: Demo Person")).not.toBeInTheDocument()
   })
 
   it("ignores a stale response after the selected candidate changes", async () => {
@@ -155,10 +207,10 @@ describe("CrossExaminationPanel", () => {
           resolveStaleResponse = resolve
         })
     )
-    const view = render(<CrossExaminationPanel candidateId="c1" />)
+    const view = render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
 
     fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
-    view.rerender(<CrossExaminationPanel candidateId="c2" />)
+    view.rerender(<CrossExaminationPanel candidateId="c2" factsById={factsById} />)
 
     expect(resolveStaleResponse).toBeDefined()
     await act(async () => {
@@ -185,7 +237,7 @@ describe("CrossExaminationPanel", () => {
         reason: "advocate_fact_out_of_group",
       })
     )
-    render(<CrossExaminationPanel candidateId="c1" />)
+    render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
 
     fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
 
@@ -212,7 +264,7 @@ describe("CrossExaminationPanel", () => {
         reason: "advocate_model_error:MODEL_TIMEOUT",
       })
     )
-    render(<CrossExaminationPanel candidateId="c1" />)
+    render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
 
     fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
 
@@ -246,7 +298,7 @@ describe("CrossExaminationPanel", () => {
         504
       )
     )
-    render(<CrossExaminationPanel candidateId="c1" />)
+    render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
 
     fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
 
@@ -264,10 +316,13 @@ describe("CrossExaminationPanel", () => {
 })
 
 describe("CandidateDetail integration", () => {
-  it("renders the cross-examination panel for the selected candidate", () => {
+  it("passes deterministic fact details into the cross-examination panel", async () => {
+    const factA = { ...advocateFact, person_mention_id: "mention-a" }
+    const factP = { ...prosecutorFact, person_mention_id: "mention-b" }
     const mention = (
       key: string,
-      filename: string
+      filename: string,
+      facts: AttributeFactRow[]
     ): CandidateWithEvidence["mentionA"] => ({
       id: `mention-${key}`,
       mentionKey: key,
@@ -275,7 +330,7 @@ describe("CandidateDetail integration", () => {
       roleInDocument: "applicant",
       documentId: `document-${key}`,
       documentFilename: filename,
-      facts: [],
+      facts,
     })
 
     const candidate: CandidateWithEvidence = {
@@ -289,19 +344,27 @@ describe("CandidateDetail integration", () => {
       explanation: null,
       explanationFactIds: [],
       explanationStatus: "not_generated",
-      mentionA: mention("a", "birth-record.pdf"),
-      mentionB: mention("b", "passport.pdf"),
+      mentionA: mention("a", "birth-record.pdf", [factA]),
+      mentionB: mention("b", "passport.pdf", [factP]),
       evidence: [],
       reviewEvents: [],
     }
 
+    apiRequestMock.mockResolvedValueOnce(response())
     render(<CandidateDetail candidate={candidate} />)
 
+    fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
+
+    await waitFor(() =>
+      expect(screen.getByText("Validated citations")).toBeInTheDocument()
+    )
+    expect(screen.getByText("name: Demo Person")).toBeInTheDocument()
+    expect(screen.getByText("document_id: PASSPORT-123")).toBeInTheDocument()
     expect(
-      screen.getByLabelText("Adversarial cross-examination")
+      screen.getByText("“Full name: Demo Person” · p. 1")
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("button", { name: "Cross-examine" })
+      screen.getByText("“Passport number: PASSPORT-123” · p. 3")
     ).toBeInTheDocument()
   })
 })

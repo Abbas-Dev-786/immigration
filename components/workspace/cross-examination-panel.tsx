@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ApiClientError, apiRequest } from "@/lib/api-client"
 import { formatDateTime } from "@/lib/format"
+import type { AttributeFactRow } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 type CrossExaminationStatus = "valid" | "rejected" | "not_generated"
@@ -56,22 +57,46 @@ function createPanelState(candidateId: string): CrossExaminationPanelState {
 
 export interface CrossExaminationPanelProps {
   readonly candidateId: string
+  readonly factsById: ReadonlyMap<string, AttributeFactRow>
 }
 
-function FactChips({ factIds }: { readonly factIds: readonly string[] }) {
+function FactChips({
+  factIds,
+  factsById,
+}: {
+  readonly factIds: readonly string[]
+  readonly factsById: ReadonlyMap<string, AttributeFactRow>
+}) {
   if (factIds.length === 0) return null
 
   return (
     <div className="flex flex-wrap gap-1.5">
-      {factIds.map((factId) => (
-        <span
-          key={factId}
-          title={`Deterministic extracted fact ${factId}`}
-          className="rounded-full border bg-muted/60 px-2 py-0.5 font-mono text-[11px]"
-        >
-          Cited fact {factId}
-        </span>
-      ))}
+      {factIds.map((factId) => {
+        const fact = factsById.get(factId)
+        const attributeType = fact?.attribute_type ?? "unknown attribute"
+        const rawValue = fact?.raw_value ?? "fact unavailable"
+        const sourceQuote = fact?.source_quote ?? "source quote not recorded"
+        const sourcePage =
+          fact?.source_page === null || fact === undefined
+            ? "page not recorded"
+            : `p. ${String(fact.source_page)}`
+        const title = `Deterministic extracted fact ${factId} — ${attributeType}: ${rawValue} — “${sourceQuote}” — ${sourcePage}`
+
+        return (
+          <span
+            key={factId}
+            title={title}
+            className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border bg-muted/60 px-2 py-0.5 font-mono text-[11px]"
+          >
+            <span>
+              {attributeType}: {rawValue}
+            </span>
+            <span className="text-muted-foreground">
+              “{sourceQuote}” · {sourcePage}
+            </span>
+          </span>
+        )
+      })}
     </div>
   )
 }
@@ -80,11 +105,13 @@ function ArgumentColumn({
   role,
   summary,
   factIds,
+  factsById,
   tone,
 }: {
   readonly role: "Advocate" | "Prosecutor"
   readonly summary: string
   readonly factIds: readonly string[]
+  readonly factsById: ReadonlyMap<string, AttributeFactRow>
   readonly tone: "supporting" | "adversarial"
 }) {
   return (
@@ -106,13 +133,14 @@ function ArgumentColumn({
         </Badge>
       </div>
       <p className="text-sm whitespace-pre-line text-foreground">{summary}</p>
-      <FactChips factIds={factIds} />
+      <FactChips factIds={factIds} factsById={factsById} />
     </article>
   )
 }
 
 export function CrossExaminationPanel({
   candidateId,
+  factsById,
 }: CrossExaminationPanelProps) {
   const [panelState, setPanelState] = useState(() =>
     createPanelState(candidateId)
@@ -258,6 +286,7 @@ export function CrossExaminationPanel({
         <div className="grid gap-3 md:grid-cols-2">
           <ArgumentColumn
             role="Advocate"
+            factsById={factsById}
             summary={
               result !== null && result.status === "valid"
                 ? result.advocateSummary
@@ -274,6 +303,7 @@ export function CrossExaminationPanel({
           />
           <ArgumentColumn
             role="Prosecutor"
+            factsById={factsById}
             summary={
               result !== null && result.status === "valid"
                 ? result.prosecutorSummary
