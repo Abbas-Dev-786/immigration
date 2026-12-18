@@ -497,3 +497,10 @@ Show the reviewer the next best action without turning the workspace into a wiza
 - [ ] Does not block unrelated actions.
 - [ ] Remains readable on mobile.
 - [ ] Uses text and icons, not color alone.
+
+### Guided workflow state inputs
+
+- `hasUsableRun` is true only when a run is `completed` or `partial`.
+- `hasCrossExamination` is true only for the selected candidate.
+- `selectedCandidateHasDecision` is true only when the selected candidate has a recorded human decision.
+- With no selected candidate, the strip guides the reviewer to select a candidate, not to cross-examine or decide.

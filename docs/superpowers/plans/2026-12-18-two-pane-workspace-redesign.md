@@ -133,6 +133,7 @@ git commit -m "add workspace accessibility foundation"
 - Create: `components/workspace/guided-workflow-strip.tsx`
 - Create: `components/workspace/export-center.tsx`
 - Modify: `app/(app)/cases/[caseId]/page.tsx`
+- Modify: `components/workspace/case-workspace.tsx`
 - Test: `tests/unit/case-cockpit-header.test.tsx`
 - Test: `tests/unit/export-center.test.tsx`
 
@@ -153,9 +154,10 @@ export interface CaseCockpitHeaderProps {
 export interface GuidedWorkflowStripProps {
   readonly documentCount: number;
   readonly candidateCount: number;
-  readonly hasRun: boolean;
+  readonly hasUsableRun: boolean;
   readonly selectedCandidateId: string | null;
-  readonly hasDecision: boolean;
+  readonly hasCrossExamination: boolean;
+  readonly selectedCandidateHasDecision: boolean;
 }
 
 export interface ExportCenterProps {
@@ -227,9 +229,10 @@ describe("GuidedWorkflowStrip", () => {
       <GuidedWorkflowStrip
         documentCount={8}
         candidateCount={28}
-        hasRun={true}
+        hasUsableRun={true}
         selectedCandidateId={null}
-        hasDecision={false}
+        hasCrossExamination={false}
+        selectedCandidateHasDecision={false}
       />
     );
 
