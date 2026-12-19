@@ -113,7 +113,7 @@ describe("DocumentRail", () => {
         id: "document-4",
         filename: "D4-travel-record.txt",
         mime_type: "text/plain",
-        page_count: 2,
+        page_count: null,
         status: "failed",
         error_message: "Model response could not be parsed.",
       }),
@@ -127,7 +127,7 @@ describe("DocumentRail", () => {
 
     expect(screen.getByText("PDF · 3 pages")).toBeVisible()
     expect(screen.getByText("PNG · pages pending")).toBeVisible()
-    expect(screen.getByText("TXT · 2 pages")).toBeVisible()
+    expect(screen.getByText("TXT · page count unavailable")).toBeVisible()
 
     expect(screen.getByText("Queued")).toBeVisible()
     expect(screen.getByText("Processing")).toBeVisible()
@@ -173,6 +173,39 @@ describe("DocumentRail", () => {
 
     const error = screen.getByText(longError)
     expect(error).toHaveClass("break-words")
+  })
+
+  it("uses AA-safe contrast treatments for extraction errors and remove actions", () => {
+    render(
+      <DocumentRail
+        caseId="case-1"
+        documents={[
+          documentRow({
+            status: "failed",
+            error_message: "Extraction failed.",
+          }),
+        ]}
+      />
+    )
+
+    const errorNotice = screen
+      .getByText("Extraction failed.")
+      .closest("p")
+    expect(errorNotice).toHaveClass("text-foreground")
+    expect(errorNotice).not.toHaveClass("text-destructive")
+
+    const removeButton = screen.getByRole("button", {
+      name: "Remove D1-passport-extract.pdf",
+    })
+    expect(removeButton).toHaveClass(
+      "text-foreground",
+      "hover:bg-muted",
+      "hover:text-foreground"
+    )
+    expect(removeButton).not.toHaveClass(
+      "text-destructive",
+      "hover:bg-destructive/10"
+    )
   })
 
   it("shows an explicit upload state while files are uploading", () => {

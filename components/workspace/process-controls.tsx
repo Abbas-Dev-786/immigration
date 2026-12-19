@@ -74,9 +74,13 @@ export function ProcessControls({ runState, documentCount }: ProcessControlsProp
 
   let statusMessage: string;
   if (isRunning) {
-    statusMessage =
-      `Processing documents: ${finishedCount} of ${documentCount} finished` +
-      (processingCount > 0 ? `, ${processingCount} in flight.` : ".");
+    if (processingCount > 0) {
+      statusMessage = `Processing active documents: ${processingCount} in flight, ${finishedCount} finished.`;
+    } else if (finishedCount > 0) {
+      statusMessage = `Analysis finishing: ${finishedCount} finished.`;
+    } else {
+      statusMessage = "Analysis is starting.";
+    }
   } else if (summary !== null) {
     statusMessage =
       `Last run ${summary.status} in ${(summary.durationMs / 1000).toFixed(1)} s — ` +
@@ -88,11 +92,6 @@ export function ProcessControls({ runState, documentCount }: ProcessControlsProp
       documentCount === 1 ? "document" : "documents"
     } ready to run.`;
   }
-
-  const progressPercent =
-    documentCount === 0
-      ? 0
-      : Math.round((finishedCount / documentCount) * 100);
 
   return (
     <Card size="sm">
@@ -141,7 +140,7 @@ export function ProcessControls({ runState, documentCount }: ProcessControlsProp
                     <span
                       className={cn(
                         "text-[10px] font-normal",
-                        isActive ? "text-primary-foreground/80" : "text-muted-foreground"
+                        isActive ? "text-primary-foreground" : "text-muted-foreground"
                       )}
                     >
                       {option.hint}
@@ -225,9 +224,9 @@ export function ProcessControls({ runState, documentCount }: ProcessControlsProp
 
         {isRunning && documentCount > 0 ? (
           <Progress
-            value={progressPercent}
+            value={null}
             aria-label="Analysis progress"
-            aria-valuetext={`${finishedCount} of ${documentCount} documents finished`}
+            aria-valuetext={`${processingCount} in flight, ${finishedCount} finished`}
           />
         ) : null}
 

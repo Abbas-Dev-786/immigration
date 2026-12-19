@@ -76,9 +76,12 @@ describe("ProcessControls", () => {
 
     expect(concurrent).toHaveAttribute("aria-pressed", "true")
     expect(sequential).toHaveAttribute("aria-pressed", "false")
-    expect(
-      within(concurrent).getByText("Several documents in flight")
-    ).toBeVisible()
+    const activeHint = within(concurrent).getByText(
+      "Several documents in flight"
+    )
+    expect(activeHint).toBeVisible()
+    expect(activeHint).toHaveClass("text-primary-foreground")
+    expect(activeHint).not.toHaveClass("text-primary-foreground/80")
     expect(
       within(sequential).getByText("One at a time for benchmarking")
     ).toBeVisible()
@@ -123,16 +126,15 @@ describe("ProcessControls", () => {
 
     const status = screen.getByRole("status", { name: "Analysis status" })
     expect(status).toHaveTextContent(
-      "Processing documents: 2 of 3 finished, 1 in flight."
+      "Processing active documents: 1 in flight, 2 finished."
     )
 
     const progress = screen.getByRole("progressbar", {
       name: "Analysis progress",
     })
-    expect(progress).toHaveAttribute(
-      "aria-valuetext",
-      "2 of 3 documents finished"
-    )
+    expect(progress).toHaveAttribute("aria-valuetext", "1 in flight, 2 finished")
+    expect(progress).toHaveAttribute("data-indeterminate")
+    expect(progress).not.toHaveAttribute("aria-valuenow")
 
     const runButton = screen.getByRole("button", {
       name: "Running analysis…",
@@ -145,6 +147,73 @@ describe("ProcessControls", () => {
       .querySelectorAll("button")) {
       expect(modeButton).toBeDisabled()
     }
+  })
+
+  it("uses indeterminate current-workload progress when completed documents are skipped", () => {
+    const { rerender } = render(
+      <ProcessControls
+        runState={runState({
+          isRunning: true,
+          documentStatuses: {
+            "document-2": { status: "processing", errorMessage: null },
+          },
+        })}
+        documentCount={4}
+      />
+    )
+
+    const status = screen.getByRole("status", { name: "Analysis status" })
+    expect(status).toHaveTextContent(
+      "Processing active documents: 1 in flight, 0 finished."
+    )
+    expect(status).not.toHaveTextContent("0 of 4")
+
+    let progress = screen.getByRole("progressbar", {
+      name: "Analysis progress",
+    })
+    expect(progress).toHaveAttribute("aria-valuetext", "1 in flight, 0 finished")
+    expect(progress).toHaveAttribute("data-indeterminate")
+    expect(progress).not.toHaveAttribute("aria-valuenow")
+
+    rerender(
+      <ProcessControls
+        runState={runState({
+          isRunning: true,
+          documentStatuses: {
+            "document-2": { status: "completed", errorMessage: null },
+            "document-3": { status: "completed", errorMessage: null },
+            "document-4": { status: "completed", errorMessage: null },
+          },
+        })}
+        documentCount={4}
+      />
+    )
+
+    progress = screen.getByRole("progressbar", {
+      name: "Analysis progress",
+    })
+    expect(progress).toHaveAttribute("aria-valuetext", "0 in flight, 3 finished")
+    expect(progress).not.toHaveAttribute("aria-valuenow")
+
+    rerender(
+      <ProcessControls
+        runState={runState({
+          summary: runSummary({
+            status: "completed",
+            documentsCompleted: 4,
+            documentsFailed: 0,
+          }),
+        })}
+        documentCount={4}
+      />
+    )
+
+    expect(
+      screen.getByRole("status", { name: "Analysis status" })
+    ).toHaveTextContent("Last run completed in 12.5 s — 4 completed, 0 failed.")
+    expect(
+      screen.queryByRole("progressbar", { name: "Analysis progress" })
+    ).not.toBeInTheDocument()
   })
 
   it("keeps the live region mounted across state changes", () => {

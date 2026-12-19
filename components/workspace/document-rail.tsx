@@ -58,7 +58,9 @@ function documentTypeLabel(mimeType: string): string {
 function documentMetadata(document: DocumentRow): string {
   const pages =
     document.page_count === null
-      ? "pages pending"
+      ? document.status === "failed"
+        ? "page count unavailable"
+        : "pages pending"
       : `${document.page_count} ${document.page_count === 1 ? "page" : "pages"}`;
   return `${documentTypeLabel(document.mime_type)} · ${pages}`;
 }
@@ -241,7 +243,7 @@ export function DocumentRail({ caseId, documents }: DocumentRailProps) {
                   {document.error_message !== null ? (
                     <p
                       role="status"
-                      className="rounded-lg bg-destructive/10 px-2.5 py-2 text-xs text-destructive"
+                      className="rounded-lg border border-destructive/30 bg-destructive/10 px-2.5 py-2 text-xs text-foreground"
                     >
                       <span className="font-medium">Extraction issue: </span>
                       <span className="break-words [overflow-wrap:anywhere]">
@@ -268,7 +270,7 @@ export function DocumentRail({ caseId, documents }: DocumentRailProps) {
                         disabled={isDeleting}
                         aria-busy={isDeleting}
                         aria-label={`Remove ${document.filename}`}
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        className="text-foreground hover:bg-muted hover:text-foreground"
                         onClick={() => void handleDeleteDocument(document.id)}
                       >
                         {isDeleting ? (
