@@ -76,6 +76,28 @@ describe("CaseCockpitHeader", () => {
     expect(screen.getByText("No analysis run yet")).toBeVisible()
   })
 
+  it("protects long case descriptions from overflow", () => {
+    render(
+      <CaseCockpitHeader
+        caseRow={{
+          ...caseRow,
+          description:
+            "Supercalifragilisticexpialidocious-case-description-without-natural-break-points",
+        }}
+        documentCount={8}
+        candidateCount={28}
+        conflictCount={10}
+        latestRun={latestRun}
+      />
+    )
+
+    const description = screen.getByText(
+      "Supercalifragilisticexpialidocious-case-description-without-natural-break-points"
+    )
+    expect(description).toBeVisible()
+    expect(description).toHaveClass("break-words")
+  })
+
   it("provides a primary action slot", () => {
     render(
       <CaseCockpitHeader

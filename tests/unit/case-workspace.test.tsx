@@ -1,13 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest"
 
-import {
-  cleanup,
-  createEvent,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { CaseWorkspace } from "@/components/workspace/case-workspace"
@@ -49,8 +43,8 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe("CaseWorkspace proof-pack export", () => {
-  it("exposes a native download link for the Markdown proof pack", () => {
+describe("CaseWorkspace export placement", () => {
+  it("does not duplicate the cockpit Export Center proof-pack download", () => {
     render(
       <CaseWorkspace
         caseId="case-1"
@@ -62,43 +56,6 @@ describe("CaseWorkspace proof-pack export", () => {
       />
     )
 
-    const link = screen.getByRole("link", { name: "Export proof pack" })
-
-    expect(link.tagName).toBe("A")
-    expect(link.getAttribute("href")).toBe(
-      "/api/cases/case-1/proof-pack?format=md"
-    )
-    expect(link.hasAttribute("download")).toBe(true)
-  })
-
-  it("lets the browser handle the download instead of intercepting application navigation", () => {
-    render(
-      <CaseWorkspace
-        caseId="case-1"
-        documents={[]}
-        mentions={[]}
-        candidates={[]}
-        runs={[]}
-        auditEvents={[]}
-      />
-    )
-
-    const link = screen.getByRole("link", { name: "Export proof pack" })
-    const clickEvent = createEvent.click(link)
-    let wasDefaultPreventedByTheComponent = false
-
-    link.addEventListener(
-      "click",
-      (event) => {
-        wasDefaultPreventedByTheComponent = event.defaultPrevented
-        // Keep jsdom from attempting an unimplemented document navigation.
-        event.preventDefault()
-      },
-      { once: true }
-    )
-
-    fireEvent(link, clickEvent)
-
-    expect(wasDefaultPreventedByTheComponent).toBe(false)
+    expect(screen.queryByRole("link", { name: "Export proof pack" })).toBeNull()
   })
 })

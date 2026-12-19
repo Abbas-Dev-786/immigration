@@ -61,8 +61,8 @@ export default async function CaseWorkspacePage({
     0
   )
   const latestRun = runs[0] ?? null
-  const hasDecision = candidates.some(
-    (candidate) => candidate.reviewStatus !== "needs_review"
+  const hasUsableRun = runs.some(
+    (run) => run.status === "completed" || run.status === "partial"
   )
 
   return (
@@ -93,9 +93,10 @@ export default async function CaseWorkspacePage({
       <GuidedWorkflowStrip
         documentCount={documents.length}
         candidateCount={candidates.length}
-        hasRun={runs.length > 0}
+        hasUsableRun={hasUsableRun}
         selectedCandidateId={null}
-        hasDecision={hasDecision}
+        hasCrossExamination={false}
+        selectedCandidateHasDecision={false}
       />
 
       <CaseWorkspace

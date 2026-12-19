@@ -5,9 +5,10 @@ import { cn } from "@/lib/utils"
 export interface GuidedWorkflowStripProps {
   readonly documentCount: number
   readonly candidateCount: number
-  readonly hasRun: boolean
+  readonly hasUsableRun: boolean
   readonly selectedCandidateId: string | null
-  readonly hasDecision: boolean
+  readonly hasCrossExamination: boolean
+  readonly selectedCandidateHasDecision: boolean
 }
 
 type WorkflowStepId =
@@ -23,16 +24,18 @@ interface WorkflowStep {
 
 function getNextStepId({
   documentCount,
-  hasRun,
+  hasUsableRun,
   candidateCount,
   selectedCandidateId,
-  hasDecision,
+  hasCrossExamination,
+  selectedCandidateHasDecision,
 }: GuidedWorkflowStripProps): WorkflowStepId {
   if (documentCount === 0) return "upload"
-  if (!hasRun) return "run"
+  if (!hasUsableRun) return "run"
   if (candidateCount === 0 || selectedCandidateId === null) return "review"
-  if (!hasDecision) return "cross-examine"
-  return "export"
+  if (selectedCandidateHasDecision) return "export"
+  if (!hasCrossExamination) return "cross-examine"
+  return "decision"
 }
 
 function getStepState(
@@ -46,11 +49,13 @@ function getStepState(
     case "upload":
       return props.documentCount > 0 ? "done" : "ready"
     case "run":
-      return props.hasRun ? "done" : "ready"
+      return props.hasUsableRun ? "done" : "ready"
     case "review":
       return props.selectedCandidateId !== null ? "done" : "ready"
     case "cross-examine":
+      return props.hasCrossExamination ? "done" : "ready"
     case "decision":
+      return props.selectedCandidateHasDecision ? "done" : "ready"
     case "export":
       return "ready"
   }
@@ -60,6 +65,25 @@ function getStateLabel(state: StepState): string {
   if (state === "done") return "Done"
   if (state === "next") return "Next"
   return "Ready"
+}
+
+function getNextStepLabel(
+  stepId: WorkflowStepId,
+  props: GuidedWorkflowStripProps
+): string {
+  if (stepId === "review" && props.candidateCount > 0) {
+    return "Select a candidate"
+  }
+
+  const labels: Readonly<Record<WorkflowStepId, string>> = {
+    upload: "Upload documents",
+    run: "Run analysis",
+    review: "Review candidates",
+    "cross-examine": "Cross-examine",
+    decision: "Record decision",
+    export: "Export proof pack",
+  }
+  return labels[stepId]
 }
 
 export function GuidedWorkflowStrip(props: GuidedWorkflowStripProps) {
@@ -82,8 +106,6 @@ export function GuidedWorkflowStrip(props: GuidedWorkflowStripProps) {
     state: getStepState(step.id, nextStepId, props),
   }))
 
-  const nextStep = steps.find((step) => step.id === nextStepId)
-
   return (
     <nav
       aria-label="Reviewer workflow"
@@ -91,20 +113,20 @@ export function GuidedWorkflowStrip(props: GuidedWorkflowStripProps) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium text-primary">
-          Next: {nextStep?.label ?? "Upload documents"}
+          Next: {getNextStepLabel(nextStepId, props)}
         </p>
         <p className="text-xs text-muted-foreground">
           Human reviewer decides · AI only prepares evidence
         </p>
       </div>
 
-      <ol className="mt-3 flex snap-x gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
+      <ol className="mt-3 flex flex-wrap gap-2">
         {steps.map((step) => (
           <li
             key={step.id}
             aria-current={step.state === "next" ? "step" : undefined}
             className={cn(
-              "flex min-w-fit items-center gap-2 rounded-3xl border px-3 py-2 text-xs",
+              "flex max-w-full min-w-0 items-center gap-2 rounded-3xl border px-3 py-2 text-xs break-words",
               step.state === "done" &&
                 "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-100",
               step.state === "next" &&

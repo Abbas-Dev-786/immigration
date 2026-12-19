@@ -69,7 +69,8 @@ test("reviewer cross-examines, rejects, and downloads a proof pack", async ({
   })
 
   const downloadPromise = page.waitForEvent("download")
-  await page.getByRole("link", { name: "Export proof pack" }).click()
+  await page.getByRole("button", { name: "Export" }).click()
+  await page.getByRole("menuitem", { name: "Proof pack Markdown" }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toMatch(
     /^identitygraph-proof-pack-[0-9a-f-]{8}\.md$/

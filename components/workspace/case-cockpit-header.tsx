@@ -45,7 +45,7 @@ export function CaseCockpitHeader({
           </h1>
 
           {caseRow.description !== null ? (
-            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            <p className="mt-1 max-w-2xl text-sm break-words text-muted-foreground">
               {caseRow.description}
             </p>
           ) : null}
