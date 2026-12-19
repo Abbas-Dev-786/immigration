@@ -229,6 +229,81 @@ describe("CandidateInspector", () => {
     ).toBeVisible()
   })
 
+  it("wraps a long unbroken AI explanation safely", () => {
+    const longExplanation = "Supporting-evidence".repeat(36)
+    const selected = candidate({
+      explanation: longExplanation,
+    })
+
+    render(<CandidateInspector candidate={selected} factsById={factsById} />)
+
+    const explanation = screen.getByText(longExplanation)
+    expect(explanation).toBeVisible()
+    expect(explanation.className).toContain("break-words")
+  })
+
+  it("shows the rejected AI summary state without an ungrounded argument", () => {
+    const selected = candidate({
+      explanation: "This summary should not be displayed.",
+      explanationFactIds: ["fact-a"],
+      explanationStatus: "rejected",
+    })
+
+    render(<CandidateInspector candidate={selected} factsById={factsById} />)
+
+    expect(
+      screen.getByText(
+        "The AI summary was rejected because it cited unsupported evidence. The deterministic comparison above remains authoritative."
+      )
+    ).toBeVisible()
+    expect(
+      screen.queryByText("This summary should not be displayed.")
+    ).not.toBeInTheDocument()
+  })
+
+  it("shows the not-generated AI summary state without an argument", () => {
+    const selected = candidate({
+      explanation: "This summary should not be displayed.",
+      explanationFactIds: [],
+      explanationStatus: "not_generated",
+    })
+
+    render(<CandidateInspector candidate={selected} factsById={factsById} />)
+
+    expect(
+      screen.getByText(
+        "No AI summary generated yet. Deterministic comparison results are shown above."
+      )
+    ).toBeVisible()
+    expect(
+      screen.queryByText("This summary should not be displayed.")
+    ).not.toBeInTheDocument()
+  })
+
+  it("wraps long review-history actor and timestamp metadata safely", () => {
+    const longActor =
+      "reviewer-with-an-extremely-long-unbroken-email-address".repeat(4)
+    const selected = candidate({
+      reviewEvents: [
+        {
+          ...candidate().reviewEvents[0],
+          actorEmail: longActor,
+        },
+      ],
+    })
+
+    render(<CandidateInspector candidate={selected} factsById={factsById} />)
+    fireEvent.click(screen.getByRole("button", { name: "Review history" }))
+
+    const metadata = screen.getByText(
+      (_, element) =>
+        element?.tagName === "SPAN" &&
+        element.textContent?.includes(longActor) === true
+    )
+    expect(metadata).toBeVisible()
+    expect(metadata.className).toContain("break-words")
+  })
+
   it("isolates reviewer-note state when the selected candidate changes", () => {
     const first = candidate()
     const second = candidate({

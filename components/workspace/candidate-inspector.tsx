@@ -349,7 +349,7 @@ function CandidateInspectorContent({
 
               {hasExplanation && candidate.explanation !== null ? (
                 <>
-                  <p className="text-sm leading-relaxed whitespace-pre-line text-foreground">
+                  <p className="text-sm leading-relaxed [overflow-wrap:anywhere] break-words whitespace-pre-line text-foreground">
                     {candidate.explanation}
                   </p>
                   {candidate.explanationFactIds.length > 0 ? (
@@ -452,7 +452,7 @@ function CandidateInspectorContent({
                     <span className="font-medium">
                       {getReviewActionLabel(event.action)}
                     </span>
-                    <span className="text-muted-foreground">
+                    <span className="min-w-0 [overflow-wrap:anywhere] break-words text-muted-foreground">
                       {event.actorEmail ?? "reviewer"} ·{" "}
                       <time dateTime={event.createdAt}>
                         {formatDateTime(event.createdAt)}

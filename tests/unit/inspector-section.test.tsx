@@ -47,4 +47,44 @@ describe("InspectorSection", () => {
     expect(screen.getByRole("region", { name: "Human decision" })).toBeVisible()
     expect(screen.getByText("Decision content")).toBeVisible()
   })
+
+  it("wraps a long unbroken description safely", () => {
+    const longDescription = "Deterministic-evidence".repeat(24)
+
+    render(
+      <InspectorSection
+        id="evidence"
+        title="Evidence comparison"
+        description={longDescription}
+        defaultOpen
+      >
+        <p>Evidence content</p>
+      </InspectorSection>
+    )
+
+    const description = screen.getByText(longDescription)
+    expect(description).toBeVisible()
+    expect(description.className).toContain("break-words")
+  })
+
+  it("is keyboard reachable and opens through native button activation", () => {
+    render(
+      <InspectorSection id="verdict" title="Verdict">
+        <p>Verdict content</p>
+      </InspectorSection>
+    )
+
+    const trigger = screen.getByRole("button", { name: "Verdict" })
+    expect(trigger).toHaveAttribute("type", "button")
+    expect(trigger).toHaveAttribute("tabindex", "0")
+
+    trigger.focus()
+    expect(trigger).toHaveFocus()
+    // jsdom does not synthesize a native button's Enter activation; verify the
+    // native button contract and then exercise its focused activation path.
+    fireEvent.keyDown(trigger, { key: "Enter" })
+    fireEvent.click(trigger)
+
+    expect(screen.getByText("Verdict content")).toBeVisible()
+  })
 })

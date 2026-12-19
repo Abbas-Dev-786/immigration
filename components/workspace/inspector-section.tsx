@@ -53,7 +53,7 @@ export function InspectorSection({
               {hasDescription ? (
                 <span
                   id={descriptionId}
-                  className="mt-0.5 block text-xs leading-relaxed font-normal text-muted-foreground"
+                  className="mt-0.5 block text-xs leading-relaxed font-normal [overflow-wrap:anywhere] break-words text-muted-foreground"
                 >
                   {description}
                 </span>
