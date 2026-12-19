@@ -9,7 +9,8 @@
 import { useState } from "react"
 
 import { AuditTimeline } from "@/components/workspace/audit-timeline"
-import { CandidateDetail } from "@/components/workspace/candidate-detail"
+import { buildCandidateFactsById } from "@/components/workspace/candidate-detail"
+import { CandidateInspector } from "@/components/workspace/candidate-inspector"
 import { CandidateTable } from "@/components/workspace/candidate-table"
 import { CaseWorkspacePanel } from "@/components/workspace/case-workspace-panel"
 import { EvidenceCanvas } from "@/components/workspace/evidence-canvas"
@@ -47,10 +48,16 @@ export function CaseWorkspace({
 
   const selectedCandidate =
     candidates.find((candidate) => candidate.id === selectedCandidateId) ?? null
+  const selectedFactsById = buildCandidateFactsById(selectedCandidate)
 
   return (
     <WorkspaceShell
-      inspector={<CandidateDetail candidate={selectedCandidate} />}
+      inspector={
+        <CandidateInspector
+          candidate={selectedCandidate}
+          factsById={selectedFactsById}
+        />
+      }
     >
       <EvidenceCanvas
         graph={
@@ -69,9 +76,7 @@ export function CaseWorkspace({
             onSelectCandidate={setSelectedCandidateId}
           />
         }
-        audit={
-          <AuditTimeline events={auditEvents} candidates={candidates} />
-        }
+        audit={<AuditTimeline events={auditEvents} candidates={candidates} />}
       />
 
       <CaseWorkspacePanel caseId={caseId} documents={documents} />
