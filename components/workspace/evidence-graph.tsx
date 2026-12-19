@@ -60,6 +60,49 @@ type CandidateEdgeData = {
 
 type CandidateFlowEdge = Edge<CandidateEdgeData>;
 
+function NodeValueDisclosure({
+  value,
+  triggerLabel,
+  disclosureLabel,
+}: {
+  readonly value: string;
+  readonly triggerLabel: string;
+  readonly disclosureLabel: string;
+}) {
+  const disclosureId = useId();
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <span className="relative inline-flex shrink-0 items-center">
+      <button
+        type="button"
+        className="nodrag nopan inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        aria-label={triggerLabel}
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? disclosureId : undefined}
+        aria-describedby={isOpen ? disclosureId : undefined}
+        onClick={(event) => {
+          event.stopPropagation();
+          setIsOpen((open) => !open);
+        }}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        <InfoIcon className="size-3" aria-hidden="true" />
+      </button>
+      {isOpen ? (
+        <span
+          id={disclosureId}
+          role="note"
+          aria-label={disclosureLabel}
+          className="nodrag nopan absolute right-0 top-full z-50 mt-1 w-[220px] max-w-[min(220px,calc(100vw-2rem))] rounded-xl border bg-popover px-2.5 py-2 text-[11px] leading-relaxed text-popover-foreground shadow-md [overflow-wrap:anywhere]"
+        >
+          {value}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function DocumentNodeView({ data }: NodeProps) {
   const nodeData = data as unknown as DocumentNodeData;
   return (
@@ -69,7 +112,16 @@ function DocumentNodeView({ data }: NodeProps) {
     >
       <Handle type="source" position={Position.Right} className="!h-1 !w-1 !border-0 !bg-transparent" />
       <p className="truncate text-xs font-semibold">{nodeData.label}</p>
-      <p className="truncate text-[11px] text-muted-foreground">{nodeData.filename}</p>
+      <div className="flex min-w-0 items-center gap-1">
+        <p className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
+          {nodeData.filename}
+        </p>
+        <NodeValueDisclosure
+          value={nodeData.filename}
+          triggerLabel="Show full document filename"
+          disclosureLabel="Full document filename"
+        />
+      </div>
     </div>
   );
 }
@@ -89,7 +141,14 @@ function MentionNodeView({ data }: NodeProps) {
     >
       <Handle type="target" position={Position.Left} className="!h-1 !w-1 !border-0 !bg-transparent" />
       <Handle type="source" position={Position.Right} className="!h-1 !w-1 !border-0 !bg-transparent" />
-      <p className="truncate text-xs font-semibold">{nodeData.label}</p>
+      <div className="flex min-w-0 items-center gap-1">
+        <p className="min-w-0 flex-1 truncate text-xs font-semibold">{nodeData.label}</p>
+        <NodeValueDisclosure
+          value={nodeData.fullLabel}
+          triggerLabel="Show full mention details"
+          disclosureLabel="Full mention details"
+        />
+      </div>
       <p className="truncate text-[11px] text-muted-foreground">
         {nodeData.role ?? "role not stated"} · {nodeData.documentLabel}
       </p>
@@ -115,14 +174,21 @@ const REVIEW_STATUS_COLORS: Readonly<Record<ReviewStatus, string>> = {
   deferred: "#7c3aed",
 };
 
+const REVIEW_STATUS_LABELS: Readonly<Record<ReviewStatus, string>> = {
+  needs_review: "Needs review",
+  accepted_by_reviewer: "Accepted",
+  rejected_by_reviewer: "Rejected",
+  deferred: "Deferred",
+};
+
 const REVIEW_STATUS_OPTIONS: ReadonlyArray<{
   readonly value: ReviewStatus;
   readonly label: string;
 }> = [
-  { value: "needs_review", label: "Needs review" },
-  { value: "accepted_by_reviewer", label: "Accepted" },
-  { value: "rejected_by_reviewer", label: "Rejected" },
-  { value: "deferred", label: "Deferred" },
+  { value: "needs_review", label: REVIEW_STATUS_LABELS.needs_review },
+  { value: "accepted_by_reviewer", label: REVIEW_STATUS_LABELS.accepted_by_reviewer },
+  { value: "rejected_by_reviewer", label: REVIEW_STATUS_LABELS.rejected_by_reviewer },
+  { value: "deferred", label: REVIEW_STATUS_LABELS.deferred },
 ];
 
 const FILTER_OPTIONS: ReadonlyArray<{ readonly value: "all" | ReviewStatus; readonly label: string }> = [
@@ -166,14 +232,23 @@ export function EvidenceGraph({
     [candidates, filter]
   );
 
+  const selectedCandidate = useMemo(
+    () => candidates.find((candidate) => candidate.id === selectedCandidateId),
+    [candidates, selectedCandidateId]
+  );
+  const selectedCandidateHidden =
+    selectedCandidate !== undefined &&
+    !visibleCandidates.some((candidate) => candidate.id === selectedCandidate.id);
+
   const selectedMentionIds = useMemo(() => {
-    const selectedCandidate = candidates.find((candidate) => candidate.id === selectedCandidateId);
-    return new Set(
-      selectedCandidate === undefined
-        ? []
-        : [selectedCandidate.mentionA.id, selectedCandidate.mentionB.id]
-    );
-  }, [candidates, selectedCandidateId]);
+    if (
+      selectedCandidate === undefined ||
+      !visibleCandidates.some((candidate) => candidate.id === selectedCandidate.id)
+    ) {
+      return new Set<string>();
+    }
+    return new Set([selectedCandidate.mentionA.id, selectedCandidate.mentionB.id]);
+  }, [selectedCandidate, visibleCandidates]);
 
   const nodes = useMemo<GraphNode[]>(() => {
     const mentionIndexByDocument = new Map<string, number>();
@@ -254,8 +329,8 @@ export function EvidenceGraph({
           strokeDasharray: isConflict ? "6 4" : undefined,
         },
         markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
-        label: candidate.rankingScore.toFixed(0),
-        labelStyle: { fill: color, fontSize: isSelected ? 11 : 10, fontWeight: 600 },
+        label: `${REVIEW_STATUS_LABELS[candidate.reviewStatus]} · ${candidate.rankingScore.toFixed(0)}`,
+        labelStyle: { fill: "var(--foreground)", fontSize: isSelected ? 11 : 10, fontWeight: 600 },
         labelBgStyle: { fill: "var(--card)", fillOpacity: 0.94 },
         labelBgPadding: [4, 2],
         labelBgBorderRadius: 4,
@@ -328,6 +403,17 @@ export function EvidenceGraph({
             {`Showing ${visibleCandidates.length} of ${candidates.length} candidate links`}
           </p>
         </div>
+        {selectedCandidateHidden ? (
+          <p
+            role="status"
+            className="rounded-2xl bg-background/70 px-3 py-2 text-xs leading-relaxed text-muted-foreground ring-1 ring-foreground/5"
+          >
+            <span className="font-medium text-foreground">
+              Selected link is hidden by this filter.
+            </span>{" "}
+            Choose “All” or another status to highlight it again.
+          </p>
+        ) : null}
       </div>
 
       <div className="h-[560px] w-full min-w-0 overflow-hidden rounded-3xl border bg-background/60">

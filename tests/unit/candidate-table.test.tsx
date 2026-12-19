@@ -103,13 +103,17 @@ describe("CandidateTable", () => {
       within(screen.getAllByRole("row")[1]).getByText("D2 ↔ D9")
     ).toBeVisible()
 
-    fireEvent.click(
-      within(scoreHeader).getByRole("button", {
-        name: /sort by match ranking score/i,
-      })
-    )
+    const sortButton = within(scoreHeader).getByRole("button", {
+      name: "Sort by match ranking score, lowest first",
+    })
+    fireEvent.click(sortButton)
 
     expect(scoreHeader).toHaveAttribute("aria-sort", "ascending")
+    expect(
+      within(scoreHeader).getByRole("button", {
+        name: "Sort by match ranking score, highest first",
+      })
+    ).toBeVisible()
     expect(
       within(screen.getAllByRole("row")[1]).getByText("D1 ↔ D7")
     ).toBeVisible()
@@ -156,11 +160,63 @@ describe("CandidateTable", () => {
       />
     )
 
-    expect(screen.getByText("2 conflicts")).toBeVisible()
+    const conflictChip = screen
+      .getByText("2 conflicts")
+      .closest('[data-slot="badge"]')
+    expect(conflictChip).toHaveClass("text-destructive")
+    expect(conflictChip).not.toHaveClass("text-red-800")
     expect(screen.getByText("No conflicts")).toBeVisible()
     expect(screen.getByText("Conflicting evidence")).toBeVisible()
     expect(screen.getByText("Needs review")).toBeVisible()
     expect(screen.getByText("Accepted by reviewer")).toBeVisible()
+  })
+
+  it("uses stacked candidate cards below the small breakpoint without a five-column horizontal table", () => {
+    render(
+      <CandidateTable
+        candidates={[lowerCandidate, higherCandidate]}
+        selectedCandidateId={null}
+        onSelectCandidate={() => undefined}
+      />
+    )
+
+    const table = screen.getByRole("table")
+    expect(table).toHaveClass("block", "sm:table")
+
+    const header = table.querySelector("thead")
+    expect(header).toHaveClass("hidden", "sm:table-header-group")
+
+    const body = table.querySelector("tbody")
+    expect(body).toHaveClass("block", "sm:table-row-group")
+    const firstBodyRow = within(body as HTMLElement).getAllByRole("row")[0]
+    expect(firstBodyRow).toHaveClass("block", "sm:table-row")
+
+    const cells = within(firstBodyRow).getAllByRole("cell")
+    expect(cells).toHaveLength(5)
+    expect(cells[0]).toHaveClass("block", "sm:table-cell")
+    for (const cell of cells.slice(1)) {
+      expect(cell).toHaveClass("flex", "sm:table-cell")
+    }
+
+    const scoreLabel = within(cells[1]).getByText("Match ranking score")
+    expect(scoreLabel).toHaveAttribute("aria-hidden", "true")
+    expect(scoreLabel).toHaveClass("sm:hidden")
+    expect(cells[1]).toHaveAttribute(
+      "aria-label",
+      "Match ranking score: 32.0"
+    )
+    expect(within(cells[2]).getByText("Evidence label")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    )
+    expect(within(cells[3]).getByText("Conflicts")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    )
+    expect(within(cells[4]).getByText("Review status")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    )
   })
 
   it("keeps long filenames readable without changing the visible pair", () => {
@@ -186,3 +242,31 @@ describe("CandidateTable", () => {
     expect(screen.getByRole("button", { name: /D1 ↔ D7/ })).toBeVisible()
   })
 })
+
+  it("protects primary pair labels when shortDocumentLabel returns long non-D filenames", () => {
+    const longFilenameA = `passport-extract-${"a".repeat(140)}.pdf`
+    const longFilenameB = `birth-certificate-${"b".repeat(140)}.pdf`
+    const fullPair = `${longFilenameA} ↔ ${longFilenameB}`
+    const longCandidate = makeCandidate("candidate-long-non-d", {
+      score: 14,
+      filenameA: longFilenameA,
+      filenameB: longFilenameB,
+    })
+
+    render(
+      <CandidateTable
+        candidates={[longCandidate]}
+        selectedCandidateId={null}
+        onSelectCandidate={() => undefined}
+      />
+    )
+
+    const pairLabels = screen.getAllByText(fullPair)
+    expect(pairLabels.length).toBeGreaterThanOrEqual(2)
+    for (const label of pairLabels) {
+      expect(label).toHaveClass("break-all")
+    }
+    expect(
+      screen.getByRole("button", { name: /passport-extract-/ })
+    ).toHaveAttribute("title", fullPair)
+  })

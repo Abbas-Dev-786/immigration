@@ -24,6 +24,7 @@ interface MockFlowEdge {
   readonly data?: { readonly candidateId?: string }
   readonly selected?: boolean
   readonly style?: { readonly strokeWidth?: number }
+  readonly label?: unknown
 }
 
 interface MockReactFlowProps {
@@ -247,6 +248,31 @@ describe("EvidenceGraph", () => {
     ).toBeVisible()
   })
 
+  it("labels each candidate edge with visible review status text and score", () => {
+    render(
+      <EvidenceGraph
+        documents={[documentA, documentB, documentC]}
+        mentions={[mentionA, mentionB, mentionC]}
+        candidates={[needsReviewCandidate, acceptedCandidate]}
+        selectedCandidateId={null}
+        onSelectCandidate={() => undefined}
+      />
+    )
+
+    const latestProps = flowProps.at(-1)
+    const needsReviewEdge = latestProps?.edges.find(
+      (edge) => edge.id === "candidate-candidate-needs-review"
+    )
+    const acceptedEdge = latestProps?.edges.find(
+      (edge) => edge.id === "candidate-candidate-accepted"
+    )
+
+    expect(needsReviewEdge?.label).toContain("Needs review")
+    expect(needsReviewEdge?.label).toContain("18")
+    expect(acceptedEdge?.label).toContain("Accepted")
+    expect(acceptedEdge?.label).toContain("34")
+  })
+
   it("filters candidate edges and keeps selection behavior intact", () => {
     const onSelectCandidate = vi.fn()
     render(
@@ -310,6 +336,56 @@ describe("EvidenceGraph", () => {
     expect(screen.getAllByText("Selected pair").length).toBeGreaterThan(0)
   })
 
+  it("clears selected-pair highlighting and explains when the active filter hides the selected link", () => {
+    render(
+      <EvidenceGraph
+        documents={[documentA, documentB, documentC]}
+        mentions={[mentionA, mentionB, mentionC]}
+        candidates={[needsReviewCandidate, acceptedCandidate]}
+        selectedCandidateId="candidate-accepted"
+        onSelectCandidate={() => undefined}
+      />
+    )
+
+    expect(
+      flowProps
+        .at(-1)
+        ?.nodes.find((node) => node.id === "mention-a")?.data.isSelected
+    ).toBe(true)
+
+    const filterGroup = screen.getByRole("group", {
+      name: "Filter candidate links by review status",
+    })
+    fireEvent.click(
+      within(filterGroup).getByRole("button", { name: "Needs review" })
+    )
+
+    const filteredProps = flowProps.at(-1)
+    expect(
+      filteredProps?.edges.some(
+        (edge) => edge.id === "candidate-candidate-accepted"
+      )
+    ).toBe(false)
+    expect(
+      filteredProps?.nodes.find((node) => node.id === "mention-a")?.data
+        .isSelected
+    ).toBe(false)
+    expect(screen.queryByText("Selected pair")).toBeNull()
+    expect(
+      screen.getByText("Selected link is hidden by this filter.")
+    ).toBeVisible()
+
+    fireEvent.click(within(filterGroup).getByRole("button", { name: "All" }))
+    expect(
+      flowProps
+        .at(-1)
+        ?.nodes.find((node) => node.id === "mention-a")?.data.isSelected
+    ).toBe(true)
+    expect(
+      screen.queryByText("Selected link is hidden by this filter.")
+    ).toBeNull()
+  })
+
   it("keeps full long node values available while truncating their visual labels", () => {
     const longName = `Alexandria-${"A".repeat(140)}`
     const longFilename = `D1-${"b".repeat(160)}.pdf`
@@ -333,5 +409,34 @@ describe("EvidenceGraph", () => {
     expect(
       screen.getByTitle(new RegExp(`^${longName} — applicant —`))
     ).toBeVisible()
+
+    const documentDisclosure = screen.getByRole("button", {
+      name: "Show full document filename",
+    })
+    documentDisclosure.focus()
+    expect(documentDisclosure).toHaveFocus()
+    expect(documentDisclosure).toHaveAttribute("aria-expanded", "false")
+    expect(
+      screen.queryByRole("note", { name: "Full document filename" })
+    ).toBeNull()
+
+    fireEvent.click(documentDisclosure)
+    expect(documentDisclosure).toHaveAttribute("aria-expanded", "true")
+    const documentNote = screen.getByRole("note", {
+      name: "Full document filename",
+    })
+    expect(documentNote).toBeVisible()
+    expect(documentNote).toHaveTextContent(longFilename)
+
+    const mentionDisclosure = screen.getByRole("button", {
+      name: "Show full mention details",
+    })
+    fireEvent.click(mentionDisclosure)
+    const mentionNote = screen.getByRole("note", {
+      name: "Full mention details",
+    })
+    expect(mentionNote).toBeVisible()
+    expect(mentionNote).toHaveTextContent(longName)
+    expect(mentionNote).toHaveTextContent(longFilename)
   })
 })
