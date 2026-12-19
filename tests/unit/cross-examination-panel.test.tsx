@@ -8,6 +8,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -124,7 +125,7 @@ afterEach(() => {
 })
 
 describe("CrossExaminationPanel", () => {
-  it("renders advocate and prosecutor columns", () => {
+  it("renders advocate and prosecutor arguments", () => {
     render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
 
     expect(screen.getByText("Advocate")).toBeInTheDocument()
@@ -135,6 +136,65 @@ describe("CrossExaminationPanel", () => {
     expect(
       screen.getByRole("button", { name: "Cross-examine" })
     ).toBeInTheDocument()
+  })
+
+  it("presents a prominent courtroom spotlight with explicit AI and human boundaries", () => {
+    render(<CrossExaminationPanel candidateId="c1" factsById={new Map()} />)
+
+    const spotlight = screen.getByRole("region", {
+      name: "Adversarial cross-examination",
+    })
+    expect(spotlight).toHaveClass("bg-card", "shadow-md", "ring-1")
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Adversarial cross-examination",
+      })
+    ).toHaveClass("text-base", "font-semibold")
+    expect(
+      screen.getByText("AI-generated adversarial review — not a decision.")
+    ).toBeVisible()
+    expect(
+      screen.getByText("AI-generated adversarial review — not a decision.")
+    ).toHaveClass("font-semibold")
+    expect(
+      screen.getByText("The human reviewer remains the decision-maker.")
+    ).toBeVisible()
+    expect(
+      screen.getByText("The human reviewer remains the decision-maker.")
+    ).toHaveClass("font-medium")
+    expect(screen.getByRole("button", { name: "Cross-examine" })).toHaveClass(
+      "w-full"
+    )
+  })
+
+  it("presents role arguments as stacked evidence cards with structured citation lists", async () => {
+    apiRequestMock.mockResolvedValueOnce(response())
+    render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
+
+    await waitFor(() =>
+      expect(screen.getByText("Validated citations")).toBeInTheDocument()
+    )
+
+    const argumentGrid = screen.getByRole("group", {
+      name: "Advocate and Prosecutor arguments",
+    })
+    expect(argumentGrid).toHaveClass("grid-cols-1")
+
+    const advocateCard = screen.getByRole("article", {
+      name: "Advocate argument",
+    })
+    expect(advocateCard).toHaveClass("bg-card", "shadow-sm", "ring-1")
+
+    const citations = within(advocateCard).getByRole("list", {
+      name: "Advocate cited deterministic facts",
+    })
+    expect(citations).toHaveClass("flex-col")
+    const citation = within(citations).getByRole("listitem")
+    expect(citation).toHaveTextContent("name: Demo Person")
+    expect(citation).toHaveTextContent("“Full name: Demo Person” · p. 1")
   })
 
   it("calls the cross-examination API and renders both grounded arguments", async () => {
@@ -175,7 +235,9 @@ describe("CrossExaminationPanel", () => {
 
   it("clears the previous result when the selected candidate changes", async () => {
     apiRequestMock.mockResolvedValueOnce(response())
-    const view = render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
+    const view = render(
+      <CrossExaminationPanel candidateId="c1" factsById={factsById} />
+    )
 
     fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
 
@@ -187,7 +249,9 @@ describe("CrossExaminationPanel", () => {
       ).toBeInTheDocument()
     )
 
-    view.rerender(<CrossExaminationPanel candidateId="c2" factsById={factsById} />)
+    view.rerender(
+      <CrossExaminationPanel candidateId="c2" factsById={factsById} />
+    )
 
     expect(
       screen.queryByText(
@@ -207,10 +271,14 @@ describe("CrossExaminationPanel", () => {
           resolveStaleResponse = resolve
         })
     )
-    const view = render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
+    const view = render(
+      <CrossExaminationPanel candidateId="c1" factsById={factsById} />
+    )
 
     fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
-    view.rerender(<CrossExaminationPanel candidateId="c2" factsById={factsById} />)
+    view.rerender(
+      <CrossExaminationPanel candidateId="c2" factsById={factsById} />
+    )
 
     expect(resolveStaleResponse).toBeDefined()
     await act(async () => {
@@ -244,7 +312,9 @@ describe("CrossExaminationPanel", () => {
     await waitFor(() =>
       expect(screen.getByText("Argument rejected")).toBeInTheDocument()
     )
-    expect(screen.getByText("advocate_fact_out_of_group")).toBeInTheDocument()
+    expect(screen.getByText("advocate_fact_out_of_group")).toHaveClass(
+      "break-all"
+    )
     expect(
       screen.getByText(
         "The AI argument failed grounding validation. The deterministic comparison remains authoritative."

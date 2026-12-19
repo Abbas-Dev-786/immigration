@@ -8,7 +8,17 @@
  */
 
 import { useRef, useState } from "react"
-import { GavelIcon, Loader2Icon, ShieldCheckIcon } from "lucide-react"
+import {
+  BadgeCheckIcon,
+  CircleAlertIcon,
+  GavelIcon,
+  Loader2Icon,
+  MessageSquareQuoteIcon,
+  ShieldAlertIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  UserCheckIcon,
+} from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -61,79 +71,120 @@ export interface CrossExaminationPanelProps {
 }
 
 function FactChips({
+  role,
   factIds,
   factsById,
 }: {
+  readonly role: "Advocate" | "Prosecutor"
   readonly factIds: readonly string[]
   readonly factsById: ReadonlyMap<string, AttributeFactRow>
 }) {
   if (factIds.length === 0) return null
 
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {factIds.map((factId) => {
-        const fact = factsById.get(factId)
-        const attributeType = fact?.attribute_type ?? "unknown attribute"
-        const rawValue = fact?.raw_value ?? "fact unavailable"
-        const sourceQuote = fact?.source_quote ?? "source quote not recorded"
-        const sourcePage =
-          fact?.source_page === null || fact === undefined
-            ? "page not recorded"
-            : `p. ${String(fact.source_page)}`
-        const title = `Deterministic extracted fact ${factId} — ${attributeType}: ${rawValue} — “${sourceQuote}” — ${sourcePage}`
+    <div className="flex flex-col gap-2 border-t border-border/70 pt-3">
+      <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+        <MessageSquareQuoteIcon
+          className="size-3.5 shrink-0"
+          aria-hidden="true"
+        />
+        Cited deterministic facts
+      </p>
+      <ul
+        aria-label={`${role} cited deterministic facts`}
+        className="flex flex-col gap-2"
+      >
+        {factIds.map((factId) => {
+          const fact = factsById.get(factId)
+          const attributeType = fact?.attribute_type ?? "unknown attribute"
+          const rawValue = fact?.raw_value ?? "fact unavailable"
+          const sourceQuote = fact?.source_quote ?? "source quote not recorded"
+          const sourcePage =
+            fact?.source_page === null || fact === undefined
+              ? "page not recorded"
+              : `p. ${String(fact.source_page)}`
+          const title = `Deterministic extracted fact ${factId} — ${attributeType}: ${rawValue} — “${sourceQuote}” — ${sourcePage}`
 
-        return (
-          <span
-            key={factId}
-            title={title}
-            className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border bg-muted/60 px-2 py-0.5 font-mono text-[11px]"
-          >
-            <span>
-              {attributeType}: {rawValue}
-            </span>
-            <span className="text-muted-foreground">
-              “{sourceQuote}” · {sourcePage}
-            </span>
-          </span>
-        )
-      })}
+          return (
+            <li
+              key={factId}
+              title={title}
+              className="min-w-0 rounded-xl bg-muted/45 px-3 py-2 ring-1 ring-border/60"
+            >
+              <span className="block text-[11px] leading-relaxed font-semibold [overflow-wrap:anywhere] break-words text-foreground">
+                {attributeType}: {rawValue}
+              </span>
+              <span className="mt-0.5 block text-[11px] leading-relaxed [overflow-wrap:anywhere] break-words text-muted-foreground">
+                “{sourceQuote}” · {sourcePage}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }
 
-function ArgumentColumn({
+function ArgumentCard({
   role,
   summary,
   factIds,
   factsById,
   tone,
+  isPlaceholder,
 }: {
   readonly role: "Advocate" | "Prosecutor"
   readonly summary: string
   readonly factIds: readonly string[]
   readonly factsById: ReadonlyMap<string, AttributeFactRow>
   readonly tone: "supporting" | "adversarial"
+  readonly isPlaceholder: boolean
 }) {
+  const RoleIcon = tone === "supporting" ? BadgeCheckIcon : ShieldAlertIcon
+
   return (
     <article
       aria-label={`${role} argument`}
       className={cn(
-        "flex flex-col gap-2 rounded-2xl border p-3",
+        "flex min-w-0 flex-col gap-3 rounded-2xl bg-card p-3.5 shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10",
         tone === "supporting"
-          ? "border-emerald-200 bg-emerald-50/50 dark:border-emerald-500/40 dark:bg-emerald-950/20"
-          : "border-red-200 bg-red-50/50 dark:border-red-500/40 dark:bg-red-950/20"
+          ? "border-l-4 border-l-primary/70"
+          : "border-l-4 border-l-destructive/70"
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">{role}</h4>
-        <Badge variant="outline">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className={cn(
+              "flex size-7 shrink-0 items-center justify-center rounded-xl",
+              tone === "supporting"
+                ? "bg-primary/10 text-primary"
+                : "bg-destructive/10 text-destructive"
+            )}
+          >
+            <RoleIcon className="size-4" aria-hidden="true" />
+          </span>
+          <h4 className="text-sm font-semibold tracking-tight break-words">
+            {role}
+          </h4>
+        </div>
+        <Badge variant="outline" className="shrink-0">
           {tone === "supporting"
             ? "Supporting evidence"
             : "Conflicting evidence"}
         </Badge>
       </div>
-      <p className="text-sm whitespace-pre-line text-foreground">{summary}</p>
-      <FactChips factIds={factIds} factsById={factsById} />
+
+      <p
+        className={cn(
+          "text-sm leading-relaxed [overflow-wrap:anywhere] break-words whitespace-pre-line",
+          isPlaceholder ? "text-muted-foreground" : "text-foreground"
+        )}
+      >
+        {summary}
+      </p>
+
+      <FactChips role={role} factIds={factIds} factsById={factsById} />
     </article>
   )
 }
@@ -219,38 +270,42 @@ export function CrossExaminationPanel({
   return (
     <section
       aria-label="Adversarial cross-examination"
-      className="flex flex-col gap-3 rounded-2xl border p-3"
+      aria-busy={pending}
+      className="flex min-w-0 flex-col gap-4 rounded-4xl bg-card p-4 text-card-foreground shadow-md ring-1 ring-foreground/5 dark:ring-foreground/10"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-          <GavelIcon
-            className="size-4 text-muted-foreground"
-            aria-hidden="true"
-          />
-          Adversarial cross-examination
-        </h3>
-        <Badge variant="outline">AI-generated</Badge>
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <p className="text-xs text-muted-foreground">
-          AI-generated adversarial review — not a decision.
-        </p>
-        <p className="text-[11px] text-muted-foreground">
-          The Advocate and Prosecutor can cite only deterministic extracted
-          facts.
-        </p>
-        <p className="text-[11px] text-muted-foreground">
-          The human reviewer remains the decision-maker.
-        </p>
+      <div className="flex items-start gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15">
+          <GavelIcon className="size-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+            <h3 className="text-base leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] break-words">
+              Adversarial cross-examination
+            </h3>
+            <Badge
+              variant="outline"
+              className="shrink-0 gap-1.5 border-primary/30 bg-primary/10 text-primary"
+            >
+              <SparklesIcon className="size-3" aria-hidden="true" />
+              AI-generated
+            </Badge>
+          </div>
+          <p className="mt-1.5 text-sm leading-snug font-semibold [overflow-wrap:anywhere] break-words text-foreground">
+            AI-generated adversarial review — not a decision.
+          </p>
+          <p className="mt-1 text-xs leading-relaxed [overflow-wrap:anywhere] break-words text-muted-foreground">
+            The Advocate and Prosecutor can cite only deterministic extracted
+            facts.
+          </p>
+        </div>
       </div>
 
       <Button
         type="button"
         size="sm"
-        variant="outline"
         disabled={pending}
         onClick={() => void crossExamine()}
+        className="w-full"
       >
         {pending ? (
           <>
@@ -262,29 +317,38 @@ export function CrossExaminationPanel({
         )}
       </Button>
 
-      {errorMessage !== null ? (
-        <Alert variant="destructive">
-          <AlertTitle>Could not cross-examine the candidate.</AlertTitle>
-          <AlertDescription>
-            <p>{errorMessage}</p>
-            <p>The deterministic comparison above remains authoritative.</p>
-          </AlertDescription>
-        </Alert>
-      ) : null}
+      <div aria-live="polite" className="flex min-w-0 flex-col gap-3">
+        {errorMessage !== null ? (
+          <Alert variant="destructive" className="bg-destructive/5">
+            <CircleAlertIcon aria-hidden="true" />
+            <AlertTitle>Could not cross-examine the candidate.</AlertTitle>
+            <AlertDescription>
+              <p className="[overflow-wrap:anywhere] break-words">
+                {errorMessage}
+              </p>
+              <p>The deterministic comparison above remains authoritative.</p>
+            </AlertDescription>
+          </Alert>
+        ) : null}
 
-      <div className="flex flex-col gap-3">
         {result !== null && result.status === "valid" ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-            <span className="inline-flex items-center gap-1 font-medium text-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/45 px-3 py-2 text-[11px] text-muted-foreground ring-1 ring-border/60">
+            <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
               <ShieldCheckIcon className="size-3.5" aria-hidden="true" />
               Validated citations
             </span>
-            <span>{formatDateTime(result.generatedAt)}</span>
+            <span className="break-words">
+              {formatDateTime(result.generatedAt)}
+            </span>
           </div>
         ) : null}
 
-        <div className="grid gap-3 md:grid-cols-2">
-          <ArgumentColumn
+        <div
+          role="group"
+          aria-label="Advocate and Prosecutor arguments"
+          className="grid grid-cols-1 gap-3"
+        >
+          <ArgumentCard
             role="Advocate"
             factsById={factsById}
             summary={
@@ -300,8 +364,9 @@ export function CrossExaminationPanel({
                 : []
             }
             tone="supporting"
+            isPlaceholder={result === null || result.status !== "valid"}
           />
-          <ArgumentColumn
+          <ArgumentCard
             role="Prosecutor"
             factsById={factsById}
             summary={
@@ -317,45 +382,62 @@ export function CrossExaminationPanel({
                 : []
             }
             tone="adversarial"
+            isPlaceholder={result === null || result.status !== "valid"}
           />
         </div>
 
         {result !== null && result.status === "valid" ? (
-          <p className="font-mono text-[10px] text-muted-foreground">
+          <p className="border-t border-border/70 pt-3 font-mono text-[11px] leading-relaxed [overflow-wrap:anywhere] break-all text-muted-foreground">
             {result.modelId} · {result.promptVersion} · schema{" "}
             {result.schemaVersion}
           </p>
         ) : null}
+
+        {result !== null && result.status === "rejected" ? (
+          <Alert variant="destructive" className="bg-destructive/5">
+            <CircleAlertIcon aria-hidden="true" />
+            <AlertTitle>Argument rejected</AlertTitle>
+            <AlertDescription>
+              <p>No AI argument displayed.</p>
+              {result.reason !== null ? (
+                <p className="font-mono text-[11px] break-all">
+                  {result.reason}
+                </p>
+              ) : null}
+              <p>
+                The AI argument failed grounding validation. The deterministic
+                comparison remains authoritative.
+              </p>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {result !== null && result.status === "not_generated" ? (
+          <Alert className="bg-muted/35">
+            <CircleAlertIcon aria-hidden="true" />
+            <AlertTitle>No cross-examination generated</AlertTitle>
+            <AlertDescription>
+              <p>No AI argument displayed.</p>
+              {result.reason !== null ? (
+                <p className="font-mono text-[11px] break-all">
+                  {result.reason}
+                </p>
+              ) : null}
+              <p>The deterministic comparison remains authoritative.</p>
+            </AlertDescription>
+          </Alert>
+        ) : null}
       </div>
 
-      {result !== null && result.status === "rejected" ? (
-        <Alert variant="destructive">
-          <AlertTitle>Argument rejected</AlertTitle>
-          <AlertDescription>
-            <p>No AI argument displayed.</p>
-            {result.reason !== null ? (
-              <p className="font-mono text-[11px]">{result.reason}</p>
-            ) : null}
-            <p>
-              The AI argument failed grounding validation. The deterministic
-              comparison remains authoritative.
-            </p>
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      {result !== null && result.status === "not_generated" ? (
-        <Alert>
-          <AlertTitle>No cross-examination generated</AlertTitle>
-          <AlertDescription>
-            <p>No AI argument displayed.</p>
-            {result.reason !== null ? (
-              <p className="font-mono text-[11px]">{result.reason}</p>
-            ) : null}
-            <p>The deterministic comparison remains authoritative.</p>
-          </AlertDescription>
-        </Alert>
-      ) : null}
+      <footer className="flex items-start gap-2.5 rounded-2xl bg-muted/45 p-3 ring-1 ring-border/60">
+        <UserCheckIcon
+          className="mt-0.5 size-4 shrink-0 text-primary"
+          aria-hidden="true"
+        />
+        <p className="text-xs leading-relaxed font-medium [overflow-wrap:anywhere] break-words">
+          The human reviewer remains the decision-maker.
+        </p>
+      </footer>
     </section>
   )
 }
