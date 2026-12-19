@@ -81,17 +81,19 @@
 - [x] Candidate table switches to stacked cards below `sm` and keeps a mobile-visible **Sort score** control outside the hidden table header.
 - [x] Evidence Tray and all workspace panes are width-contained (`min-w-0`, `max-w-full`).
 
-### Accessibility checks (automated)
+### Accessibility checks (component and implementation assertions)
+
+These checks are verified by component/DOM tests or by source-level assertions — not by a computed accessibility audit. Computed contrast ratios, full keyboard-only walkthroughs and screen-reader passes remain the unchecked manual items below.
 
 - [x] Skip link **“Skip to main content”** is the first focusable element and targets the `#main-content` main landmark.
-- [x] Global `:focus-visible` outline on native and custom focusable controls.
-- [x] `prefers-reduced-motion: reduce` disables animations/transitions and smooth scrolling.
+- [x] Global `:focus-visible` outline on native and custom focusable controls (implementation assertion: the global rule in `app/globals.css`; not a rendered-browser audit).
+- [x] `prefers-reduced-motion: reduce` disables animations/transitions and smooth scrolling (implementation assertion: the global media query in `app/globals.css`; not a rendered-browser audit).
 - [x] Named landmarks: **Evidence canvas**, **Candidate inspector**, **Reviewer workflow**, **Adversarial cross-examination**.
 - [x] Status is never colour-only: graph edges carry a status word, workflow steps show `Done` / `Next` / `Ready`, and review/comparison/run statuses are text-bearing badges.
 - [x] Persistent polite live regions for analysis status, upload status, cross-examination result, sort direction and filtered graph count; alerts use `role="alert"` outside those regions.
 - [x] Keyboard reachability: native buttons/links for candidate rows, accordion triggers, Export Center items, graph disclosures with node-specific names, and the mobile sort control.
-- [x] Long-content wrapping for filenames, quotes, AI summaries, review notes, actor metadata and section descriptions.
-- [x] AA contrast fixes for the active run-mode hint and extraction-error/remove-hover treatments.
+- [x] Long-content wrapping for filenames, quotes, AI summaries, review notes, actor metadata and section descriptions (component tests assert wrapping classes such as `overflow-wrap: anywhere` / `break-words`; not a rendered-layout audit).
+- [x] AA contrast treatments for the active run-mode hint and extraction-error/remove-hover text (class/token-level assertions, e.g. full-opacity `text-primary-foreground` and `text-foreground` on tinted destructive surfaces; no computed contrast-ratio audit).
 - [ ] Manual keyboard-only pass through the recorded demo flow (Tab / Shift+Tab / Enter / Space / Escape).
 - [ ] Manual screen-reader spot-check (VoiceOver or NVDA) of select candidate → Cross-examine → Reject → Export.
 - [ ] Manual visual check in light and dark themes at desktop and mobile widths.
