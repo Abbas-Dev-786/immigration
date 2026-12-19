@@ -18,24 +18,119 @@ async function signUp(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/cases/, { timeout: 30_000 })
 }
 
+async function expectNoHorizontalOverflow(
+  page: Page,
+  context: string
+): Promise<void> {
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const root = document.documentElement
+          return Math.max(root.scrollWidth, document.body.scrollWidth) -
+            root.clientWidth
+        }),
+      { message: `${context}: page must not overflow horizontally` }
+    )
+    .toBeLessThanOrEqual(0)
+}
+
+async function expectWorkspaceLayout(
+  page: Page,
+  expected: "stacked" | "two-pane",
+  context: string
+): Promise<void> {
+  const shell = page.locator('[data-slot="workspace-shell"]')
+  const evidence = page.getByRole("region", {
+    name: "Evidence canvas",
+    exact: true,
+  })
+  const inspector = page.getByRole("region", {
+    name: "Candidate inspector",
+    exact: true,
+  })
+
+  await expect(shell).toBeVisible()
+  await expect(evidence).toBeVisible()
+  await expect(inspector).toBeVisible()
+
+  await expect
+    .poll(
+      async () =>
+        shell.evaluate((element) =>
+          getComputedStyle(element)
+            .gridTemplateColumns.split(/\s+/)
+            .filter(Boolean).length
+        ),
+      { message: `${context}: expected ${expected} workspace columns` }
+    )
+    .toBe(expected === "two-pane" ? 2 : 1)
+
+  await expect
+    .poll(
+      async () => {
+        const evidenceBox = await evidence.boundingBox()
+        const inspectorBox = await inspector.boundingBox()
+        if (evidenceBox === null || inspectorBox === null) return false
+        if (expected === "two-pane") {
+          return inspectorBox.x >= evidenceBox.x + evidenceBox.width - 1
+        }
+        return inspectorBox.y >= evidenceBox.y + evidenceBox.height - 1
+      },
+      { message: `${context}: panes must follow the ${expected} layout` }
+    )
+    .toBe(true)
+
+  await expectNoHorizontalOverflow(page, context)
+}
+
 test("reviewer cross-examines, rejects, and downloads a proof pack", async ({
   page,
 }) => {
   test.setTimeout(420_000)
 
+  await page.setViewportSize({ width: 390, height: 844 })
   await signUp(page)
   await page.getByRole("button", { name: "Load synthetic demo case" }).click()
   await expect(page).toHaveURL(/\/cases\/[0-9a-f-]+/, { timeout: 60_000 })
+  await expectWorkspaceLayout(page, "stacked", "mobile before analysis")
+
   await page.getByRole("button", { name: "Run analysis" }).click()
-  await expect(page.getByText(/Run completed in/)).toBeVisible({
+  await expect(page.getByText(/Last run completed in/)).toBeVisible({
     timeout: 300_000,
   })
+  await expectWorkspaceLayout(page, "stacked", "mobile after analysis")
 
-  await page.getByRole("tab", { name: /Candidates/ }).click()
+  await page.getByRole("tab", { name: "Candidates", exact: true }).click()
   const table = page.getByRole("table")
   const detail = page.locator('[aria-label="Candidate details"]')
   await table.getByRole("button", { name: pairPattern("D1", "D7") }).click()
   await expect(detail.getByText(/explicit conflict/)).toBeVisible()
+  await expectWorkspaceLayout(
+    page,
+    "stacked",
+    "mobile after candidate selection"
+  )
+
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await expectWorkspaceLayout(
+    page,
+    "stacked",
+    "tablet after candidate selection"
+  )
+
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await expectWorkspaceLayout(
+    page,
+    "two-pane",
+    "laptop after candidate selection"
+  )
+  const laptopInspectorWidth = (
+    await page
+      .getByRole("region", { name: "Candidate inspector", exact: true })
+      .boundingBox()
+  )?.width
+  expect(laptopInspectorWidth).toBeGreaterThan(0)
 
   const crossExaminationSection = detail.locator(
     'section[aria-label="Adversarial cross-examination"]'
@@ -67,6 +162,7 @@ test("reviewer cross-examines, rejects, and downloads a proof pack", async ({
   await expect(page.getByText("Decision recorded: Rejected")).toBeVisible({
     timeout: 30_000,
   })
+  await expectWorkspaceLayout(page, "two-pane", "laptop after decision")
 
   const downloadPromise = page.waitForEvent("download")
   await page.getByRole("button", { name: "Export" }).click()
@@ -90,4 +186,13 @@ test("reviewer cross-examines, rejects, and downloads a proof pack", async ({
   expect(proofPack).toContain("Rejected by reviewer")
   expect(proofPack).toContain("Human review decisions")
   expect(proofPack).toContain("Audit artifact — not a legal filing.")
+
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await expectWorkspaceLayout(page, "two-pane", "desktop after export")
+  const desktopInspectorWidth = (
+    await page
+      .getByRole("region", { name: "Candidate inspector", exact: true })
+      .boundingBox()
+  )?.width
+  expect(desktopInspectorWidth).toBeGreaterThan(laptopInspectorWidth ?? 0)
 })

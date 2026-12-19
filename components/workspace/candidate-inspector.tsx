@@ -71,7 +71,7 @@ export function CandidateInspector({
         size="sm"
         role="group"
         aria-label="Candidate details"
-        className="min-w-0 xl:sticky xl:top-4"
+        className="w-full min-w-0 max-w-full lg:sticky lg:top-4"
       >
         <CardHeader className="gap-3">
           <div className="flex items-start gap-3">
@@ -178,7 +178,7 @@ function CandidateInspectorContent({
       size="sm"
       role="group"
       aria-label="Candidate details"
-      className="min-w-0 xl:sticky xl:top-4"
+      className="w-full min-w-0 max-w-full lg:sticky lg:top-4"
     >
       <CardHeader className="gap-3">
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">

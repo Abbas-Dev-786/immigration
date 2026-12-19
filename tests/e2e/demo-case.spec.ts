@@ -31,7 +31,7 @@ test("synthetic demo case: load → run → accept/reject/defer → audit persis
 
   // Run analysis (concurrent is the default mode) and wait for completion.
   await page.getByRole("button", { name: "Run analysis" }).click();
-  await expect(page.getByText(/Run completed in/)).toBeVisible({ timeout: 300_000 });
+  await expect(page.getByText(/Last run completed in/)).toBeVisible({ timeout: 300_000 });
   await expect(
     page.getByRole("status").filter({ hasText: "8 completed, 0 failed" }),
   ).toBeVisible();

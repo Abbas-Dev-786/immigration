@@ -86,7 +86,7 @@ function FactEvidenceCard({
           Not present in this record.
         </p>
       ) : (
-        <dl className="grid min-w-0 grid-cols-1 gap-1.5">
+        <dl className="grid min-w-0 max-w-full grid-cols-1 gap-1.5">
           <div className="min-w-0">
             <dt className="text-[11px] text-muted-foreground">Raw value</dt>
             <dd className="font-medium [overflow-wrap:anywhere] break-words text-foreground">
@@ -166,7 +166,7 @@ export function EvidenceTray({
   return (
     <section
       aria-labelledby={titleId}
-      className="min-w-0 rounded-4xl bg-card text-card-foreground shadow-md ring-1 ring-foreground/5 dark:ring-foreground/10"
+      className="w-full min-w-0 max-w-full rounded-4xl bg-card text-card-foreground shadow-md ring-1 ring-foreground/5 dark:ring-foreground/10"
     >
       <Collapsible
         open={isOpen}

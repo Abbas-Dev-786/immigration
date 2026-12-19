@@ -18,7 +18,7 @@ describe("WorkspaceShell", () => {
       </WorkspaceShell>
     )
 
-    expect(screen.getByRole("region", { name: "Case workspace" })).toBeVisible()
+    expect(screen.getByRole("region", { name: "Evidence canvas" })).toBeVisible()
     expect(screen.getByRole("region", { name: "Candidate inspector" })).toBeVisible()
     expect(screen.getByText("Inspector")).toBeVisible()
   })
@@ -33,7 +33,7 @@ describe("WorkspaceShell", () => {
       </WorkspaceShell>
     )
 
-    const workspace = screen.getByRole("region", { name: "Case workspace" })
+    const workspace = screen.getByRole("region", { name: "Evidence canvas" })
     expect(workspace).toContainElement(screen.getByText("Evidence tray"))
     expect(screen.getAllByRole("region")).toHaveLength(2)
   })

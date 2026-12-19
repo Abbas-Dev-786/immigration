@@ -7,9 +7,9 @@ export interface WorkspaceShellProps {
 }
 
 /**
- * Responsive two-pane case cockpit: the evidence workspace owns the available
- * width while the inspector stays a comfortable fixed width on wide screens.
- * Below the xl breakpoint the panes stack in a single readable column.
+ * Responsive two-pane case cockpit. Mobile and tablet use one readable column;
+ * laptop keeps a narrowed inspector beside the evidence canvas; desktop gives
+ * the canvas most of the space beside a comfortable fixed-width inspector.
  */
 export function WorkspaceShell({
   children,
@@ -17,23 +17,31 @@ export function WorkspaceShell({
   evidenceTray,
 }: WorkspaceShellProps) {
   return (
-    <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
+    <div
+      data-slot="workspace-shell"
+      className="grid w-full min-w-0 max-w-full grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,22rem)] xl:grid-cols-[minmax(0,1fr)_400px]"
+    >
       <section
-        aria-labelledby="case-workspace-pane-title"
-        className="flex min-w-0 flex-col gap-4"
+        aria-labelledby="evidence-canvas-pane-title"
+        className="flex min-w-0 max-w-full flex-col gap-4"
       >
-        <h2 id="case-workspace-pane-title" className="sr-only">
-          Case workspace
+        <h2 id="evidence-canvas-pane-title" className="sr-only">
+          Evidence canvas
         </h2>
         {children}
         {evidenceTray !== undefined && evidenceTray !== null ? (
-          <div className="min-w-0">{evidenceTray}</div>
+          <div
+            data-slot="evidence-tray-slot"
+            className="min-w-0 max-w-full"
+          >
+            {evidenceTray}
+          </div>
         ) : null}
       </section>
 
       <section
         aria-labelledby="candidate-inspector-pane-title"
-        className="min-w-0"
+        className="min-w-0 max-w-full"
       >
         <h2 id="candidate-inspector-pane-title" className="sr-only">
           Candidate inspector
