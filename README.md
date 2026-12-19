@@ -18,7 +18,7 @@ IdentityGraph turns a small document packet into a reviewable identity evidence 
 3. **Normalize** — deterministic, versioned, non-destructive: Unicode/case/punctuation folding, a curated Persian/Dari ↔ Latin transliteration table, Jalali → Gregorian conversion with `jalaali-js` (round-trip verified; unsupported or ambiguous dates are never guessed), identifier/place/relationship rules. Raw values are never overwritten.
 4. **Reconcile** — every cross-document mention pair is compared into attribute states (`agree`, `possible_equivalent`, `conflict`, `missing`, `not_comparable`) with the comparison method and evidence rows, then scored with a transparent **match ranking score** (weights: name 35 · DOB 30 · document ID 20 · place 10 · relationship 5; `ranking_v1`). The score is a priority for review — **not a probability**.
 5. **Explain** — a grounded, clearly-labelled **AI-generated summary** that may cite only fact IDs supplied for that pair; unknown or out-of-group citations are rejected (with one corrective retry) and the deterministic comparison remains authoritative.
-6. **Visualize** — an evidence graph (document nodes + person-mention nodes + candidate edges coloured by review status, dashed for conflicting evidence) and a side-by-side evidence panel showing raw values, normalized values, quotes, page numbers, score breakdown and conflicts.
+6. **Visualize** — an evidence graph (document nodes + person-mention nodes + candidate edges labelled and coloured by review status, dashed for conflicting evidence), a sortable candidate table, and a collapsible Evidence Tray showing raw values, normalized values, quotes, page numbers, comparison states and methods.
 7. **Cross-examine — Adversarial Identity Courtroom** — for any candidate, an Advocate and Prosecutor call the same pinned Fireworks model in parallel. The Advocate can cite only supporting/possible-equivalent deterministic facts; the Prosecutor can cite only conflicting/missing/not-comparable facts. A strict validator rejects unknown, duplicate, empty, or out-of-role citations. The result is an immutable, append-only record; it never mutates or merges the candidate and never replaces the human decision.
 8. **Review** — a human **accepts, rejects or defers** each candidate link with an optional note. Decisions are appended to an **append-only audit trail** (`review_events` has no UPDATE/DELETE policies); the case timeline and run history record who did what, when, and with which model/mode.
 9. **Export — Filing-Grade Proof Pack** — an owner-only case export records the complete chain: source document → raw and normalized fact → deterministic comparison → grounded adversarial argument → human decision → audit event. It includes model, prompt, schema, run, actor, and timestamp metadata. The proof pack is an **audit artifact, not a legal filing**.
@@ -51,12 +51,112 @@ Eight fictional records in `fixtures/synthetic-case/files/` describe one person 
 
 ### Signature demo moment: the lookalike courtroom
 
-The demo focuses on `D1 ↔ D7`: the names look similar, but the deterministic comparison conflicts on date of birth, place, and passport number. Clicking **Cross-examine** requests a clearly labelled Advocate/Prosecutor argument pair. When generation succeeds, the Prosecutor can call out the lookalike conflicts and cite only deterministic fact IDs. The human reviewer then rejects the provisional link, and **Export proof pack** downloads the complete source-to-audit chain. The AI informs the review; the human remains the decision-maker.
+The demo focuses on `D1 ↔ D7`: the names look similar, but the deterministic comparison conflicts on date of birth, place, and passport number. Selecting the pair in the **Candidates** view (or clicking its edge in the **Graph**) opens the **Candidate Inspector** on the right and auto-opens the **Evidence Tray**. In the inspector's **Courtroom** section, clicking **Cross-examine** requests a clearly labelled Advocate/Prosecutor argument pair. When generation succeeds, the Prosecutor can call out the lookalike conflicts and cite only deterministic fact IDs, each rendered as a structured citation card. The human reviewer then rejects the provisional link in **Human decision**, and **Export → Proof pack → Markdown** in the **Export Center** downloads the complete source-to-audit chain. The AI informs the review; the human remains the decision-maker.
 
 ### New API routes and export format
 
 - `POST /api/candidates/[candidateId]/cross-examine` — verifies ownership through the request-scoped RLS client, loads deterministic evidence, makes the two role-specific Fireworks calls, validates citations, and inserts one append-only cross-examination record. Model or validation failures return a useful `not_generated` or `rejected` record rather than silently replacing the deterministic comparison.
 - `GET /api/cases/[caseId]/proof-pack?format=md|json` — owner-only export. `format=md` returns a human-readable Markdown audit artifact; `format=json` returns the machine-readable pack. Both are attachment downloads with `Cache-Control: no-store`.
+
+---
+
+## Case Cockpit (workspace UI)
+
+The case workspace is a two-pane **Case Cockpit** built around one reviewer loop: understand the case → inspect evidence → cross-examine a candidate → record a human decision → export an audit artifact. It changes presentation only — every backend API, data contract, model setting and safety boundary is unchanged.
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ App header + persistent synthetic-data notice                 │
+├──────────────────────────────────────────────────────────────┤
+│ Case Cockpit header                                           │
+│ Title · status · documents / candidates / conflicts · run    │
+│ actions: Export (Export Center) · Delete case                 │
+├──────────────────────────────────────────────────────────────┤
+│ Guided workflow strip — Next: …                               │
+├────────────────────────────────────┬─────────────────────────┤
+│ Evidence Canvas                     │ Candidate Inspector     │
+│  Graph │ Candidates │ Audit         │  Verdict                │
+│  Analysis · Documents · Run history │  Evidence comparison    │
+│  Evidence Tray (auto-opens)         │  Courtroom              │
+│                                     │  Human decision         │
+│                                     │  Review history         │
+└────────────────────────────────────┴─────────────────────────┘
+```
+
+### Case Cockpit header
+
+`CaseCockpitHeader` is the persistent case summary bar: case title, status badge, synthetic-case badge, created date, count chips (`documents`, `candidates`, `conflicts`) and the last-run status (`No analysis run yet` or `Last run: <status>`). Its actions hold the **Export Center** and **Delete case**; **Run analysis** stays in the Analysis panel next to the documents it processes.
+
+### Guided workflow strip
+
+`GuidedWorkflowStrip` is a six-step reviewer strip — **Upload documents → Run analysis → Review candidates → Cross-examine → Record decision → Export proof pack**. It names the next action in text (`Next: Run analysis`, `Next: Select a candidate`, …) and labels every step `Done`, `Next` or `Ready` with an icon, so meaning never depends on colour. It is informative, never blocking, wraps instead of scrolling horizontally, and is derived from the case state when the workspace loads (documents present, a completed or partial run, candidates present).
+
+### Evidence Canvas
+
+`EvidenceCanvas` is the left pane's primary review surface: one card with a segmented tab control for **Graph**, **Candidates** and **Audit** (Graph is the default view).
+
+- **Graph** — React Flow evidence graph with review-status filter buttons and a live filtered count, a labelled legend, node-level disclosure buttons for full filenames and mention details, and edges that show a status word alongside the score. The selected pair is highlighted only while its link is visible; when a filter hides it, the graph says so.
+- **Candidates** — a compact table of provisional links sorted by match ranking score. Rows expose `aria-pressed` and a visible `Selected` badge; below the `sm` breakpoint the table becomes stacked cards, and a mobile-visible **Sort score** control stays available with a polite sort-direction status.
+- **Audit** — the read-only, chronological case timeline.
+
+Below the canvas sit the **Analysis** panel (run mode, `Run analysis`, persistent analysis status and last-run summary), the **Documents** panel (upload, per-file status, signed-link open and guarded remove) and **Run history**. Each async region uses a persistent `aria-live="polite"` status, and long filenames, quotes and error text wrap rather than overflow.
+
+### Candidate Inspector
+
+`CandidateInspector` is the right pane. With no candidate selected it shows orientation guidance — *"Select a candidate link to inspect its evidence, run a cross-examination, and record a decision."* — rather than an empty wall. Selecting a candidate opens a case-file view with five collapsible `InspectorSection` sections:
+
+1. **Verdict** — review status, evidence label, match ranking score (explicitly *"Priority for review — not a probability of identity"*), coverage, conflict count and the score breakdown.
+2. **Evidence comparison** — the deterministic attribute-by-attribute comparison, plus the clearly labelled **AI-generated summary** and its cited-fact chips.
+3. **Courtroom** — the **Courtroom Spotlight** (below).
+4. **Human decision** — optional reviewer note and **Accept / Reject / Defer / Reopen**. The human reviewer is the only decision-maker.
+5. **Review history** — chronological human decisions with actor, timestamp, transition and note.
+
+Candidate-scoped state is remounted by candidate id, so switching candidates can never show a previous candidate's arguments, note or history.
+
+### Evidence Tray
+
+`EvidenceTray` is a collapsible panel in the left pane that gives the raw evidence behind the selected link without leaving the graph. It is hidden when nothing is selected, opens automatically on selection, can be collapsed by the reviewer, and remembers that collapse per candidate. For every attribute it shows **raw value**, **normalized value**, **source quote**, **page number**, **comparison state** and **comparison method**, carries a `Deterministic evidence` badge, and states: *"Deterministic evidence — read directly from extracted facts. Not AI-generated and not an identity determination."* It is presentation-only and never mutates candidate data.
+
+### Courtroom Spotlight
+
+`CrossExaminationPanel` is styled as a first-class spotlight inside the **Courtroom** section: gavel header, **Adversarial cross-examination** heading with an **AI-generated** badge, the line *"AI-generated adversarial review — not a decision."*, a full-width primary **Cross-examine** action, and structured citation cards for both roles. Each Advocate/Prosecutor citation shows the fact's attribute, raw value, source quote and page number.
+
+Failure states are honest and visually distinct: **Validated citations** appears only for a `valid` result; **Argument rejected** (grounding failure) and **No cross-examination generated** (model/validation failure) show the exact machine-readable reason and *"No AI argument displayed."* Pending, failed and non-valid states render neutral role shells without evidence badges or destructive accents. The validated result is announced through a persistent polite live region; alerts sit outside it. The footer repeats that the human reviewer remains the decision-maker.
+
+### Export Center
+
+`ExportCenter` groups every download behind one **Export** dropdown in the cockpit header:
+
+| Group           | Items                        | Endpoint                                  |
+| --------------- | ---------------------------- | ----------------------------------------- |
+| **Proof pack**  | Proof pack — Markdown, JSON  | `/api/cases/[caseId]/proof-pack?format=…` |
+| **Case record** | Case record — Markdown, JSON | `/api/cases/[caseId]/export?format=…`     |
+
+Every item is a native download link (`download` attribute) — no client-side navigation — and the proof-pack group carries the reminder **"Audit artifact — not a legal filing"**. Exports stay secondary to **Run analysis** and expose no secrets or signed storage URLs.
+
+### Responsive behavior
+
+`WorkspaceShell` is one readable column on mobile and tablet and two panes from the laptop breakpoint:
+
+| Viewport      | Layout                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `< 1024px`    | Single column: Evidence Canvas, workspace panels, Evidence Tray, then Candidate Inspector    |
+| `1024–1279px` | Two panes: canvas `minmax(0,1fr)` + narrowed inspector `minmax(20rem,22rem)`                 |
+| `≥ 1280px`    | Two panes: canvas `minmax(0,1fr)` + fixed `400px` inspector                                  |
+
+The Playwright courtroom flow asserts the computed grid-column count, real pane positions and zero page-level horizontal overflow at `390×844`, `768×1024`, `1024×768` and `1280×900`.
+
+### Accessibility
+
+- **Skip link and landmark** — a `Skip to main content` link is the first focusable element and targets the `#main-content` main landmark, which is programmatically focusable (`tabIndex={-1}`).
+- **Visible focus** — a global `:focus-visible` outline built on the `--ring` token covers native and custom focusable controls.
+- **Reduced motion** — `prefers-reduced-motion: reduce` collapses animations and transitions and disables smooth scrolling.
+- **Named regions and heading hierarchy** — the panes are named regions (`Evidence canvas`, `Candidate inspector`), the case title is the `h1`, and inspector sections are headings with native button accordion triggers.
+- **No colour-only status** — graph edges include a status word, workflow steps carry `Done` / `Next` / `Ready`, and review, comparison and run statuses are text-bearing badges.
+- **Persistent live regions** — analysis status, upload status, cross-examination result, sort direction and filtered graph counts are announced politely; error alerts use `role="alert"` outside those regions.
+- **Keyboard reachability** — candidate rows, sort controls, accordion triggers, Export Center menu items and graph disclosure buttons are native buttons or links; disclosure buttons carry node-specific accessible names.
+- **Long content** — filenames, quotes, AI summaries, review notes, actor metadata and section descriptions wrap (`overflow-wrap: anywhere` / `break-all`) instead of widening the layout.
+- **Contrast** — status hints and error treatments were adjusted to meet WCAG 2.2 AA (≥ 4.5:1 for normal text) in light and dark themes.
 
 ---
 
@@ -88,7 +188,7 @@ flowchart LR
 - **Ingestion:** `pdfjs-dist` 6 (text + page rendering), `@napi-rs/canvas`, `sharp`
 - **Dates:** `jalaali-js` 2.0.1 (pinned, round-trip verified)
 - **Inference:** Fireworks Nexus — OpenAI-compatible `POST /inference/v1/chat/completions`, pinned `accounts/fireworks/models/glm-5p3-flash`, `response_format: json_schema`, `temperature: 0`; used for extraction, explanations, and the two-call adversarial cross-examination
-- **Testing:** Vitest (unit + integration), Playwright (E2E)
+- **Testing:** Vitest (unit + integration), React Testing Library + jsdom (component tests), Playwright (E2E)
 
 ---
 
@@ -131,7 +231,7 @@ Auth settings: **Email** provider enabled, **Confirm email off** (frictionless d
 pnpm dev          # http://localhost:3000
 ```
 
-Sign up → **Load synthetic demo case** → **Run analysis** (Concurrent) → inspect the evidence graph → open a candidate → **Cross-examine** → Accept / Reject / Defer → **Export proof pack** → check the Audit timeline.
+Sign up → **Load synthetic demo case** → **Run analysis** (Concurrent) → explore **Graph**, **Candidates** and **Audit** in the Evidence Canvas → select `D1 ↔ D7` to open the **Candidate Inspector** and the **Evidence Tray** → **Cross-examine** in the Courtroom section → **Accept / Reject / Defer** in Human decision → **Export → Proof pack → Markdown** in the Export Center.
 
 ### 4. Deploy (Vercel)
 
@@ -148,9 +248,9 @@ Sign up → **Load synthetic demo case** → **Run analysis** (Concurrent) → i
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
 | `pnpm dev` / `pnpm build` / `pnpm start`   | Next.js dev / supported webpack production build / serve                                         |
 | `pnpm typecheck` / `pnpm lint`             | TypeScript strict check / ESLint                                                                 |
-| `pnpm test`                                | Vitest: unit + integration (35 files, 224 tests)                                                 |
+| `pnpm test`                                | Vitest: unit + integration, including React Testing Library component tests in jsdom (49 files, 306 tests) |
 | `pnpm test:unit` / `pnpm test:integration` | Test subsets                                                                                     |
-| `pnpm e2e`                                 | Playwright E2E (starts `pnpm dev`; runs real Supabase + Fireworks)                               |
+| `pnpm e2e`                                 | Playwright E2E — 3 Chromium specs: auth, demo-case review/audit persistence, and courtroom cross-examination → rejection → proof-pack download with responsive layout checks (starts `pnpm dev`; runs real Supabase + Fireworks) |
 | `pnpm eval`                                | Runs the real pipeline in-process on the 8 fixtures and writes `plans/evidence/eval-report.json` |
 | `pnpm bench`                               | Sequential vs concurrent extraction benchmark → `plans/evidence/bench-report.json`               |
 | `pnpm smoke:extract <file>`                | Live single-document extraction smoke test                                                       |
@@ -198,6 +298,7 @@ Report: `plans/evidence/bench-report.json`. Provider queueing, rate limits and n
 - **No verified identities.** Labels describe evidence state (`high_support_needs_review`, `mixed_evidence_needs_review`, `insufficient_evidence`, `conflicting_evidence`); the ranking score is a priority, not a probability.
 - **Adversarial AI is review support.** Advocate and Prosecutor arguments are clearly labelled AI-generated, role-restricted, citation-validated, append-only, and never a review decision. The human reviewer remains the only decision-maker.
 - **Proof packs are audit artifacts.** They preserve raw and normalized values and the full source-to-human-decision chain, but they are not legal filings and contain no legal advice or eligibility determination.
+- **UI scope.** The Case Cockpit redesign changed presentation only. The Guided workflow strip reflects case state at page load; the Candidate Inspector, Evidence Tray and Courtroom update live for the selected candidate.
 - **Narrow scope by design.** One non-Gregorian calendar (Jalali) with a curated transliteration table for fixture vocabulary; text-first ingestion with vision for scanned pages; bounded documents (12) and pages (3). Broad language, script, calendar and OCR/handwriting coverage is out of scope for the MVP.
 - **Not legal advice.** No eligibility, credibility, fraud or case-outcome determinations.
 
@@ -207,7 +308,7 @@ Report: `plans/evidence/bench-report.json`. Provider queueing, rate limits and n
 
 ```
 app/                 Next.js routes: (auth) login/signup, (app) cases + workspace, /api route handlers
-components/          UI: app shell, auth forms, cases list/dialogs, workspace (graph, table, detail, review, audit, runs)
+components/          UI: app shell, auth forms, cases list/dialogs, workspace Case Cockpit (cockpit header, guided workflow, Export Center, workspace shell, Evidence Canvas, graph, candidate table, Evidence Tray, Candidate Inspector, Courtroom Spotlight, documents, analysis controls, review, audit, runs)
 lib/
   ingestion/         hybrid TXT / text-PDF / scanned-PDF / image preparation
   inference/         Fireworks adapter, prompts, Zod schemas, extraction + grounded explanation + adversarial cross-examination
@@ -223,8 +324,8 @@ supabase/migrations/ 0001_init.sql–0004_cross_examinations.sql
 fixtures/            8 synthetic documents (source + generated files), answer-key.json
 scripts/             eval.ts, bench.ts, smoke-extract.ts, check-rls.ts, generate-fixtures.mjs
 tests/               unit/, integration/, e2e/, fixtures/
-docs/                product overview, PRD, technical design
-plans/               master implementation plan, contracts, phase plans, evidence reports, demo script
+docs/                product overview, PRD, technical design, two-pane workspace redesign spec (docs/superpowers/specs/)
+plans/               master implementation plan, contracts, phase plans, evidence reports, demo script, submission checklist (UI redesign plan in docs/superpowers/plans/)
 ```
 
 ---
