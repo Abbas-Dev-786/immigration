@@ -41,3 +41,6 @@ next-env.d.ts
 
 # agent worktrees
 /.worktrees/
+
+# local pnpm store
+/.pnpm-store/
