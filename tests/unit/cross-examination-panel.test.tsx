@@ -119,82 +119,127 @@ const factsById = new Map<string, AttributeFactRow>([
   [prosecutorFact.id, prosecutorFact],
 ])
 
+const placeholderCopy = [
+  "Run the cross-examination to generate this grounded argument.",
+  "No AI argument for this role.",
+] as const
+
+function expectNeutralRoleShells() {
+  expect(screen.getByRole("article", { name: "Advocate role" })).toBeVisible()
+  expect(screen.getByRole("article", { name: "Prosecutor role" })).toBeVisible()
+  expect(
+    screen.queryByRole("article", { name: "Advocate argument" })
+  ).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole("article", { name: "Prosecutor argument" })
+  ).not.toBeInTheDocument()
+}
+
+function expectNoEvidenceContent() {
+  expect(screen.queryByText("Supporting evidence")).not.toBeInTheDocument()
+  expect(screen.queryByText("Conflicting evidence")).not.toBeInTheDocument()
+  for (const copy of placeholderCopy) {
+    expect(screen.queryByText(copy)).not.toBeInTheDocument()
+  }
+}
+
+function expectNoStaleArgument() {
+  expect(
+    screen.queryByText(
+      "The records share a matching full name and date of birth."
+    )
+  ).not.toBeInTheDocument()
+  expect(
+    screen.queryByText("The records contain conflicting passport numbers.")
+  ).not.toBeInTheDocument()
+  expect(screen.queryByText("Validated citations")).not.toBeInTheDocument()
+}
+
+function expectAlertBeforeNeutralShells(alert: HTMLElement) {
+  const advocateShell = screen.getByRole("article", { name: "Advocate role" })
+  expect(alert.closest('[aria-live="polite"]')).toBeNull()
+  expect(
+    alert.compareDocumentPosition(advocateShell) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy()
+}
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
 })
 
 describe("CrossExaminationPanel", () => {
-  it("renders advocate and prosecutor arguments", () => {
+  it("renders neutral role shells before cross-examination", () => {
     render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
 
-    expect(screen.getByText("Advocate")).toBeInTheDocument()
-    expect(screen.getByText("Prosecutor")).toBeInTheDocument()
-    expect(
-      screen.getByText("AI-generated adversarial review — not a decision.")
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole("button", { name: "Cross-examine" })
-    ).toBeInTheDocument()
+    expectNeutralRoleShells()
+    expectNoEvidenceContent()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
-  it("presents a prominent courtroom spotlight with explicit AI and human boundaries", () => {
+  it("labels the courtroom as AI-generated review support with a human boundary", () => {
     render(<CrossExaminationPanel candidateId="c1" factsById={new Map()} />)
 
-    const spotlight = screen.getByRole("region", {
-      name: "Adversarial cross-examination",
-    })
-    expect(spotlight).toHaveClass("bg-card", "shadow-md", "ring-1")
+    expect(
+      screen.getByRole("region", {
+        name: "Adversarial cross-examination",
+      })
+    ).toBeVisible()
     expect(
       screen.getByRole("heading", {
         level: 3,
         name: "Adversarial cross-examination",
       })
-    ).toHaveClass("text-base", "font-semibold")
+    ).toBeVisible()
     expect(
       screen.getByText("AI-generated adversarial review — not a decision.")
     ).toBeVisible()
     expect(
-      screen.getByText("AI-generated adversarial review — not a decision.")
-    ).toHaveClass("font-semibold")
-    expect(
       screen.getByText("The human reviewer remains the decision-maker.")
     ).toBeVisible()
-    expect(
-      screen.getByText("The human reviewer remains the decision-maker.")
-    ).toHaveClass("font-medium")
-    expect(screen.getByRole("button", { name: "Cross-examine" })).toHaveClass(
-      "w-full"
-    )
+    expect(screen.getByRole("button", { name: "Cross-examine" })).toBeEnabled()
   })
 
-  it("presents role arguments as stacked evidence cards with structured citation lists", async () => {
+  it("renders evidence cards and structured citations only after a valid result", async () => {
     apiRequestMock.mockResolvedValueOnce(response())
     render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
 
     fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
 
-    await waitFor(() =>
-      expect(screen.getByText("Validated citations")).toBeInTheDocument()
+    const validated = await waitFor(() =>
+      screen.getByText("Validated citations")
     )
-
-    const argumentGrid = screen.getByRole("group", {
-      name: "Advocate and Prosecutor arguments",
-    })
-    expect(argumentGrid).toHaveClass("grid-cols-1")
+    expect(validated).toBeVisible()
+    expect(validated.closest('[aria-live="polite"]')).not.toBeNull()
+    expect(
+      screen.queryByRole("article", { name: "Advocate role" })
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
 
     const advocateCard = screen.getByRole("article", {
       name: "Advocate argument",
     })
-    expect(advocateCard).toHaveClass("bg-card", "shadow-sm", "ring-1")
-
+    expect(within(advocateCard).getByText("Supporting evidence")).toBeVisible()
     const citations = within(advocateCard).getByRole("list", {
       name: "Advocate cited deterministic facts",
     })
-    expect(citations).toHaveClass("flex-col")
+    expect(citations).toBeVisible()
     const citation = within(citations).getByRole("listitem")
     expect(citation).toHaveTextContent("name: Demo Person")
     expect(citation).toHaveTextContent("“Full name: Demo Person” · p. 1")
+
+    const prosecutorCard = screen.getByRole("article", {
+      name: "Prosecutor argument",
+    })
+    expect(
+      within(prosecutorCard).getByText("Conflicting evidence")
+    ).toBeVisible()
+    expect(
+      within(prosecutorCard).getByRole("list", {
+        name: "Prosecutor cited deterministic facts",
+      })
+    ).toBeVisible()
   })
 
   it("calls the cross-examination API and renders both grounded arguments", async () => {
@@ -260,6 +305,8 @@ describe("CrossExaminationPanel", () => {
     ).not.toBeInTheDocument()
     expect(screen.queryByText("Validated citations")).not.toBeInTheDocument()
     expect(screen.queryByText("name: Demo Person")).not.toBeInTheDocument()
+    expectNeutralRoleShells()
+    expectNoEvidenceContent()
   })
 
   it("ignores a stale response after the selected candidate changes", async () => {
@@ -294,7 +341,7 @@ describe("CrossExaminationPanel", () => {
     expect(apiRequestMock).toHaveBeenCalledTimes(1)
   })
 
-  it("shows the rejection reason while preserving the deterministic-review boundary", async () => {
+  it("shows the rejection reason before neutral shells without evidence content", async () => {
     apiRequestMock.mockResolvedValueOnce(
       response({
         status: "rejected",
@@ -309,21 +356,22 @@ describe("CrossExaminationPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
 
-    await waitFor(() =>
-      expect(screen.getByText("Argument rejected")).toBeInTheDocument()
-    )
-    expect(screen.getByText("advocate_fact_out_of_group")).toHaveClass(
-      "break-all"
-    )
+    const alert = await waitFor(() => screen.getByRole("alert"))
+    expect(within(alert).getByText("Argument rejected")).toBeVisible()
+    expect(within(alert).getByText("advocate_fact_out_of_group")).toBeVisible()
+    expect(within(alert).getByText("No AI argument displayed.")).toBeVisible()
     expect(
-      screen.getByText(
+      within(alert).getByText(
         "The AI argument failed grounding validation. The deterministic comparison remains authoritative."
       )
-    ).toBeInTheDocument()
-    expect(screen.getByText("No AI argument displayed.")).toBeInTheDocument()
+    ).toBeVisible()
+    expectAlertBeforeNeutralShells(alert)
+    expectNeutralRoleShells()
+    expectNoEvidenceContent()
+    expectNoStaleArgument()
   })
 
-  it("shows the not-generated reason without displaying an AI argument", async () => {
+  it("shows the not-generated reason before neutral shells without evidence content", async () => {
     apiRequestMock.mockResolvedValueOnce(
       response({
         status: "not_generated",
@@ -338,29 +386,29 @@ describe("CrossExaminationPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
 
-    await waitFor(() =>
-      expect(
-        screen.getByText("No cross-examination generated")
-      ).toBeInTheDocument()
+    const alert = await waitFor(() =>
+      screen.getByText("No cross-examination generated")
     )
+    expect(alert).toBeVisible()
+    const alertRegion = screen.getByRole("alert")
     expect(
-      screen.getByText("advocate_model_error:MODEL_TIMEOUT")
-    ).toBeInTheDocument()
-    expect(screen.getByText("No AI argument displayed.")).toBeInTheDocument()
+      within(alertRegion).getByText("advocate_model_error:MODEL_TIMEOUT")
+    ).toBeVisible()
     expect(
-      screen.getByText("The deterministic comparison remains authoritative.")
-    ).toBeInTheDocument()
+      within(alertRegion).getByText("No AI argument displayed.")
+    ).toBeVisible()
     expect(
-      screen.queryByText(
-        "The records share a matching full name and date of birth."
+      within(alertRegion).getByText(
+        "The deterministic comparison remains authoritative."
       )
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByText("The records contain conflicting passport numbers.")
-    ).not.toBeInTheDocument()
+    ).toBeVisible()
+    expectAlertBeforeNeutralShells(alertRegion)
+    expectNeutralRoleShells()
+    expectNoEvidenceContent()
+    expectNoStaleArgument()
   })
 
-  it("shows a useful failure state when the API fails", async () => {
+  it("shows a useful failure state before neutral shells when the API fails", async () => {
     apiRequestMock.mockRejectedValueOnce(
       new TestApiClientError(
         "The model request timed out.",
@@ -372,16 +420,70 @@ describe("CrossExaminationPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
 
-    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument())
+    const alert = await waitFor(() => screen.getByRole("alert"))
     expect(
-      screen.getByText("Could not cross-examine the candidate.")
-    ).toBeInTheDocument()
-    expect(screen.getByText("The model request timed out.")).toBeInTheDocument()
+      within(alert).getByText("Could not cross-examine the candidate.")
+    ).toBeVisible()
     expect(
-      screen.getByText(
+      within(alert).getByText("The model request timed out.")
+    ).toBeVisible()
+    expect(
+      within(alert).getByText(
         "The deterministic comparison above remains authoritative."
       )
-    ).toBeInTheDocument()
+    ).toBeVisible()
+    expectAlertBeforeNeutralShells(alert)
+    expectNeutralRoleShells()
+    expectNoEvidenceContent()
+    expectNoStaleArgument()
+  })
+
+  it("hides previous evidence while another cross-examination is pending", async () => {
+    apiRequestMock.mockResolvedValueOnce(response())
+    apiRequestMock.mockImplementationOnce(() => new Promise(() => {}))
+    render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
+    await waitFor(() =>
+      expect(screen.getByText("Validated citations")).toBeVisible()
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
+
+    expect(
+      screen.getByRole("button", { name: "Cross-examining…" })
+    ).toBeDisabled()
+    expectNeutralRoleShells()
+    expectNoEvidenceContent()
+    expectNoStaleArgument()
+  })
+
+  it("replaces previous evidence with neutral shells after a later API failure", async () => {
+    apiRequestMock.mockResolvedValueOnce(response())
+    apiRequestMock.mockRejectedValueOnce(
+      new TestApiClientError(
+        "The model request timed out.",
+        "MODEL_TIMEOUT",
+        504
+      )
+    )
+    render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
+    await waitFor(() =>
+      expect(screen.getByText("Validated citations")).toBeVisible()
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
+
+    const alert = await waitFor(() => screen.getByRole("alert"))
+    expect(
+      within(alert).getByText("Could not cross-examine the candidate.")
+    ).toBeVisible()
+    expectAlertBeforeNeutralShells(alert)
+    expectNeutralRoleShells()
+    expectNoEvidenceContent()
+    expectNoStaleArgument()
   })
 })
 

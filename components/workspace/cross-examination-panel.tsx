@@ -14,6 +14,7 @@ import {
   GavelIcon,
   Loader2Icon,
   MessageSquareQuoteIcon,
+  ScaleIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
   SparklesIcon,
@@ -131,14 +132,12 @@ function ArgumentCard({
   factIds,
   factsById,
   tone,
-  isPlaceholder,
 }: {
   readonly role: "Advocate" | "Prosecutor"
   readonly summary: string
   readonly factIds: readonly string[]
   readonly factsById: ReadonlyMap<string, AttributeFactRow>
   readonly tone: "supporting" | "adversarial"
-  readonly isPlaceholder: boolean
 }) {
   const RoleIcon = tone === "supporting" ? BadgeCheckIcon : ShieldAlertIcon
 
@@ -149,7 +148,7 @@ function ArgumentCard({
         "flex min-w-0 flex-col gap-3 rounded-2xl bg-card p-3.5 shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10",
         tone === "supporting"
           ? "border-l-4 border-l-primary/70"
-          : "border-l-4 border-l-destructive/70"
+          : "border-l-4 border-l-muted-foreground/40"
       )}
     >
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
@@ -159,7 +158,7 @@ function ArgumentCard({
               "flex size-7 shrink-0 items-center justify-center rounded-xl",
               tone === "supporting"
                 ? "bg-primary/10 text-primary"
-                : "bg-destructive/10 text-destructive"
+                : "bg-muted text-foreground"
             )}
           >
             <RoleIcon className="size-4" aria-hidden="true" />
@@ -175,16 +174,27 @@ function ArgumentCard({
         </Badge>
       </div>
 
-      <p
-        className={cn(
-          "text-sm leading-relaxed [overflow-wrap:anywhere] break-words whitespace-pre-line",
-          isPlaceholder ? "text-muted-foreground" : "text-foreground"
-        )}
-      >
+      <p className="text-sm leading-relaxed [overflow-wrap:anywhere] break-words whitespace-pre-line text-foreground">
         {summary}
       </p>
 
       <FactChips role={role} factIds={factIds} factsById={factsById} />
+    </article>
+  )
+}
+
+function RoleShell({ role }: { readonly role: "Advocate" | "Prosecutor" }) {
+  return (
+    <article
+      aria-label={`${role} role`}
+      className="flex min-w-0 items-center gap-2 rounded-2xl border border-dashed bg-muted/20 p-3.5"
+    >
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+        <ScaleIcon className="size-4" aria-hidden="true" />
+      </span>
+      <h4 className="text-sm font-semibold tracking-tight break-words text-muted-foreground">
+        {role}
+      </h4>
     </article>
   )
 }
@@ -267,6 +277,11 @@ export function CrossExaminationPanel({
     }
   }
 
+  const validResult =
+    errorMessage === null && !pending && result?.status === "valid"
+      ? result
+      : null
+
   return (
     <section
       aria-label="Adversarial cross-examination"
@@ -317,117 +332,104 @@ export function CrossExaminationPanel({
         )}
       </Button>
 
-      <div aria-live="polite" className="flex min-w-0 flex-col gap-3">
-        {errorMessage !== null ? (
-          <Alert variant="destructive" className="bg-destructive/5">
-            <CircleAlertIcon aria-hidden="true" />
-            <AlertTitle>Could not cross-examine the candidate.</AlertTitle>
-            <AlertDescription>
-              <p className="[overflow-wrap:anywhere] break-words">
-                {errorMessage}
-              </p>
-              <p>The deterministic comparison above remains authoritative.</p>
-            </AlertDescription>
-          </Alert>
-        ) : null}
+      {errorMessage !== null ? (
+        <Alert variant="destructive" className="bg-destructive/5">
+          <CircleAlertIcon aria-hidden="true" />
+          <AlertTitle>Could not cross-examine the candidate.</AlertTitle>
+          <AlertDescription>
+            <p className="[overflow-wrap:anywhere] break-words">
+              {errorMessage}
+            </p>
+            <p>The deterministic comparison above remains authoritative.</p>
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
-        {result !== null && result.status === "valid" ? (
+      {errorMessage === null &&
+      !pending &&
+      result !== null &&
+      result.status === "rejected" ? (
+        <Alert variant="destructive" className="bg-destructive/5">
+          <CircleAlertIcon aria-hidden="true" />
+          <AlertTitle>Argument rejected</AlertTitle>
+          <AlertDescription>
+            <p>No AI argument displayed.</p>
+            {result.reason !== null ? (
+              <p className="font-mono text-[11px] break-all">{result.reason}</p>
+            ) : null}
+            <p>
+              The AI argument failed grounding validation. The deterministic
+              comparison remains authoritative.
+            </p>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {errorMessage === null &&
+      !pending &&
+      result !== null &&
+      result.status === "not_generated" ? (
+        <Alert className="bg-muted/35">
+          <CircleAlertIcon aria-hidden="true" />
+          <AlertTitle>No cross-examination generated</AlertTitle>
+          <AlertDescription>
+            <p>No AI argument displayed.</p>
+            {result.reason !== null ? (
+              <p className="font-mono text-[11px] break-all">{result.reason}</p>
+            ) : null}
+            <p>The deterministic comparison remains authoritative.</p>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {validResult !== null ? (
+        <div aria-live="polite" className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/45 px-3 py-2 text-[11px] text-muted-foreground ring-1 ring-border/60">
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
               <ShieldCheckIcon className="size-3.5" aria-hidden="true" />
               Validated citations
             </span>
             <span className="break-words">
-              {formatDateTime(result.generatedAt)}
+              {formatDateTime(validResult.generatedAt)}
             </span>
           </div>
-        ) : null}
 
+          <div
+            role="group"
+            aria-label="Advocate and Prosecutor arguments"
+            className="grid grid-cols-1 gap-3"
+          >
+            <ArgumentCard
+              role="Advocate"
+              factsById={factsById}
+              summary={validResult.advocateSummary}
+              factIds={validResult.advocateFactIds}
+              tone="supporting"
+            />
+            <ArgumentCard
+              role="Prosecutor"
+              factsById={factsById}
+              summary={validResult.prosecutorSummary}
+              factIds={validResult.prosecutorFactIds}
+              tone="adversarial"
+            />
+          </div>
+
+          <p className="border-t border-border/70 pt-3 font-mono text-[11px] leading-relaxed [overflow-wrap:anywhere] break-all text-muted-foreground">
+            {validResult.modelId} · {validResult.promptVersion} · schema{" "}
+            {validResult.schemaVersion}
+          </p>
+        </div>
+      ) : (
         <div
           role="group"
-          aria-label="Advocate and Prosecutor arguments"
+          aria-label="Advocate and Prosecutor roles"
           className="grid grid-cols-1 gap-3"
         >
-          <ArgumentCard
-            role="Advocate"
-            factsById={factsById}
-            summary={
-              result !== null && result.status === "valid"
-                ? result.advocateSummary
-                : result === null
-                  ? "Run the cross-examination to generate this grounded argument."
-                  : "No AI argument for this role."
-            }
-            factIds={
-              result !== null && result.status === "valid"
-                ? result.advocateFactIds
-                : []
-            }
-            tone="supporting"
-            isPlaceholder={result === null || result.status !== "valid"}
-          />
-          <ArgumentCard
-            role="Prosecutor"
-            factsById={factsById}
-            summary={
-              result !== null && result.status === "valid"
-                ? result.prosecutorSummary
-                : result === null
-                  ? "Run the cross-examination to generate this grounded argument."
-                  : "No AI argument for this role."
-            }
-            factIds={
-              result !== null && result.status === "valid"
-                ? result.prosecutorFactIds
-                : []
-            }
-            tone="adversarial"
-            isPlaceholder={result === null || result.status !== "valid"}
-          />
+          <RoleShell role="Advocate" />
+          <RoleShell role="Prosecutor" />
         </div>
-
-        {result !== null && result.status === "valid" ? (
-          <p className="border-t border-border/70 pt-3 font-mono text-[11px] leading-relaxed [overflow-wrap:anywhere] break-all text-muted-foreground">
-            {result.modelId} · {result.promptVersion} · schema{" "}
-            {result.schemaVersion}
-          </p>
-        ) : null}
-
-        {result !== null && result.status === "rejected" ? (
-          <Alert variant="destructive" className="bg-destructive/5">
-            <CircleAlertIcon aria-hidden="true" />
-            <AlertTitle>Argument rejected</AlertTitle>
-            <AlertDescription>
-              <p>No AI argument displayed.</p>
-              {result.reason !== null ? (
-                <p className="font-mono text-[11px] break-all">
-                  {result.reason}
-                </p>
-              ) : null}
-              <p>
-                The AI argument failed grounding validation. The deterministic
-                comparison remains authoritative.
-              </p>
-            </AlertDescription>
-          </Alert>
-        ) : null}
-
-        {result !== null && result.status === "not_generated" ? (
-          <Alert className="bg-muted/35">
-            <CircleAlertIcon aria-hidden="true" />
-            <AlertTitle>No cross-examination generated</AlertTitle>
-            <AlertDescription>
-              <p>No AI argument displayed.</p>
-              {result.reason !== null ? (
-                <p className="font-mono text-[11px] break-all">
-                  {result.reason}
-                </p>
-              ) : null}
-              <p>The deterministic comparison remains authoritative.</p>
-            </AlertDescription>
-          </Alert>
-        ) : null}
-      </div>
+      )}
 
       <footer className="flex items-start gap-2.5 rounded-2xl bg-muted/45 p-3 ring-1 ring-border/60">
         <UserCheckIcon
