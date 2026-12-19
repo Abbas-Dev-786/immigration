@@ -29,9 +29,9 @@ import { formatDateTime } from "@/lib/format"
 import type { AttributeFactRow } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-type CrossExaminationStatus = "valid" | "rejected" | "not_generated"
+export type CrossExaminationStatus = "valid" | "rejected" | "not_generated"
 
-interface CrossExaminationResult {
+export interface CrossExaminationResult {
   readonly id: string
   readonly candidateId: string
   readonly status: CrossExaminationStatus
@@ -69,6 +69,7 @@ function createPanelState(candidateId: string): CrossExaminationPanelState {
 export interface CrossExaminationPanelProps {
   readonly candidateId: string
   readonly factsById: ReadonlyMap<string, AttributeFactRow>
+  readonly onResult?: (result: CrossExaminationResult) => void
 }
 
 function FactChips({
@@ -202,6 +203,7 @@ function RoleShell({ role }: { readonly role: "Advocate" | "Prosecutor" }) {
 export function CrossExaminationPanel({
   candidateId,
   factsById,
+  onResult,
 }: CrossExaminationPanelProps) {
   const [panelState, setPanelState] = useState(() =>
     createPanelState(candidateId)
@@ -247,6 +249,9 @@ export function CrossExaminationPanel({
           result: response.crossExamination,
         }
       })
+      if (latestCandidateIdRef.current === targetCandidateId) {
+        onResult?.(response.crossExamination)
+      }
     } catch (error) {
       setPanelState((previous) => {
         if (

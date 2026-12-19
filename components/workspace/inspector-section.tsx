@@ -32,8 +32,7 @@ export function InspectorSection({
   return (
     <section
       id={id}
-      role="group"
-      aria-label={title}
+      aria-labelledby={`${id}-title`}
       className="border-b border-border/70 not-last:pb-1 last:border-b-0"
     >
       <Accordion
@@ -47,7 +46,10 @@ export function InspectorSection({
             className="min-h-11 items-center gap-3 px-0 py-3 hover:no-underline"
           >
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-foreground">
+              <span
+                id={`${id}-title`}
+                className="block truncate text-sm font-semibold text-foreground"
+              >
                 {title}
               </span>
               {hasDescription ? (
@@ -60,7 +62,10 @@ export function InspectorSection({
               ) : null}
             </span>
           </AccordionTrigger>
-          <AccordionContent className="px-0 pt-0 [&_p:not(:last-child)]:mb-0!">
+          <AccordionContent
+            role="group"
+            className="px-0 pt-0 [&_p:not(:last-child)]:mb-0!"
+          >
             <div className="min-w-0">{children}</div>
           </AccordionContent>
         </AccordionItem>

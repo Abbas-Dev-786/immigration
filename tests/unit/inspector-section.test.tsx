@@ -18,7 +18,8 @@ describe("InspectorSection", () => {
       </InspectorSection>
     )
 
-    expect(screen.getByRole("group", { name: "Verdict" })).toBeVisible()
+    const section = screen.getByRole("region", { name: "Verdict" })
+    expect(section).toBeVisible()
     expect(
       screen.getByRole("heading", { level: 3, name: "Verdict" })
     ).toBeVisible()
@@ -27,7 +28,8 @@ describe("InspectorSection", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Verdict" }))
 
-    expect(screen.getByRole("region", { name: "Verdict" })).toBeVisible()
+    expect(screen.getByRole("region", { name: "Verdict" })).toBe(section)
+    expect(screen.getByRole("group", { name: "Verdict" })).toBeVisible()
     expect(screen.getByText("Verdict content")).toBeVisible()
   })
 

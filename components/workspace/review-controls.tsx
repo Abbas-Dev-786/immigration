@@ -26,9 +26,14 @@ const TARGET_STATUS_BY_ACTION: Readonly<Record<ReviewAction, ReviewStatus>> = {
 export interface ReviewControlsProps {
   readonly candidateId: string;
   readonly reviewStatus: ReviewStatus;
+  readonly onDecisionRecorded?: (status: ReviewStatus) => void;
 }
 
-export function ReviewControls({ candidateId, reviewStatus }: ReviewControlsProps) {
+export function ReviewControls({
+  candidateId,
+  reviewStatus,
+  onDecisionRecorded,
+}: ReviewControlsProps) {
   const router = useRouter();
   const toastManager = useToastManager();
   const [note, setNote] = useState("");
@@ -50,6 +55,7 @@ export function ReviewControls({ candidateId, reviewStatus }: ReviewControlsProp
         title: `Decision recorded: ${getReviewActionLabel(action)}`,
         type: "success",
       });
+      onDecisionRecorded?.(TARGET_STATUS_BY_ACTION[action]);
       setNote("");
       router.refresh();
     } catch (error) {

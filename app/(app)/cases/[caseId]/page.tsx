@@ -3,15 +3,12 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeftIcon } from "lucide-react"
 
-import { DeleteCaseDialog } from "@/components/cases/delete-case-dialog"
-import { CaseCockpitHeader } from "@/components/workspace/case-cockpit-header"
-import { CaseWorkspace } from "@/components/workspace/case-workspace"
-import { ExportCenter } from "@/components/workspace/export-center"
-import { GuidedWorkflowStrip } from "@/components/workspace/guided-workflow-strip"
+import { CaseCockpit } from "@/components/workspace/case-cockpit"
 import { requirePageUser } from "@/lib/auth"
 import { listAuditEvents } from "@/lib/data/audit"
 import { listCandidatesForCase } from "@/lib/data/candidates"
 import { getCaseById } from "@/lib/data/cases"
+import { listCrossExaminationsForCase } from "@/lib/data/cross-examinations"
 import { listDocuments } from "@/lib/data/documents"
 import { listCaseMentionsWithFacts } from "@/lib/data/mentions"
 import { listRuns } from "@/lib/data/runs"
@@ -32,13 +29,14 @@ export default async function CaseWorkspacePage({
   const caseRow = await getCaseById(supabase, caseId)
   if (caseRow === null) notFound()
 
-  const [documents, mentionRows, candidates, runs, auditEvents] =
+  const [documents, mentionRows, candidates, runs, auditEvents, crossExaminations] =
     await Promise.all([
       listDocuments(supabase, caseId),
       listCaseMentionsWithFacts(supabase, caseId),
       listCandidatesForCase(supabase, caseId),
       listRuns(supabase, caseId),
       listAuditEvents(supabase, caseId, { id: user.id, email: user.email }),
+      listCrossExaminationsForCase(supabase, caseId),
     ])
 
   const documentNameById = new Map(
@@ -56,14 +54,9 @@ export default async function CaseWorkspacePage({
     facts: [...row.facts],
   }))
 
-  const conflictCount = candidates.reduce(
-    (total, candidate) => total + candidate.conflictCount,
-    0
-  )
-  const latestRun = runs[0] ?? null
-  const hasUsableRun = runs.some(
-    (run) => run.status === "completed" || run.status === "partial"
-  )
+  const initialCrossExaminationCandidateIds = [
+    ...new Set(crossExaminations.map((record) => record.candidateId)),
+  ]
 
   return (
     <div className="flex flex-col gap-5">
@@ -75,37 +68,16 @@ export default async function CaseWorkspacePage({
         All cases
       </Link>
 
-      <CaseCockpitHeader
+      <CaseCockpit
         caseRow={caseRow}
-        documentCount={documents.length}
-        candidateCount={candidates.length}
-        conflictCount={conflictCount}
-        latestRun={latestRun}
-      >
-        <ExportCenter caseId={caseRow.id} />
-        <DeleteCaseDialog
-          caseId={caseRow.id}
-          caseTitle={caseRow.title}
-          redirectAfterDelete
-        />
-      </CaseCockpitHeader>
-
-      <GuidedWorkflowStrip
-        documentCount={documents.length}
-        candidateCount={candidates.length}
-        hasUsableRun={hasUsableRun}
-        selectedCandidateId={null}
-        hasCrossExamination={false}
-        selectedCandidateHasDecision={false}
-      />
-
-      <CaseWorkspace
-        caseId={caseRow.id}
         documents={documents}
         mentions={mentions}
         candidates={candidates}
         runs={runs}
         auditEvents={auditEvents}
+        initialCrossExaminationCandidateIds={
+          initialCrossExaminationCandidateIds
+        }
       />
     </div>
   )

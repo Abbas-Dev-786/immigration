@@ -53,12 +53,30 @@ const MODE_OPTIONS: ReadonlyArray<{
 export interface ProcessControlsProps {
   readonly runState: ProcessRunState;
   readonly documentCount: number;
+  readonly forceReprocess?: boolean;
+  readonly onForceReprocessChange?: (checked: boolean) => void;
+  readonly showRunButton?: boolean;
 }
 
-export function ProcessControls({ runState, documentCount }: ProcessControlsProps) {
+export function ProcessControls({
+  runState,
+  documentCount,
+  forceReprocess: controlledForceReprocess,
+  onForceReprocessChange,
+  showRunButton = true,
+}: ProcessControlsProps) {
   const { isRunning, mode, setMode, startRun, summary, errorMessage, documentStatuses } =
     runState;
-  const [forceReprocess, setForceReprocess] = useState(false);
+  const [localForceReprocess, setLocalForceReprocess] = useState(false);
+  const forceReprocess = controlledForceReprocess ?? localForceReprocess;
+
+  function setForceReprocess(checked: boolean) {
+    if (onForceReprocessChange !== undefined) {
+      onForceReprocessChange(checked);
+      return;
+    }
+    setLocalForceReprocess(checked);
+  }
 
   const liveStatuses = Object.values(documentStatuses);
   const processingCount = liveStatuses.filter(
@@ -193,25 +211,27 @@ export function ProcessControls({ runState, documentCount }: ProcessControlsProp
           </Empty>
         ) : null}
 
-        <Button
-          type="button"
-          className="w-full"
-          disabled={!canRun}
-          onClick={() => void startRun({ forceReprocess })}
-          aria-busy={isRunning}
-        >
-          {isRunning ? (
-            <>
-              <Loader2Icon className="animate-spin" aria-hidden="true" />
-              Running analysis…
-            </>
-          ) : (
-            <>
-              <PlayIcon aria-hidden="true" />
-              Run analysis
-            </>
-          )}
-        </Button>
+        {showRunButton ? (
+          <Button
+            type="button"
+            className="w-full"
+            disabled={!canRun}
+            onClick={() => void startRun({ forceReprocess })}
+            aria-busy={isRunning}
+          >
+            {isRunning ? (
+              <>
+                <Loader2Icon className="animate-spin" aria-hidden="true" />
+                Running analysis…
+              </>
+            ) : (
+              <>
+                <PlayIcon aria-hidden="true" />
+                Run analysis
+              </>
+            )}
+          </Button>
+        ) : null}
 
         <p
           role="status"

@@ -95,7 +95,26 @@ test("reviewer cross-examines, rejects, and downloads a proof pack", async ({
   await expect(page).toHaveURL(/\/cases\/[0-9a-f-]+/, { timeout: 60_000 })
   await expectWorkspaceLayout(page, "stacked", "mobile before analysis")
 
-  await page.getByRole("button", { name: "Run analysis" }).click()
+  // Mobile opens on the scannable Candidates view; Graph remains one tap away.
+  await expect(
+    page.getByRole("tab", { name: "Candidates", exact: true })
+  ).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByText("No candidate links yet")).toBeVisible()
+  await expect(
+    page.getByRole("tab", { name: "Graph", exact: true })
+  ).toBeVisible()
+
+  // The primary action lives in the cockpit header and is visible on first paint.
+  const runButton = page.getByRole("button", { name: "Run analysis" })
+  const runButtonBox = await runButton.boundingBox()
+  const viewport = page.viewportSize()
+  expect(runButtonBox).not.toBeNull()
+  expect(viewport).not.toBeNull()
+  expect(runButtonBox!.y).toBeGreaterThanOrEqual(0)
+  expect(runButtonBox!.y + runButtonBox!.height).toBeLessThanOrEqual(
+    viewport!.height
+  )
+  await runButton.click()
   await expect(page.getByText(/Last run completed in/)).toBeVisible({
     timeout: 300_000,
   })
@@ -106,6 +125,13 @@ test("reviewer cross-examines, rejects, and downloads a proof pack", async ({
   const detail = page.locator('[aria-label="Candidate details"]')
   await table.getByRole("button", { name: pairPattern("D1", "D7") }).click()
   await expect(detail.getByText(/explicit conflict/)).toBeVisible()
+  const workflow = page.getByRole("navigation", { name: "Reviewer workflow" })
+  await expect(workflow.getByText("Next: Cross-examine")).toBeVisible()
+  await expect(
+    page.locator('[data-slot="tabs"] + section').getByRole("heading", {
+      name: "Evidence tray",
+    })
+  ).toBeVisible()
   await expectWorkspaceLayout(
     page,
     "stacked",
@@ -145,6 +171,7 @@ test("reviewer cross-examines, rejects, and downloads a proof pack", async ({
   await expect(
     detail.getByRole("heading", { name: "Prosecutor" })
   ).toBeVisible()
+  await expect(workflow.getByText("Next: Record decision")).toBeVisible()
 
   const outcomeText = (await outcome.textContent()) ?? ""
   const crossExaminationStatus = outcomeText.includes("Validated citations")
@@ -162,6 +189,7 @@ test("reviewer cross-examines, rejects, and downloads a proof pack", async ({
   await expect(page.getByText("Decision recorded: Rejected")).toBeVisible({
     timeout: 30_000,
   })
+  await expect(workflow.getByText("Next: Export proof pack")).toBeVisible()
   await expectWorkspaceLayout(page, "two-pane", "laptop after decision")
 
   const downloadPromise = page.waitForEvent("download")

@@ -284,8 +284,16 @@ describe("CrossExaminationPanel", () => {
   })
 
   it("calls the cross-examination API and renders both grounded arguments", async () => {
-    apiRequestMock.mockResolvedValueOnce(response())
-    render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
+    const onResult = vi.fn()
+    const apiResponse = response()
+    apiRequestMock.mockResolvedValueOnce(apiResponse)
+    render(
+      <CrossExaminationPanel
+        candidateId="c1"
+        factsById={factsById}
+        onResult={onResult}
+      />
+    )
 
     fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
 
@@ -317,6 +325,7 @@ describe("CrossExaminationPanel", () => {
     expect(
       screen.getByText("The human reviewer remains the decision-maker.")
     ).toBeInTheDocument()
+    expect(onResult).toHaveBeenCalledWith(apiResponse.crossExamination)
   })
 
   it("clears the previous result when the selected candidate changes", async () => {

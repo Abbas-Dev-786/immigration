@@ -209,7 +209,7 @@ describe("CandidateInspector", () => {
     ).toBeVisible()
     expect(screen.getByRole("region", { name: "Courtroom" })).toBeVisible()
     expect(screen.getByRole("region", { name: "Human decision" })).toBeVisible()
-    expect(screen.getByRole("group", { name: "Review history" })).toBeVisible()
+    expect(screen.getByRole("region", { name: "Review history" })).toBeVisible()
 
     expect(attributeComparisonProps).toEqual([{ candidate: selected }])
     expect(crossExaminationPanelProps).toEqual([

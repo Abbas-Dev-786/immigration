@@ -39,6 +39,7 @@ import type {
   CandidateWithEvidence,
   ComparisonStatus,
   ExplanationResponse,
+  ReviewStatus,
 } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -59,11 +60,21 @@ function toComparisonStatus(state: string): ComparisonStatus {
 export interface CandidateInspectorProps {
   readonly candidate: CandidateWithEvidence | null
   readonly factsById: ReadonlyMap<string, AttributeFactRow>
+  readonly onCrossExaminationResult?: (
+    candidateId: string,
+    status: "valid" | "rejected" | "not_generated"
+  ) => void
+  readonly onDecisionRecorded?: (
+    candidateId: string,
+    status: ReviewStatus
+  ) => void
 }
 
 export function CandidateInspector({
   candidate,
   factsById,
+  onCrossExaminationResult,
+  onDecisionRecorded,
 }: CandidateInspectorProps) {
   if (candidate === null) {
     return (
@@ -106,6 +117,8 @@ export function CandidateInspector({
       key={candidate.id}
       candidate={candidate}
       factsById={factsById}
+      onCrossExaminationResult={onCrossExaminationResult}
+      onDecisionRecorded={onDecisionRecorded}
     />
   )
 }
@@ -113,9 +126,19 @@ export function CandidateInspector({
 function CandidateInspectorContent({
   candidate,
   factsById,
+  onCrossExaminationResult,
+  onDecisionRecorded,
 }: {
   readonly candidate: CandidateWithEvidence
   readonly factsById: ReadonlyMap<string, AttributeFactRow>
+  readonly onCrossExaminationResult?: (
+    candidateId: string,
+    status: "valid" | "rejected" | "not_generated"
+  ) => void
+  readonly onDecisionRecorded?: (
+    candidateId: string,
+    status: ReviewStatus
+  ) => void
 }) {
   const router = useRouter()
   const toastManager = useToastManager()
@@ -423,6 +446,15 @@ function CandidateInspectorContent({
             key={candidate.id}
             candidateId={candidate.id}
             factsById={factsById}
+            {...(onCrossExaminationResult !== undefined
+              ? {
+                  onResult: (result: {
+                    readonly candidateId: string
+                    readonly status: "valid" | "rejected" | "not_generated"
+                  }) =>
+                    onCrossExaminationResult(result.candidateId, result.status),
+                }
+              : {})}
           />
         </InspectorSection>
 
@@ -436,6 +468,12 @@ function CandidateInspectorContent({
             key={candidate.id}
             candidateId={candidate.id}
             reviewStatus={candidate.reviewStatus}
+            {...(onDecisionRecorded !== undefined
+              ? {
+                  onDecisionRecorded: (status: ReviewStatus) =>
+                    onDecisionRecorded(candidate.id, status),
+                }
+              : {})}
           />
         </InspectorSection>
 
