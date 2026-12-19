@@ -229,11 +229,19 @@ describe("CandidateTable", () => {
     )
 
     const mobileSortButton = screen.getByRole("button", {
-      name: "Sort candidate links by match ranking score, lowest first",
+      name: "Sort score: candidate links by match ranking score, activate to sort lowest first",
     })
-    expect(mobileSortButton).not.toHaveClass("sm:table-cell")
     expect(mobileSortButton.closest("thead")).toBeNull()
-    expect(mobileSortButton).toHaveClass("sm:hidden")
+    expect(mobileSortButton.closest('[data-slot="table"]')).toBeNull()
+    expect(mobileSortButton).toHaveAccessibleName(
+      "Sort score: candidate links by match ranking score, activate to sort lowest first"
+    )
+    expect(mobileSortButton).toHaveAccessibleDescription(
+      "Sorted: highest first"
+    )
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Sorted: highest first"
+    )
 
     expect(
       within(screen.getAllByRole("row")[1]).getByText("D2 ↔ D9")
@@ -241,11 +249,15 @@ describe("CandidateTable", () => {
 
     fireEvent.click(mobileSortButton)
 
-    expect(
-      screen.getByRole("button", {
-        name: "Sort candidate links by match ranking score, highest first",
-      })
-    ).toBeVisible()
+    const updatedMobileSortButton = screen.getByRole("button", {
+      name: "Sort score: candidate links by match ranking score, activate to sort highest first",
+    })
+    expect(updatedMobileSortButton).toHaveAccessibleDescription(
+      "Sorted: lowest first"
+    )
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Sorted: lowest first"
+    )
     expect(
       within(screen.getAllByRole("row")[1]).getByText("D1 ↔ D7")
     ).toBeVisible()

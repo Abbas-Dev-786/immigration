@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   AlertTriangleIcon,
   ArrowDownIcon,
@@ -42,6 +42,7 @@ export function CandidateTable({
   onSelectCandidate,
 }: CandidateTableProps) {
   const [descending, setDescending] = useState(true);
+  const sortStatusId = useId();
 
   const sorted = useMemo(
     () =>
@@ -88,9 +89,10 @@ export function CandidateTable({
             size="sm"
             className="sm:hidden"
             onClick={() => setDescending((value) => !value)}
-            aria-label={`Sort candidate links by match ranking score, ${
+            aria-label={`Sort score: candidate links by match ranking score, activate to sort ${
               descending ? "lowest first" : "highest first"
             }`}
+            aria-describedby={sortStatusId}
           >
             Sort score
             {descending ? (
@@ -99,6 +101,15 @@ export function CandidateTable({
               <ArrowUpIcon className="size-3" aria-hidden="true" />
             )}
           </Button>
+          <span
+            id={sortStatusId}
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="text-xs font-medium text-muted-foreground sm:sr-only"
+          >
+            {descending ? "Sorted: highest first" : "Sorted: lowest first"}
+          </span>
         </div>
       </div>
 
