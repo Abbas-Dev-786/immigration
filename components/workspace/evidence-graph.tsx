@@ -118,8 +118,8 @@ function DocumentNodeView({ data }: NodeProps) {
         </p>
         <NodeValueDisclosure
           value={nodeData.filename}
-          triggerLabel="Show full document filename"
-          disclosureLabel="Full document filename"
+          triggerLabel={`Show full document filename: ${nodeData.label}`}
+          disclosureLabel={`Full document filename: ${nodeData.label}`}
         />
       </div>
     </div>
@@ -145,8 +145,8 @@ function MentionNodeView({ data }: NodeProps) {
         <p className="min-w-0 flex-1 truncate text-xs font-semibold">{nodeData.label}</p>
         <NodeValueDisclosure
           value={nodeData.fullLabel}
-          triggerLabel="Show full mention details"
-          disclosureLabel="Full mention details"
+          triggerLabel={`Show full details: ${nodeData.label} — ${nodeData.documentLabel}`}
+          disclosureLabel={`Full mention details: ${nodeData.label} — ${nodeData.documentLabel}`}
         />
       </div>
       <p className="truncate text-[11px] text-muted-foreground">

@@ -219,6 +219,38 @@ describe("CandidateTable", () => {
     )
   })
 
+  it("keeps sorting available outside the hidden table header on mobile layouts", () => {
+    render(
+      <CandidateTable
+        candidates={[lowerCandidate, higherCandidate]}
+        selectedCandidateId={null}
+        onSelectCandidate={() => undefined}
+      />
+    )
+
+    const mobileSortButton = screen.getByRole("button", {
+      name: "Sort candidate links by match ranking score, lowest first",
+    })
+    expect(mobileSortButton).not.toHaveClass("sm:table-cell")
+    expect(mobileSortButton.closest("thead")).toBeNull()
+    expect(mobileSortButton).toHaveClass("sm:hidden")
+
+    expect(
+      within(screen.getAllByRole("row")[1]).getByText("D2 ↔ D9")
+    ).toBeVisible()
+
+    fireEvent.click(mobileSortButton)
+
+    expect(
+      screen.getByRole("button", {
+        name: "Sort candidate links by match ranking score, highest first",
+      })
+    ).toBeVisible()
+    expect(
+      within(screen.getAllByRole("row")[1]).getByText("D1 ↔ D7")
+    ).toBeVisible()
+  })
+
   it("keeps long filenames readable without changing the visible pair", () => {
     const longFilenameA = `D1-${"a".repeat(150)}.pdf`
     const longFilenameB = `D7-${"b".repeat(150)}.pdf`

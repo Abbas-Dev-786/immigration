@@ -386,6 +386,53 @@ describe("EvidenceGraph", () => {
     ).toBeNull()
   })
 
+  it("distinguishes graph disclosure buttons by node label and source document", () => {
+    const docA = makeDocument("document-a", "D1-passport.pdf")
+    const docB = makeDocument("document-b", "D7-birth-record.pdf")
+    const mentionA = makeMention("mention-a", docA.filename, {
+      documentId: docA.id,
+      displayName: "Jane Doe",
+    })
+    const mentionB = makeMention("mention-b", docB.filename, {
+      documentId: docB.id,
+      displayName: "John Smith",
+    })
+
+    render(
+      <EvidenceGraph
+        documents={[docA, docB]}
+        mentions={[mentionA, mentionB]}
+        candidates={[]}
+        selectedCandidateId={null}
+        onSelectCandidate={() => undefined}
+      />
+    )
+
+    expect(
+      screen.getByRole("button", {
+        name: "Show full document filename: D1",
+      })
+    ).toBeVisible()
+    expect(
+      screen.getByRole("button", {
+        name: "Show full document filename: D7",
+      })
+    ).toBeVisible()
+    expect(
+      screen.getByRole("button", {
+        name: "Show full details: Jane Doe — D1",
+      })
+    ).toBeVisible()
+    expect(
+      screen.getByRole("button", {
+        name: "Show full details: John Smith — D7",
+      })
+    ).toBeVisible()
+    expect(
+      screen.getAllByRole("button", { name: /Show full/ }).length
+    ).toBe(4)
+  })
+
   it("keeps full long node values available while truncating their visual labels", () => {
     const longName = `Alexandria-${"A".repeat(140)}`
     const longFilename = `D1-${"b".repeat(160)}.pdf`
@@ -411,29 +458,31 @@ describe("EvidenceGraph", () => {
     ).toBeVisible()
 
     const documentDisclosure = screen.getByRole("button", {
-      name: "Show full document filename",
+      name: "Show full document filename: D1",
     })
     documentDisclosure.focus()
     expect(documentDisclosure).toHaveFocus()
     expect(documentDisclosure).toHaveAttribute("aria-expanded", "false")
     expect(
-      screen.queryByRole("note", { name: "Full document filename" })
+      screen.queryByRole("note", {
+        name: "Full document filename: D1",
+      })
     ).toBeNull()
 
     fireEvent.click(documentDisclosure)
     expect(documentDisclosure).toHaveAttribute("aria-expanded", "true")
     const documentNote = screen.getByRole("note", {
-      name: "Full document filename",
+      name: "Full document filename: D1",
     })
     expect(documentNote).toBeVisible()
     expect(documentNote).toHaveTextContent(longFilename)
 
     const mentionDisclosure = screen.getByRole("button", {
-      name: "Show full mention details",
+      name: `Show full details: ${longName} — D1`,
     })
     fireEvent.click(mentionDisclosure)
     const mentionNote = screen.getByRole("note", {
-      name: "Full mention details",
+      name: `Full mention details: ${longName} — D1`,
     })
     expect(mentionNote).toBeVisible()
     expect(mentionNote).toHaveTextContent(longName)

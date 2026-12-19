@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -77,9 +78,28 @@ export function CandidateTable({
             Provisional hypotheses ranked by match ranking score. Review each before deciding.
           </p>
         </div>
-        <Badge variant="outline" className="shrink-0 tabular-nums">
-          {`${sorted.length} ${sorted.length === 1 ? "link" : "links"}`}
-        </Badge>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Badge variant="outline" className="shrink-0 tabular-nums">
+            {`${sorted.length} ${sorted.length === 1 ? "link" : "links"}`}
+          </Badge>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="sm:hidden"
+            onClick={() => setDescending((value) => !value)}
+            aria-label={`Sort candidate links by match ranking score, ${
+              descending ? "lowest first" : "highest first"
+            }`}
+          >
+            Sort score
+            {descending ? (
+              <ArrowDownIcon className="size-3" aria-hidden="true" />
+            ) : (
+              <ArrowUpIcon className="size-3" aria-hidden="true" />
+            )}
+          </Button>
+        </div>
       </div>
 
       <div className="min-w-0 overflow-visible rounded-none border-0 bg-transparent sm:overflow-hidden sm:rounded-3xl sm:border sm:bg-background/40">
