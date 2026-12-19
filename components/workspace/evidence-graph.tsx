@@ -7,7 +7,7 @@
  * width reflects the match ranking score (priority, not probability).
  */
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   Background,
   Controls,
@@ -21,6 +21,8 @@ import {
   type NodeTypes,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+
+import { FilterIcon, InfoIcon, NetworkIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { shortDocumentLabel } from "@/lib/labels";
@@ -41,6 +43,8 @@ type MentionNodeData = {
   readonly label: string;
   readonly role: string | null;
   readonly documentLabel: string;
+  readonly isSelected: boolean;
+  readonly fullLabel: string;
 };
 
 type DocumentFlowNode = Node<DocumentNodeData, "document">;
@@ -59,24 +63,42 @@ type CandidateFlowEdge = Edge<CandidateEdgeData>;
 function DocumentNodeView({ data }: NodeProps) {
   const nodeData = data as unknown as DocumentNodeData;
   return (
-    <div className="min-w-[190px] rounded-2xl border bg-card px-3 py-2 text-foreground shadow-sm">
+    <div
+      title={nodeData.filename}
+      className="w-[200px] max-w-[200px] rounded-2xl border bg-card px-3 py-2 text-foreground shadow-sm"
+    >
       <Handle type="source" position={Position.Right} className="!h-1 !w-1 !border-0 !bg-transparent" />
-      <p className="text-xs font-semibold">{nodeData.label}</p>
-      <p className="text-[10px] text-muted-foreground">{nodeData.filename}</p>
+      <p className="truncate text-xs font-semibold">{nodeData.label}</p>
+      <p className="truncate text-[11px] text-muted-foreground">{nodeData.filename}</p>
     </div>
   );
 }
 
 function MentionNodeView({ data }: NodeProps) {
   const nodeData = data as unknown as MentionNodeData;
+  const isSelected = nodeData.isSelected === true;
+
   return (
-    <div className="min-w-[150px] rounded-2xl border bg-card px-3 py-2 text-foreground shadow-sm">
+    <div
+      title={nodeData.fullLabel}
+      data-selected={isSelected ? "true" : undefined}
+      className={cn(
+        "w-[188px] max-w-[188px] rounded-2xl border bg-card px-3 py-2 text-foreground shadow-sm transition-shadow",
+        isSelected && "border-primary/70 bg-primary/[0.04] shadow-md ring-2 ring-primary/25"
+      )}
+    >
       <Handle type="target" position={Position.Left} className="!h-1 !w-1 !border-0 !bg-transparent" />
       <Handle type="source" position={Position.Right} className="!h-1 !w-1 !border-0 !bg-transparent" />
-      <p className="text-xs font-semibold">{nodeData.label}</p>
-      <p className="text-[10px] text-muted-foreground">
+      <p className="truncate text-xs font-semibold">{nodeData.label}</p>
+      <p className="truncate text-[11px] text-muted-foreground">
         {nodeData.role ?? "role not stated"} · {nodeData.documentLabel}
       </p>
+      {isSelected ? (
+        <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-primary">
+          <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+          Selected pair
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -93,12 +115,19 @@ const REVIEW_STATUS_COLORS: Readonly<Record<ReviewStatus, string>> = {
   deferred: "#7c3aed",
 };
 
-const FILTER_OPTIONS: ReadonlyArray<{ readonly value: "all" | ReviewStatus; readonly label: string }> = [
-  { value: "all", label: "All" },
+const REVIEW_STATUS_OPTIONS: ReadonlyArray<{
+  readonly value: ReviewStatus;
+  readonly label: string;
+}> = [
   { value: "needs_review", label: "Needs review" },
   { value: "accepted_by_reviewer", label: "Accepted" },
   { value: "rejected_by_reviewer", label: "Rejected" },
   { value: "deferred", label: "Deferred" },
+];
+
+const FILTER_OPTIONS: ReadonlyArray<{ readonly value: "all" | ReviewStatus; readonly label: string }> = [
+  { value: "all", label: "All" },
+  ...REVIEW_STATUS_OPTIONS,
 ];
 
 const CENTER_X = 520;
@@ -127,6 +156,24 @@ export function EvidenceGraph({
   onSelectCandidate,
 }: EvidenceGraphProps) {
   const [filter, setFilter] = useState<"all" | ReviewStatus>("all");
+  const legendId = useId();
+
+  const visibleCandidates = useMemo(
+    () =>
+      filter === "all"
+        ? candidates
+        : candidates.filter((candidate) => candidate.reviewStatus === filter),
+    [candidates, filter]
+  );
+
+  const selectedMentionIds = useMemo(() => {
+    const selectedCandidate = candidates.find((candidate) => candidate.id === selectedCandidateId);
+    return new Set(
+      selectedCandidate === undefined
+        ? []
+        : [selectedCandidate.mentionA.id, selectedCandidate.mentionB.id]
+    );
+  }, [candidates, selectedCandidateId]);
 
   const nodes = useMemo<GraphNode[]>(() => {
     const mentionIndexByDocument = new Map<string, number>();
@@ -143,7 +190,7 @@ export function EvidenceGraph({
       return {
         id: `doc-${document.id}`,
         type: "document",
-        position: { x: position.x - 95, y: position.y - 28 },
+        position: { x: position.x - 100, y: position.y - 28 },
         draggable: false,
         data: { label: shortDocumentLabel(document.filename), filename: document.filename },
       };
@@ -151,21 +198,25 @@ export function EvidenceGraph({
 
     const mentionNodes: MentionFlowNode[] = mentions.map((mention, index) => {
       const position = positionOnCircle(index, total, MENTION_RADIUS);
+      const label = mention.displayName ?? mention.mentionKey;
+      const role = mention.roleInDocument ?? "role not stated";
       return {
         id: mention.id,
         type: "mention",
-        position: { x: position.x - 80, y: position.y - 28 },
+        position: { x: position.x - 94, y: position.y - 28 },
         draggable: false,
         data: {
-          label: mention.displayName ?? mention.mentionKey,
+          label,
           role: mention.roleInDocument,
           documentLabel: shortDocumentLabel(mention.documentFilename),
+          isSelected: selectedMentionIds.has(mention.id),
+          fullLabel: `${label} — ${role} — ${mention.documentFilename}`,
         },
       };
     });
 
     return [...documentNodes, ...mentionNodes];
-  }, [documents, mentions]);
+  }, [documents, mentions, selectedMentionIds]);
 
   const edges = useMemo<CandidateFlowEdge[]>(() => {
     const documentEdges: CandidateFlowEdge[] = mentions.map((mention) => ({
@@ -177,9 +228,6 @@ export function EvidenceGraph({
       focusable: false,
       style: { stroke: "var(--border)", strokeWidth: 1 },
     }));
-
-    const visibleCandidates =
-      filter === "all" ? candidates : candidates.filter((candidate) => candidate.reviewStatus === filter);
 
     const candidateEdges: CandidateFlowEdge[] = visibleCandidates.map((candidate) => {
       const color = REVIEW_STATUS_COLORS[candidate.reviewStatus];
@@ -207,50 +255,82 @@ export function EvidenceGraph({
         },
         markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
         label: candidate.rankingScore.toFixed(0),
-        labelStyle: { fill: color, fontSize: 10, fontWeight: 600 },
-        labelBgStyle: { fill: "var(--card)", fillOpacity: 0.9 },
+        labelStyle: { fill: color, fontSize: isSelected ? 11 : 10, fontWeight: 600 },
+        labelBgStyle: { fill: "var(--card)", fillOpacity: 0.94 },
         labelBgPadding: [4, 2],
         labelBgBorderRadius: 4,
       };
     });
 
     return [...documentEdges, ...candidateEdges];
-  }, [candidates, filter, mentions, selectedCandidateId]);
+  }, [mentions, selectedCandidateId, visibleCandidates]);
 
   if (mentions.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-        No person mentions yet. Run analysis to extract mentions and build the evidence graph.
-      </p>
+      <div className="flex min-h-[360px] min-w-0 flex-col items-center justify-center gap-3 rounded-3xl border border-dashed bg-muted/20 p-6 text-center">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-background text-muted-foreground ring-1 ring-foreground/5">
+          <NetworkIcon className="size-5" aria-hidden="true" />
+        </span>
+        <div className="max-w-sm space-y-1">
+          <h3 className="text-sm font-semibold tracking-tight text-foreground">
+            No person mentions yet
+          </h3>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Run analysis to extract mentions and build the evidence graph.
+          </p>
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter candidate edges by review status">
-          {FILTER_OPTIONS.map((option) => {
-            const isActive = filter === option.value;
-            return (
-              <Button
-                key={option.value}
-                type="button"
-                size="xs"
-                variant={isActive ? "default" : "outline"}
-                aria-pressed={isActive}
-                onClick={() => setFilter(option.value)}
-              >
-                {option.label}
-              </Button>
-            );
-          })}
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-3 rounded-3xl bg-muted/25 p-3 ring-1 ring-foreground/5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <FilterIcon className="size-3.5" aria-hidden="true" />
+              Show links
+            </span>
+            <div
+              className="flex min-w-0 flex-wrap items-center gap-1 rounded-full bg-background/70 p-1 ring-1 ring-foreground/5"
+              role="group"
+              aria-label="Filter candidate links by review status"
+            >
+              {FILTER_OPTIONS.map((option) => {
+                const isActive = filter === option.value;
+                return (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    size="xs"
+                    variant={isActive ? "outline" : "ghost"}
+                    className={cn(
+                      "rounded-full px-2.5",
+                      isActive
+                        ? "bg-background text-foreground shadow-sm hover:bg-background dark:bg-background dark:hover:bg-background"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    aria-pressed={isActive}
+                    onClick={() => setFilter(option.value)}
+                  >
+                    {option.label}
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+          <p
+            className="text-xs tabular-nums text-muted-foreground"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {`Showing ${visibleCandidates.length} of ${candidates.length} candidate links`}
+          </p>
         </div>
-        <p className="text-[11px] text-muted-foreground">
-          Edge width = match ranking score · dashed = conflicting evidence
-        </p>
       </div>
 
-      <div className="h-[560px] w-full overflow-hidden rounded-2xl border bg-card">
+      <div className="h-[560px] w-full min-w-0 overflow-hidden rounded-3xl border bg-background/60">
         <ReactFlow<GraphNode, CandidateFlowEdge>
           nodes={nodes}
           edges={edges}
@@ -272,28 +352,48 @@ export function EvidenceGraph({
         </ReactFlow>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 rounded bg-[#d97706]" /> Needs review
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 rounded bg-[#059669]" /> Accepted
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 rounded bg-[#dc2626]" /> Rejected
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 rounded bg-[#7c3aed]" /> Deferred
-        </span>
-        <span className={cn("inline-flex items-center gap-1.5")}>
-          <span className="inline-block h-0.5 w-4 rounded border-t-2 border-dashed border-muted-foreground" />
-          Conflicting evidence
-        </span>
-      </div>
-      <p className="text-[11px] text-muted-foreground">
-        Edges are provisional hypotheses until reviewed — not verified identities. Documents are
-        shown as records; mentions are people described within one record.
-      </p>
+      <section
+        aria-labelledby={legendId}
+        className="min-w-0 rounded-3xl bg-muted/25 px-3 py-3 ring-1 ring-foreground/5"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h3
+            id={legendId}
+            className="text-xs font-semibold tracking-tight text-foreground"
+          >
+            Graph legend
+          </h3>
+          <span className="text-[11px] text-muted-foreground">
+            Line width = match ranking score
+          </span>
+        </div>
+        <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          {REVIEW_STATUS_OPTIONS.map((option) => (
+            <li key={option.value} className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-1 w-5 rounded-full"
+                style={{ backgroundColor: REVIEW_STATUS_COLORS[option.value] }}
+              />
+              {option.label}
+            </li>
+          ))}
+          <li className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="h-0 w-5 border-t-2 border-dashed border-muted-foreground"
+            />
+            Conflicting evidence
+          </li>
+        </ul>
+        <p className="mt-3 flex items-start gap-1.5 border-t border-border/70 pt-2.5 text-[11px] leading-relaxed text-muted-foreground">
+          <InfoIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            Edges are provisional hypotheses until reviewed — not verified identities. Documents are
+            shown as records; mentions are people described within one record.
+          </span>
+        </p>
+      </section>
     </div>
   );
 }
