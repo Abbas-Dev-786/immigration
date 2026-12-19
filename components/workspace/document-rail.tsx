@@ -1,17 +1,37 @@
 "use client";
 
 /**
- * Left rail of the case workspace: document list with status badges, upload
- * control and per-document actions (open via signed URL, remove before processing).
+ * Compact case document rail: upload, friendly document metadata, status, and
+ * document actions. Upload and remove behavior remain unchanged.
  */
 
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ExternalLinkIcon, FileTextIcon, Loader2Icon, Trash2Icon, UploadIcon } from "lucide-react";
+import {
+  ExternalLinkIcon,
+  FileTextIcon,
+  Loader2Icon,
+  Trash2Icon,
+  UploadIcon,
+} from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { useToastManager } from "@/components/ui/toast";
 import { DocumentStatusBadge } from "@/components/workspace/state-badge";
 import { ApiClientError, apiRequest } from "@/lib/api-client";
@@ -24,12 +44,33 @@ export interface DocumentRailProps {
   readonly documents: readonly DocumentRow[];
 }
 
+const DOCUMENT_TYPE_LABELS: Readonly<Record<string, string>> = {
+  "application/pdf": "PDF",
+  "image/jpeg": "JPG",
+  "image/png": "PNG",
+  "text/plain": "TXT",
+};
+
+function documentTypeLabel(mimeType: string): string {
+  return DOCUMENT_TYPE_LABELS[mimeType] ?? mimeType;
+}
+
+function documentMetadata(document: DocumentRow): string {
+  const pages =
+    document.page_count === null
+      ? "pages pending"
+      : `${document.page_count} ${document.page_count === 1 ? "page" : "pages"}`;
+  return `${documentTypeLabel(document.mime_type)} · ${pages}`;
+}
+
 export function DocumentRail({ caseId, documents }: DocumentRailProps) {
   const router = useRouter();
   const toastManager = useToastManager();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [deletingDocumentId, setDeletingDocumentId] = useState<string | null>(null);
+  const [deletingDocumentId, setDeletingDocumentId] = useState<string | null>(
+    null
+  );
 
   async function handleFilesSelected(event: React.ChangeEvent<HTMLInputElement>) {
     const fileList = event.target.files;
@@ -44,7 +85,7 @@ export function DocumentRail({ caseId, documents }: DocumentRailProps) {
     try {
       const result = await apiRequest<DocumentUploadResponse>(
         `/api/cases/${caseId}/documents`,
-        { method: "POST", body: formData },
+        { method: "POST", body: formData }
       );
 
       if (result.rejected.length > 0) {
@@ -56,7 +97,9 @@ export function DocumentRail({ caseId, documents }: DocumentRailProps) {
       }
       if (result.documents.length > 0) {
         toastManager.add({
-          title: `Uploaded ${result.documents.length} document${result.documents.length === 1 ? "" : "s"}`,
+          title: `Uploaded ${result.documents.length} document${
+            result.documents.length === 1 ? "" : "s"
+          }`,
           type: "success",
         });
         router.refresh();
@@ -97,14 +140,16 @@ export function DocumentRail({ caseId, documents }: DocumentRailProps) {
   return (
     <Card size="sm" className="h-fit">
       <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-base">Documents</CardTitle>
-          <span className="text-xs text-muted-foreground">{documents.length} in case</span>
-        </div>
+        <CardTitle className="text-base">Documents</CardTitle>
         <CardDescription>
-          Synthetic PDF, TXT, PNG, or JPG files. Each file is validated by its content,
-          not its extension.
+          Synthetic PDF, TXT, PNG, or JPG files. Each file is validated by its
+          content, not its extension.
         </CardDescription>
+        <CardAction>
+          <span className="text-xs text-muted-foreground">
+            {documents.length} {documents.length === 1 ? "file" : "files"}
+          </span>
+        </CardAction>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-3">
@@ -124,12 +169,13 @@ export function DocumentRail({ caseId, documents }: DocumentRailProps) {
             size="sm"
             className="w-full"
             disabled={isUploading}
+            aria-busy={isUploading}
             onClick={() => fileInputRef.current?.click()}
           >
             {isUploading ? (
               <>
                 <Loader2Icon className="animate-spin" aria-hidden="true" />
-                Uploading…
+                Uploading files…
               </>
             ) : (
               <>
@@ -138,54 +184,79 @@ export function DocumentRail({ caseId, documents }: DocumentRailProps) {
               </>
             )}
           </Button>
+          <p
+            role="status"
+            aria-live="polite"
+            aria-label="Document upload status"
+            className="sr-only"
+          >
+            {isUploading ? "Uploading selected files…" : "No upload in progress."}
+          </p>
         </div>
 
         {documents.length === 0 ? (
-          <p className="rounded-2xl border border-dashed p-4 text-center text-sm text-muted-foreground">
-            No documents yet. Upload a packet or load the synthetic demo case from the
-            Cases page.
-          </p>
+          <Empty className="border p-4">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <FileTextIcon aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle className="text-sm">No documents yet</EmptyTitle>
+              <EmptyDescription className="text-xs">
+                Upload a synthetic PDF, TXT, PNG, or JPG file. Files are validated
+                by content, not extension.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
-          <ul className="flex flex-col gap-2" aria-label="Case documents">
+          <ul
+            className="min-w-0 divide-y divide-border rounded-2xl border bg-background/60"
+            aria-label="Case documents"
+          >
             {documents.map((document) => {
               const isDeleting = deletingDocumentId === document.id;
               const canDelete = document.status !== "completed";
               return (
-                <li
-                  key={document.id}
-                  className="flex flex-col gap-2 rounded-2xl border bg-card p-3"
-                >
-                  <div className="flex items-start gap-2">
-                    <FileTextIcon
-                      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                <li key={document.id} className="flex min-w-0 flex-col gap-2 p-2.5">
+                  <div className="flex min-w-0 items-start gap-2">
+                    <span
+                      className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
                       aria-hidden="true"
-                    />
+                    >
+                      <FileTextIcon className="size-4" />
+                    </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium" title={document.filename}>
+                      <p
+                        className="min-w-0 truncate text-sm font-medium"
+                        title={document.filename}
+                      >
                         {document.filename}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        {document.mime_type}
-                        {document.page_count !== null
-                          ? ` · ${document.page_count} page${document.page_count === 1 ? "" : "s"}`
-                          : ""}
+                      <p className="truncate text-xs text-muted-foreground">
+                        {documentMetadata(document)}
                       </p>
                     </div>
                     <DocumentStatusBadge status={document.status} />
                   </div>
 
                   {document.error_message !== null ? (
-                    <p className="text-xs text-destructive" role="status">
-                      {document.error_message}
+                    <p
+                      role="status"
+                      className="rounded-lg bg-destructive/10 px-2.5 py-2 text-xs text-destructive"
+                    >
+                      <span className="font-medium">Extraction issue: </span>
+                      <span className="break-words [overflow-wrap:anywhere]">
+                        {document.error_message}
+                      </span>
                     </p>
                   ) : null}
 
-                  <div className="flex items-center justify-end gap-1">
+                  <div className="flex flex-wrap items-center justify-end gap-1 border-t border-border/70 pt-2">
                     <Link
                       href={`/api/cases/${caseId}/documents/${document.id}/file`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
+                      aria-label={`Open ${document.filename}`}
+                      className={cn(buttonVariants({ variant: "ghost", size: "xs" }))}
                     >
                       <ExternalLinkIcon aria-hidden="true" />
                       Open
@@ -193,10 +264,12 @@ export function DocumentRail({ caseId, documents }: DocumentRailProps) {
                     {canDelete ? (
                       <Button
                         variant="ghost"
-                        size="sm"
+                        size="xs"
                         disabled={isDeleting}
-                        onClick={() => void handleDeleteDocument(document.id)}
+                        aria-busy={isDeleting}
                         aria-label={`Remove ${document.filename}`}
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => void handleDeleteDocument(document.id)}
                       >
                         {isDeleting ? (
                           <Loader2Icon className="animate-spin" aria-hidden="true" />
