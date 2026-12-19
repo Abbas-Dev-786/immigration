@@ -15,6 +15,7 @@ import { CandidateTable } from "@/components/workspace/candidate-table"
 import { CaseWorkspacePanel } from "@/components/workspace/case-workspace-panel"
 import { EvidenceCanvas } from "@/components/workspace/evidence-canvas"
 import { EvidenceGraph } from "@/components/workspace/evidence-graph"
+import { EvidenceTray } from "@/components/workspace/evidence-tray"
 import { RunHistory } from "@/components/workspace/run-history"
 import { WorkspaceShell } from "@/components/workspace/workspace-shell"
 import type {
@@ -34,6 +35,11 @@ export interface CaseWorkspaceProps {
   readonly auditEvents: readonly AuditEventItem[]
 }
 
+interface EvidenceTrayState {
+  readonly candidateId: string
+  readonly open: boolean
+}
+
 export function CaseWorkspace({
   caseId,
   documents,
@@ -45,10 +51,31 @@ export function CaseWorkspace({
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(
     null
   )
+  const [trayState, setTrayState] = useState<EvidenceTrayState | null>(null)
 
   const selectedCandidate =
     candidates.find((candidate) => candidate.id === selectedCandidateId) ?? null
   const selectedFactsById = buildCandidateFactsById(selectedCandidate)
+
+  // The tray opens automatically for every newly selected candidate. A
+  // reviewer's collapse is remembered only for the candidate they collapsed,
+  // so switching candidates can never show a stale or hidden tray.
+  const evidenceTrayOpen =
+    selectedCandidate === null
+      ? false
+      : trayState !== null && trayState.candidateId === selectedCandidate.id
+        ? trayState.open
+        : true
+
+  function handleSelectCandidate(candidateId: string) {
+    setSelectedCandidateId(candidateId)
+    setTrayState({ candidateId, open: true })
+  }
+
+  function handleEvidenceTrayOpenChange(open: boolean) {
+    if (selectedCandidate === null) return
+    setTrayState({ candidateId: selectedCandidate.id, open })
+  }
 
   return (
     <WorkspaceShell
@@ -56,6 +83,14 @@ export function CaseWorkspace({
         <CandidateInspector
           candidate={selectedCandidate}
           factsById={selectedFactsById}
+        />
+      }
+      evidenceTray={
+        <EvidenceTray
+          key={selectedCandidate?.id ?? "no-candidate"}
+          candidate={selectedCandidate}
+          isOpen={evidenceTrayOpen}
+          onOpenChange={handleEvidenceTrayOpenChange}
         />
       }
     >
@@ -66,14 +101,14 @@ export function CaseWorkspace({
             mentions={mentions}
             candidates={candidates}
             selectedCandidateId={selectedCandidateId}
-            onSelectCandidate={setSelectedCandidateId}
+            onSelectCandidate={handleSelectCandidate}
           />
         }
         candidates={
           <CandidateTable
             candidates={candidates}
             selectedCandidateId={selectedCandidateId}
-            onSelectCandidate={setSelectedCandidateId}
+            onSelectCandidate={handleSelectCandidate}
           />
         }
         audit={<AuditTimeline events={auditEvents} candidates={candidates} />}
