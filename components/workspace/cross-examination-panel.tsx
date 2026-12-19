@@ -382,45 +382,54 @@ export function CrossExaminationPanel({
         </Alert>
       ) : null}
 
-      {validResult !== null ? (
-        <div aria-live="polite" className="flex min-w-0 flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/45 px-3 py-2 text-[11px] text-muted-foreground ring-1 ring-border/60">
-            <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-              <ShieldCheckIcon className="size-3.5" aria-hidden="true" />
-              Validated citations
-            </span>
-            <span className="break-words">
-              {formatDateTime(validResult.generatedAt)}
-            </span>
-          </div>
+      <div
+        role="status"
+        aria-live="polite"
+        aria-label="Cross-examination result"
+        className="flex min-w-0 flex-col gap-3"
+      >
+        {validResult !== null ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/45 px-3 py-2 text-[11px] text-muted-foreground ring-1 ring-border/60">
+              <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                <ShieldCheckIcon className="size-3.5" aria-hidden="true" />
+                Validated citations
+              </span>
+              <span className="break-words">
+                {formatDateTime(validResult.generatedAt)}
+              </span>
+            </div>
 
-          <div
-            role="group"
-            aria-label="Advocate and Prosecutor arguments"
-            className="grid grid-cols-1 gap-3"
-          >
-            <ArgumentCard
-              role="Advocate"
-              factsById={factsById}
-              summary={validResult.advocateSummary}
-              factIds={validResult.advocateFactIds}
-              tone="supporting"
-            />
-            <ArgumentCard
-              role="Prosecutor"
-              factsById={factsById}
-              summary={validResult.prosecutorSummary}
-              factIds={validResult.prosecutorFactIds}
-              tone="adversarial"
-            />
-          </div>
+            <div
+              role="group"
+              aria-label="Advocate and Prosecutor arguments"
+              className="grid grid-cols-1 gap-3"
+            >
+              <ArgumentCard
+                role="Advocate"
+                factsById={factsById}
+                summary={validResult.advocateSummary}
+                factIds={validResult.advocateFactIds}
+                tone="supporting"
+              />
+              <ArgumentCard
+                role="Prosecutor"
+                factsById={factsById}
+                summary={validResult.prosecutorSummary}
+                factIds={validResult.prosecutorFactIds}
+                tone="adversarial"
+              />
+            </div>
 
-          <p className="border-t border-border/70 pt-3 font-mono text-[11px] leading-relaxed [overflow-wrap:anywhere] break-all text-muted-foreground">
-            {validResult.modelId} · {validResult.promptVersion} · schema{" "}
-            {validResult.schemaVersion}
-          </p>
-        </div>
-      ) : (
+            <p className="border-t border-border/70 pt-3 font-mono text-[11px] leading-relaxed [overflow-wrap:anywhere] break-all text-muted-foreground">
+              {validResult.modelId} · {validResult.promptVersion} · schema{" "}
+              {validResult.schemaVersion}
+            </p>
+          </>
+        ) : null}
+      </div>
+
+      {validResult === null ? (
         <div
           role="group"
           aria-label="Advocate and Prosecutor roles"
@@ -429,7 +438,7 @@ export function CrossExaminationPanel({
           <RoleShell role="Advocate" />
           <RoleShell role="Prosecutor" />
         </div>
-      )}
+      ) : null}
 
       <footer className="flex items-start gap-2.5 rounded-2xl bg-muted/45 p-3 ring-1 ring-border/60">
         <UserCheckIcon

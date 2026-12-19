@@ -201,6 +201,47 @@ describe("CrossExaminationPanel", () => {
     expect(screen.getByRole("button", { name: "Cross-examine" })).toBeEnabled()
   })
 
+  it("keeps the polite live region mounted while empty or pending and fills it on success", async () => {
+    render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
+
+    const liveRegion = screen.getByRole("status", {
+      name: "Cross-examination result",
+    })
+    expect(liveRegion).toHaveAttribute("aria-live", "polite")
+    expect(liveRegion).toBeEmptyDOMElement()
+
+    let resolveResponse:
+      ((value: ReturnType<typeof response>) => void) | undefined
+    apiRequestMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveResponse = resolve
+        })
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Cross-examine" }))
+
+    expect(
+      screen.getByRole("button", { name: "Cross-examining…" })
+    ).toBeDisabled()
+    expect(
+      screen.getByRole("status", { name: "Cross-examination result" })
+    ).toBe(liveRegion)
+    expect(liveRegion).toBeEmptyDOMElement()
+
+    expect(resolveResponse).toBeDefined()
+    await act(async () => {
+      resolveResponse?.(response())
+    })
+
+    await waitFor(() =>
+      expect(screen.getByText("Validated citations")).toBeVisible()
+    )
+    expect(liveRegion).toContainElement(screen.getByText("Validated citations"))
+    expect(liveRegion).toContainElement(
+      screen.getByRole("article", { name: "Advocate argument" })
+    )
+  })
+
   it("renders evidence cards and structured citations only after a valid result", async () => {
     apiRequestMock.mockResolvedValueOnce(response())
     render(<CrossExaminationPanel candidateId="c1" factsById={factsById} />)
