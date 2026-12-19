@@ -41,7 +41,7 @@ test("synthetic demo case: load → run → accept/reject/defer → audit persis
   await expect(page.locator(".react-flow__edge")).toHaveCount(36, { timeout: 30_000 });
 
   // Candidates tab: select D1 ↔ D2 and accept it.
-  await page.getByRole("tab", { name: /Candidates \(28\)/ }).click();
+  await page.getByRole("tab", { name: "Candidates" }).click();
   const table = page.getByRole("table");
   const detail = page.locator('[aria-label="Candidate details"]');
 
@@ -71,7 +71,7 @@ test("synthetic demo case: load → run → accept/reject/defer → audit persis
   await expect(page.getByText("Decision recorded: Deferred")).toBeVisible({ timeout: 20_000 });
 
   // Audit timeline lists all three decisions with the reviewer note.
-  await page.getByRole("tab", { name: "Audit timeline" }).click();
+  await page.getByRole("tab", { name: "Audit" }).click();
   await expect(page.getByText(new RegExp(`Review: Accepted — (D1 ↔ D2|D2 ↔ D1)`))).toBeVisible();
   await expect(page.getByText(new RegExp(`Review: Rejected — (D1 ↔ D7|D7 ↔ D1)`))).toBeVisible();
   await expect(page.getByText(new RegExp(`Review: Deferred — (D5 ↔ D8|D8 ↔ D5)`))).toBeVisible();
@@ -79,7 +79,7 @@ test("synthetic demo case: load → run → accept/reject/defer → audit persis
 
   // Reload: decisions persisted.
   await page.reload();
-  await page.getByRole("tab", { name: /Candidates/ }).click();
+  await page.getByRole("tab", { name: "Candidates" }).click();
   await expect(page.getByRole("table").getByText("Accepted by reviewer")).toBeVisible();
   await expect(page.getByRole("table").getByText("Rejected by reviewer")).toBeVisible();
   await expect(page.getByRole("table").getByText("Deferred").first()).toBeVisible();

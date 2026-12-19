@@ -19,11 +19,11 @@ export function WorkspaceShell({
   return (
     <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
       <section
-        aria-labelledby="evidence-canvas-pane-title"
+        aria-labelledby="case-workspace-pane-title"
         className="flex min-w-0 flex-col gap-4"
       >
-        <h2 id="evidence-canvas-pane-title" className="sr-only">
-          Evidence canvas
+        <h2 id="case-workspace-pane-title" className="sr-only">
+          Case workspace
         </h2>
         {children}
         {evidenceTray !== undefined && evidenceTray !== null ? (
