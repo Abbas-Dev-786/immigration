@@ -1,28 +1,10 @@
 import "server-only"
 
-import { createCanvas, DOMMatrix, ImageData, Path2D } from "@napi-rs/canvas"
+import { createCanvas } from "@napi-rs/canvas"
 import { PDFDocument } from "pdf-lib"
 
 import { AppError, isAppError } from "@/lib/errors"
-
-type PdfJsModule = typeof import("pdfjs-dist/legacy/build/pdf.mjs")
-
-let pdfJsPromise: Promise<PdfJsModule> | null = null
-
-function installCanvasGlobals(): void {
-  const globalScope = globalThis as unknown as Record<string, unknown>
-  globalScope.DOMMatrix ??= DOMMatrix
-  globalScope.ImageData ??= ImageData
-  globalScope.Path2D ??= Path2D
-}
-
-async function loadPdfJs(): Promise<PdfJsModule> {
-  installCanvasGlobals()
-  if (pdfJsPromise === null) {
-    pdfJsPromise = import("pdfjs-dist/legacy/build/pdf.mjs")
-  }
-  return pdfJsPromise
-}
+import { loadPdfJs } from "@/lib/pdf/runtime"
 
 function hasEncryptDictionary(buffer: Uint8Array): boolean {
   return /\/Encrypt\b/.test(Buffer.from(buffer).toString("latin1"))

@@ -9,7 +9,7 @@
 
 import "server-only";
 
-import { createCanvas, DOMMatrix, ImageData, Path2D } from "@napi-rs/canvas";
+import { createCanvas } from "@napi-rs/canvas";
 
 import {
   JPEG_QUALITY,
@@ -17,28 +17,9 @@ import {
   SCANNED_TEXT_THRESHOLD_CHARS,
 } from "@/lib/constants";
 import { AppError, isAppError } from "@/lib/errors";
+import { loadPdfJs } from "@/lib/pdf/runtime";
 
 import type { PreparedDocumentInput, PreparedPage } from "./types";
-
-type PdfJsModule = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
-
-let pdfJsPromise: Promise<PdfJsModule> | null = null;
-
-/** pdfjs expects DOM matrix/image globals when rendering pages in Node. */
-function installCanvasGlobals(): void {
-  const globalScope = globalThis as unknown as Record<string, unknown>;
-  globalScope.DOMMatrix ??= DOMMatrix;
-  globalScope.ImageData ??= ImageData;
-  globalScope.Path2D ??= Path2D;
-}
-
-async function loadPdfJs(): Promise<PdfJsModule> {
-  installCanvasGlobals();
-  if (pdfJsPromise === null) {
-    pdfJsPromise = import("pdfjs-dist/legacy/build/pdf.mjs");
-  }
-  return pdfJsPromise;
-}
 
 export interface PreparePdfParams {
   readonly documentId: string;
