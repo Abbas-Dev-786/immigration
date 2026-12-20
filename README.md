@@ -16,6 +16,7 @@ This hackathon MVP intentionally enforces synthetic-only cases. IdentityGraph is
 [![Fireworks](https://img.shields.io/badge/Fireworks-Nexus%20%C2%B7%20pinned%20open--weight-FF6B35)](https://fireworks.ai/)
 [![Tests](https://img.shields.io/badge/Vitest-498%20passing-6E9F18)](https://vitest.dev/)
 [![E2E](https://img.shields.io/badge/Playwright-6%20passing-2EAD33)](https://playwright.dev/)
+[![Live demo](https://img.shields.io/badge/Live%20demo-identitygraph--iota.vercel.app-000000?logo=vercel)](https://identitygraph-iota.vercel.app)
 
 ---
 
