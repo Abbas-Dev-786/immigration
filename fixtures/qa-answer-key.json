@@ -1,0 +1,47 @@
+{
+  "version": "1.0",
+  "note": "Synthetic deterministic QA fixture for evaluation only. Not legal advice and never loaded into application runtime.",
+  "now": "2026-12-20T10:00:00.000Z",
+  "staleFinancialDays": 90,
+  "checklistItems": [
+    { "id": "item-passport", "title": "Passport bio page", "category": "identity", "required": true, "status": "received" },
+    { "id": "item-finance", "title": "Proof of funds and bank statements", "category": "finance", "required": true, "status": "received" },
+    { "id": "item-missing", "title": "Language test result", "category": "education", "required": true, "status": "missing" },
+    { "id": "item-other", "title": "Supporting document", "category": "other", "required": false, "status": "received" }
+  ],
+  "documents": [
+    { "id": "doc-a", "filename": "passport.pdf", "mimeType": "application/pdf", "checklistItemId": "item-passport", "status": "completed", "errorMessage": null },
+    { "id": "doc-b", "filename": "statement.pdf", "mimeType": "application/pdf", "checklistItemId": "item-other", "status": "completed", "errorMessage": null },
+    { "id": "doc-c", "filename": "other-record.pdf", "mimeType": "application/pdf", "checklistItemId": "item-other", "status": "completed", "errorMessage": null },
+    { "id": "doc-bank", "filename": "bank-statement.pdf", "mimeType": "application/pdf", "checklistItemId": "item-finance", "status": "completed", "errorMessage": null },
+    { "id": "doc-fail", "filename": "broken-scan.pdf", "mimeType": "application/pdf", "checklistItemId": "item-other", "status": "failed", "errorMessage": "No readable text was found." }
+  ],
+  "facts": [
+    { "id": "f-name-a", "documentId": "doc-a", "attributeType": "name", "rawValue": "MARYAM RAHIMI", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null, "sourcePage": 1, "sourceQuote": "MARYAM RAHIMI", "sourceLocatorStatus": "verified" },
+    { "id": "f-name-b", "documentId": "doc-b", "attributeType": "name", "rawValue": "John Smith", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null, "sourcePage": 1, "sourceQuote": "John Smith", "sourceLocatorStatus": "verified" },
+    { "id": "f-name-c", "documentId": "doc-c", "attributeType": "name", "rawValue": "MARYAM RAHIMI", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null, "sourcePage": 1, "sourceQuote": "MARYAM RAHIMI", "sourceLocatorStatus": "verified" },
+    { "id": "f-name-bank", "documentId": "doc-bank", "attributeType": "name", "rawValue": "MARYAM RAHIMI", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null, "sourcePage": 1, "sourceQuote": "MARYAM RAHIMI", "sourceLocatorStatus": "verified" },
+    { "id": "f-dob-a", "documentId": "doc-a", "attributeType": "dob", "rawValue": "1990-03-21", "calendarSystem": "gregorian", "identifierType": null, "relationshipRole": null, "relationshipPerson": null, "sourcePage": 1, "sourceQuote": "DOB 1990-03-21", "sourceLocatorStatus": "verified" },
+    { "id": "f-dob-c", "documentId": "doc-c", "attributeType": "dob", "rawValue": "1991-03-21", "calendarSystem": "gregorian", "identifierType": null, "relationshipRole": null, "relationshipPerson": null, "sourcePage": 1, "sourceQuote": "DOB 1991-03-21", "sourceLocatorStatus": "verified" },
+    { "id": "f-passport-a", "documentId": "doc-a", "attributeType": "document_id", "rawValue": "P1234567", "calendarSystem": null, "identifierType": "passport", "relationshipRole": null, "relationshipPerson": null, "sourcePage": 1, "sourceQuote": "Passport P1234567", "sourceLocatorStatus": "verified" },
+    { "id": "f-passport-c", "documentId": "doc-c", "attributeType": "document_id", "rawValue": "P7654321", "calendarSystem": null, "identifierType": "passport", "relationshipRole": null, "relationshipPerson": null, "sourcePage": 1, "sourceQuote": "Passport P7654321", "sourceLocatorStatus": "verified" },
+    { "id": "f-rel-a", "documentId": "doc-a", "attributeType": "relationship", "rawValue": "father: Ahmad Rahimi", "calendarSystem": null, "identifierType": null, "relationshipRole": "father", "relationshipPerson": "Ahmad Rahimi", "sourcePage": 1, "sourceQuote": "Father Ahmad Rahimi", "sourceLocatorStatus": "verified" },
+    { "id": "f-rel-c", "documentId": "doc-c", "attributeType": "relationship", "rawValue": "sibling: Ahmad Rahimi", "calendarSystem": null, "identifierType": null, "relationshipRole": "sibling", "relationshipPerson": "Ahmad Rahimi", "sourcePage": 1, "sourceQuote": "Brother Ahmad Rahimi", "sourceLocatorStatus": "verified" },
+    { "id": "f-expiry", "documentId": "doc-a", "attributeType": "document_expiry", "rawValue": "2020-01-01", "calendarSystem": "gregorian", "identifierType": null, "relationshipRole": null, "relationshipPerson": null, "sourcePage": 1, "sourceQuote": "Expiry 2020-01-01", "sourceLocatorStatus": "verified" },
+    { "id": "f-statement-date", "documentId": "doc-bank", "attributeType": "document_date", "rawValue": "2025-01-01", "calendarSystem": "gregorian", "identifierType": null, "relationshipRole": null, "relationshipPerson": null, "sourcePage": 1, "sourceQuote": "Statement date 2025-01-01", "sourceLocatorStatus": "verified" },
+    { "id": "f-signature", "documentId": "doc-bank", "attributeType": "signature", "rawValue": "Signature missing", "calendarSystem": null, "identifierType": null, "relationshipRole": null, "relationshipPerson": null, "sourcePage": 1, "sourceQuote": "Signature missing", "sourceLocatorStatus": "verified" }
+  ],
+  "expected": [
+    { "ruleId": "missing_required_item", "documentId": null },
+    { "ruleId": "document_processing_failed", "documentId": "doc-fail" },
+    { "ruleId": "name_mismatch", "documentId": "doc-a" },
+    { "ruleId": "name_mismatch", "documentId": "doc-b" },
+    { "ruleId": "name_mismatch", "documentId": "doc-b" },
+    { "ruleId": "dob_conflict", "documentId": "doc-a" },
+    { "ruleId": "document_identifier_conflict", "documentId": "doc-a" },
+    { "ruleId": "relationship_conflict", "documentId": "doc-a" },
+    { "ruleId": "document_expired", "documentId": "doc-a" },
+    { "ruleId": "financial_document_stale", "documentId": "doc-bank" },
+    { "ruleId": "signature_missing", "documentId": "doc-bank" }
+  ]
+}

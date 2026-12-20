@@ -11,6 +11,7 @@ export const ERROR_CODES = [
   "TOO_MANY_PAGES",
   "DUPLICATE_DOCUMENT",
   "CORRUPT_PDF",
+  "ENCRYPTED_PDF",
   "EMPTY_TEXT",
   "NO_DOCUMENTS",
   "RUN_IN_PROGRESS",
@@ -25,24 +26,27 @@ export const ERROR_CODES = [
   "STORAGE_ERROR",
   "DB_ERROR",
   "NO_OP_TRANSITION",
+  "RATE_LIMITED",
+  "PLAN_LIMIT_REACHED",
   "UNAUTHENTICATED",
   "NOT_FOUND",
   "VALIDATION_ERROR",
   "UNKNOWN",
-] as const;
+] as const
 
-export type ErrorCode = (typeof ERROR_CODES)[number];
+export type ErrorCode = (typeof ERROR_CODES)[number]
 
 export interface ErrorCatalogEntry {
-  readonly status: number;
-  readonly message: string;
-  readonly retryable: boolean;
+  readonly status: number
+  readonly message: string
+  readonly retryable: boolean
 }
 
 export const ERROR_CATALOG: Record<ErrorCode, ErrorCatalogEntry> = {
   UNSUPPORTED_FILE_TYPE: {
     status: 415,
-    message: "This file type is not supported. Upload a PDF, TXT, PNG, or JPG file.",
+    message:
+      "This file type is not supported. Upload a PDF, TXT, PNG, or JPG file.",
     retryable: false,
   },
   FILE_TOO_LARGE: {
@@ -68,6 +72,12 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCatalogEntry> = {
   CORRUPT_PDF: {
     status: 422,
     message: "The PDF could not be read. Replace the file and try again.",
+    retryable: false,
+  },
+  ENCRYPTED_PDF: {
+    status: 422,
+    message:
+      "Password-protected PDFs cannot be prepared. Upload an unlocked copy.",
     retryable: false,
   },
   EMPTY_TEXT: {
@@ -112,7 +122,8 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCatalogEntry> = {
   },
   MODEL_TRUNCATED: {
     status: 502,
-    message: "The model response was truncated before it was complete. Retry this document.",
+    message:
+      "The model response was truncated before it was complete. Retry this document.",
     retryable: true,
   },
   MODEL_DOCUMENT_ID_MISMATCH: {
@@ -122,7 +133,8 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCatalogEntry> = {
   },
   EXPLANATION_REJECTED: {
     status: 422,
-    message: "The generated summary cited unsupported evidence and was rejected.",
+    message:
+      "The generated summary cited unsupported evidence and was rejected.",
     retryable: false,
   },
   STORAGE_ERROR: {
@@ -138,6 +150,16 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCatalogEntry> = {
   NO_OP_TRANSITION: {
     status: 409,
     message: "The candidate is already in that review state.",
+    retryable: false,
+  },
+  RATE_LIMITED: {
+    status: 429,
+    message: "Too many requests. Wait a moment and try again.",
+    retryable: true,
+  },
+  PLAN_LIMIT_REACHED: {
+    status: 403,
+    message: "The active case limit for this workspace has been reached.",
     retryable: false,
   },
   UNAUTHENTICATED: {
@@ -160,58 +182,58 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCatalogEntry> = {
     message: "Something went wrong. Try again.",
     retryable: false,
   },
-};
+}
 
 /** JSON-serializable details attached to an error response. */
-export type ErrorDetails = Record<string, unknown>;
+export type ErrorDetails = Record<string, unknown>
 
 export interface AppErrorOptions {
   /** Overrides the catalog message with a more specific, still safe message. */
-  readonly message?: string;
-  readonly details?: ErrorDetails;
-  readonly cause?: unknown;
+  readonly message?: string
+  readonly details?: ErrorDetails
+  readonly cause?: unknown
 }
 
 export class AppError extends Error {
-  readonly code: ErrorCode;
-  readonly status: number;
-  readonly retryable: boolean;
-  readonly details?: ErrorDetails;
+  readonly code: ErrorCode
+  readonly status: number
+  readonly retryable: boolean
+  readonly details?: ErrorDetails
 
   constructor(code: ErrorCode, options: AppErrorOptions = {}) {
-    const entry = ERROR_CATALOG[code];
-    super(options.message ?? entry.message, { cause: options.cause });
-    this.name = "AppError";
-    this.code = code;
-    this.status = entry.status;
-    this.retryable = entry.retryable;
-    this.details = options.details;
+    const entry = ERROR_CATALOG[code]
+    super(options.message ?? entry.message, { cause: options.cause })
+    this.name = "AppError"
+    this.code = code
+    this.status = entry.status
+    this.retryable = entry.retryable
+    this.details = options.details
   }
 }
 
 export interface ErrorBody {
   readonly error: {
-    readonly code: ErrorCode;
-    readonly message: string;
-    readonly details?: ErrorDetails;
-  };
+    readonly code: ErrorCode
+    readonly message: string
+    readonly details?: ErrorDetails
+  }
 }
 
 export function isAppError(value: unknown): value is AppError {
-  return value instanceof AppError;
+  return value instanceof AppError
 }
 
 export function toAppError(value: unknown): AppError {
-  return isAppError(value) ? value : new AppError("UNKNOWN", { cause: value });
+  return isAppError(value) ? value : new AppError("UNKNOWN", { cause: value })
 }
 
 export function toErrorBody(error: unknown): ErrorBody {
-  const appError = toAppError(error);
+  const appError = toAppError(error)
   return {
     error: {
       code: appError.code,
       message: appError.message,
       ...(appError.details ? { details: appError.details } : {}),
     },
-  };
+  }
 }

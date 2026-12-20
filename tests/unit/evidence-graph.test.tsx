@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest"
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { EvidenceGraph } from "@/components/workspace/evidence-graph"
@@ -36,10 +42,7 @@ interface MockReactFlowProps {
       (props: { readonly data: Record<string, unknown> }) => React.ReactNode
     >
   >
-  readonly onEdgeClick?: (
-    event: unknown,
-    edge: MockFlowEdge
-  ) => void
+  readonly onEdgeClick?: (event: unknown, edge: MockFlowEdge) => void
 }
 
 const { flowProps } = vi.hoisted(() => ({
@@ -112,6 +115,8 @@ function makeDocument(
     error_code: null,
     error_message: null,
     extraction_run_id: "run-1",
+    checklist_item_id: null,
+    upload_source: "consultant",
     created_at: "2026-12-18T09:00:00.000Z",
     updated_at: "2026-12-18T09:01:00.000Z",
     ...overrides,
@@ -177,15 +182,25 @@ const documentC = makeDocument("document-mention-c", "D9-school-record.pdf")
 const mentionA = makeMention("mention-a", documentA.filename)
 const mentionB = makeMention("mention-b", documentB.filename)
 const mentionC = makeMention("mention-c", documentC.filename)
-const needsReviewCandidate = makeCandidate("candidate-needs-review", "mention-a", "mention-b", {
-  reviewStatus: "needs_review",
-  rankingScore: 18,
-})
-const acceptedCandidate = makeCandidate("candidate-accepted", "mention-a", "mention-c", {
-  reviewStatus: "accepted_by_reviewer",
-  rankingScore: 34,
-  reviewLabel: "high_support_needs_review",
-})
+const needsReviewCandidate = makeCandidate(
+  "candidate-needs-review",
+  "mention-a",
+  "mention-b",
+  {
+    reviewStatus: "needs_review",
+    rankingScore: 18,
+  }
+)
+const acceptedCandidate = makeCandidate(
+  "candidate-accepted",
+  "mention-a",
+  "mention-c",
+  {
+    reviewStatus: "accepted_by_reviewer",
+    rankingScore: 34,
+    reviewLabel: "high_support_needs_review",
+  }
+)
 
 describe("EvidenceGraph", () => {
   it("shows an accessible empty state", () => {
@@ -300,9 +315,7 @@ describe("EvidenceGraph", () => {
         .map((edge) => edge.id)
     ).toEqual(["candidate-candidate-accepted"])
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "candidate-accepted" })
-    )
+    fireEvent.click(screen.getByRole("button", { name: "candidate-accepted" }))
     expect(onSelectCandidate).toHaveBeenCalledWith("candidate-accepted")
   })
 
@@ -348,9 +361,8 @@ describe("EvidenceGraph", () => {
     )
 
     expect(
-      flowProps
-        .at(-1)
-        ?.nodes.find((node) => node.id === "mention-a")?.data.isSelected
+      flowProps.at(-1)?.nodes.find((node) => node.id === "mention-a")?.data
+        .isSelected
     ).toBe(true)
 
     const filterGroup = screen.getByRole("group", {
@@ -377,9 +389,8 @@ describe("EvidenceGraph", () => {
 
     fireEvent.click(within(filterGroup).getByRole("button", { name: "All" }))
     expect(
-      flowProps
-        .at(-1)
-        ?.nodes.find((node) => node.id === "mention-a")?.data.isSelected
+      flowProps.at(-1)?.nodes.find((node) => node.id === "mention-a")?.data
+        .isSelected
     ).toBe(true)
     expect(
       screen.queryByText("Selected link is hidden by this filter.")
@@ -428,9 +439,7 @@ describe("EvidenceGraph", () => {
         name: "Show full details: John Smith — D7",
       })
     ).toBeVisible()
-    expect(
-      screen.getAllByRole("button", { name: /Show full/ }).length
-    ).toBe(4)
+    expect(screen.getAllByRole("button", { name: /Show full/ }).length).toBe(4)
   })
 
   it("keeps full long node values available while truncating their visual labels", () => {

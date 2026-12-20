@@ -14,22 +14,22 @@
  * evidence-grade and will not be used as strong evidence by reconciliation).
  */
 
-import { z } from "zod";
+import { z } from "zod"
 
 import {
   EXPLANATION_SCHEMA_VERSION,
   EXTRACTION_SCHEMA_VERSION,
   MAX_FACTS_PER_MENTION,
   MAX_MENTIONS_PER_DOCUMENT,
-} from "@/lib/constants";
-import { AppError } from "@/lib/errors";
-import type { PreparedPageKind } from "@/lib/ingestion/types";
+} from "@/lib/constants"
+import { AppError } from "@/lib/errors"
+import type { PreparedPageKind } from "@/lib/ingestion/types"
 import type {
   AmbiguityStatus,
   AttributeType,
   MentionExtractionStatus,
   SourceLocatorStatus,
-} from "@/lib/supabase/database.types";
+} from "@/lib/supabase/database.types"
 
 // ---------------------------------------------------------------------------
 // JSON Schema for Fireworks `response_format` (strict contract for the model)
@@ -73,6 +73,9 @@ export const EXTRACTION_JSON_SCHEMA: Record<string, unknown> = {
                     "alias",
                     "dob",
                     "document_id",
+                    "document_expiry",
+                    "document_date",
+                    "signature",
                     "place",
                     "relationship",
                     "other",
@@ -81,12 +84,23 @@ export const EXTRACTION_JSON_SCHEMA: Record<string, unknown> = {
                 raw_value: { type: "string" },
                 source_page: { type: "integer" },
                 source_quote: { type: "string" },
-                source_locator_status: { enum: ["verified", "approximate", "unavailable"] },
-                ambiguity_status: { enum: ["none", "ambiguous", "partial", "not_found"] },
+                source_locator_status: {
+                  enum: ["verified", "approximate", "unavailable"],
+                },
+                ambiguity_status: {
+                  enum: ["none", "ambiguous", "partial", "not_found"],
+                },
                 calendar_system: { enum: ["gregorian", "jalali", "unknown"] },
                 identifier_type: { enum: ["passport", "national_id", "other"] },
                 relationship_role: {
-                  enum: ["father", "mother", "spouse", "child", "sibling", "other"],
+                  enum: [
+                    "father",
+                    "mother",
+                    "spouse",
+                    "child",
+                    "sibling",
+                    "other",
+                  ],
                 },
                 relationship_person: { type: "string" },
               },
@@ -96,7 +110,7 @@ export const EXTRACTION_JSON_SCHEMA: Record<string, unknown> = {
       },
     },
   },
-};
+}
 
 // ---------------------------------------------------------------------------
 // Tolerant Zod parser (accepts minor model drift; structure is still required)
@@ -113,22 +127,30 @@ export const extractionFactSchema = z.object({
   identifier_type: z.string().nullable().optional(),
   relationship_role: z.string().nullable().optional(),
   relationship_person: z.string().nullable().optional(),
-});
+})
 
 export const extractionPersonSchema = z.object({
   mention_key: z.string().nullable().optional(),
   role_in_document: z.string().nullable().optional(),
   display_name: z.string().nullable().optional(),
   extraction_status: z.string().nullable().optional(),
-  facts: z.array(extractionFactSchema).max(MAX_FACTS_PER_MENTION * 2).nullable().optional(),
-});
+  facts: z
+    .array(extractionFactSchema)
+    .max(MAX_FACTS_PER_MENTION * 2)
+    .nullable()
+    .optional(),
+})
 
 export const extractionResultSchema = z.object({
   document_id: z.string(),
-  people: z.array(extractionPersonSchema).max(MAX_MENTIONS_PER_DOCUMENT).nullable().optional(),
-});
+  people: z
+    .array(extractionPersonSchema)
+    .max(MAX_MENTIONS_PER_DOCUMENT)
+    .nullable()
+    .optional(),
+})
 
-export type RawExtractionResult = z.infer<typeof extractionResultSchema>;
+export type RawExtractionResult = z.infer<typeof extractionResultSchema>
 
 // ---------------------------------------------------------------------------
 // Coercion helpers (label synonyms + null tolerance)
@@ -163,6 +185,22 @@ const ATTRIBUTE_TYPE_SYNONYMS: Readonly<Record<string, AttributeType>> = {
   national_id: "document_id",
   national_id_number: "document_id",
   tazkira: "document_id",
+  document_expiry: "document_expiry",
+  expiry_date: "document_expiry",
+  passport_expiry: "document_expiry",
+  passport_expiry_date: "document_expiry",
+  date_of_expiry: "document_expiry",
+  valid_until: "document_expiry",
+  expiry: "document_expiry",
+  document_date: "document_date",
+  issue_date: "document_date",
+  date_of_issue: "document_date",
+  statement_date: "document_date",
+  document_issued: "document_date",
+  signature: "signature",
+  signature_status: "signature",
+  signature_present: "signature",
+  signed_status: "signature",
   place: "place",
   place_of_birth: "place",
   birth_place: "place",
@@ -173,113 +211,150 @@ const ATTRIBUTE_TYPE_SYNONYMS: Readonly<Record<string, AttributeType>> = {
   relationship_claim: "relationship",
   relation: "relationship",
   other: "other",
-};
+}
 
 function normalizeLabel(value: string): string {
   return value
     .trim()
     .toLowerCase()
-    .replace(/[\s-]+/g, "_");
+    .replace(/[\s-]+/g, "_")
 }
 
 function coerceAttributeType(value: string): AttributeType {
-  return ATTRIBUTE_TYPE_SYNONYMS[normalizeLabel(value)] ?? "other";
+  return ATTRIBUTE_TYPE_SYNONYMS[normalizeLabel(value)] ?? "other"
 }
 
-function coerceExtractionStatus(value: string | null | undefined): MentionExtractionStatus {
-  if (value === null || value === undefined) return "complete";
-  const label = normalizeLabel(value);
-  if (label === "complete" || label === "partial" || label === "ambiguous") return label;
-  return "partial";
+function coerceExtractionStatus(
+  value: string | null | undefined
+): MentionExtractionStatus {
+  if (value === null || value === undefined) return "complete"
+  const label = normalizeLabel(value)
+  if (label === "complete" || label === "partial" || label === "ambiguous")
+    return label
+  return "partial"
 }
 
-function coerceAmbiguityStatus(value: string | null | undefined): AmbiguityStatus {
-  if (value === null || value === undefined) return "none";
-  const label = normalizeLabel(value);
-  if (label === "none" || label === "ambiguous" || label === "partial" || label === "not_found") {
-    return label;
+function coerceAmbiguityStatus(
+  value: string | null | undefined
+): AmbiguityStatus {
+  if (value === null || value === undefined) return "none"
+  const label = normalizeLabel(value)
+  if (
+    label === "none" ||
+    label === "ambiguous" ||
+    label === "partial" ||
+    label === "not_found"
+  ) {
+    return label
   }
-  return "none";
+  return "none"
 }
 
 function coerceCalendarSystem(value: string | null | undefined): string | null {
-  if (value === null || value === undefined) return null;
-  const label = normalizeLabel(value);
-  if (label === "gregorian" || label === "jalali" || label === "unknown") return label;
-  if (label === "solar_hijri" || label === "persian" || label === "shamsi" || label === "hijri_shamsi") {
-    return "jalali";
+  if (value === null || value === undefined) return null
+  const label = normalizeLabel(value)
+  if (label === "gregorian" || label === "jalali" || label === "unknown")
+    return label
+  if (
+    label === "solar_hijri" ||
+    label === "persian" ||
+    label === "shamsi" ||
+    label === "hijri_shamsi"
+  ) {
+    return "jalali"
   }
-  return "unknown";
+  return "unknown"
 }
 
 function coerceIdentifierType(
   value: string | null | undefined,
-  attributeType: AttributeType,
+  attributeType: AttributeType
 ): string | null {
-  if (attributeType !== "document_id") return null;
-  if (value === null || value === undefined) return "other";
-  const label = normalizeLabel(value);
-  if (label === "passport" || label === "passport_number" || label === "travel_document") {
-    return "passport";
+  if (attributeType !== "document_id") return null
+  if (value === null || value === undefined) return "other"
+  const label = normalizeLabel(value)
+  if (
+    label === "passport" ||
+    label === "passport_number" ||
+    label === "travel_document"
+  ) {
+    return "passport"
   }
-  if (label === "national_id" || label === "national_id_number" || label === "tazkira") {
-    return "national_id";
+  if (
+    label === "national_id" ||
+    label === "national_id_number" ||
+    label === "tazkira"
+  ) {
+    return "national_id"
   }
-  return "other";
+  return "other"
 }
 
 function coerceRelationshipRole(
   value: string | null | undefined,
-  attributeType: AttributeType,
+  attributeType: AttributeType
 ): string | null {
-  if (attributeType !== "relationship") return null;
-  if (value === null || value === undefined) return "other";
-  const label = normalizeLabel(value);
-  if (label === "father" || label === "dad") return "father";
-  if (label === "mother" || label === "mom") return "mother";
-  if (label === "spouse" || label === "husband" || label === "wife") return "spouse";
-  if (label === "child" || label === "son" || label === "daughter") return "child";
-  if (label === "sibling" || label === "brother" || label === "sister") return "sibling";
-  return "other";
+  if (attributeType !== "relationship") return null
+  if (value === null || value === undefined) return "other"
+  const label = normalizeLabel(value)
+  if (label === "father" || label === "dad") return "father"
+  if (label === "mother" || label === "mom") return "mother"
+  if (label === "spouse" || label === "husband" || label === "wife")
+    return "spouse"
+  if (label === "child" || label === "son" || label === "daughter")
+    return "child"
+  if (label === "sibling" || label === "brother" || label === "sister")
+    return "sibling"
+  return "other"
 }
 
-function coerceSourcePage(value: number | string | null | undefined, pageCount: number): number | null {
-  let numeric: number | null = null;
+function coerceSourcePage(
+  value: number | string | null | undefined,
+  pageCount: number
+): number | null {
+  let numeric: number | null = null
   if (typeof value === "number") {
-    numeric = value;
+    numeric = value
   } else if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (/^\d+$/.test(trimmed)) numeric = Number(trimmed);
+    const trimmed = value.trim()
+    if (/^\d+$/.test(trimmed)) numeric = Number(trimmed)
   }
-  if (numeric === null || !Number.isInteger(numeric)) return null;
-  return numeric >= 1 && numeric <= pageCount ? numeric : null;
+  if (numeric === null || !Number.isInteger(numeric)) return null
+  return numeric >= 1 && numeric <= pageCount ? numeric : null
 }
 
 function coerceRawValue(value: string | number | null | undefined): string {
-  if (typeof value === "string") return value.trim();
-  if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  return "";
+  if (typeof value === "string") return value.trim()
+  if (typeof value === "number" && Number.isFinite(value)) return String(value)
+  return ""
 }
 
-function normalizeOptionalText(value: string | null | undefined, maxLength: number): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  if (trimmed.length === 0) return null;
-  return trimmed.slice(0, maxLength);
+function normalizeOptionalText(
+  value: string | null | undefined,
+  maxLength: number
+): string | null {
+  if (typeof value !== "string") return null
+  const trimmed = value.trim()
+  if (trimmed.length === 0) return null
+  return trimmed.slice(0, maxLength)
 }
 
-function uniqueMentionKey(base: string | null | undefined, usedKeys: Set<string>, fallback: string): string {
-  const trimmed = (base ?? "").trim();
-  const candidate = trimmed.length > 0 ? trimmed.slice(0, 40) : fallback;
+function uniqueMentionKey(
+  base: string | null | undefined,
+  usedKeys: Set<string>,
+  fallback: string
+): string {
+  const trimmed = (base ?? "").trim()
+  const candidate = trimmed.length > 0 ? trimmed.slice(0, 40) : fallback
   if (!usedKeys.has(candidate)) {
-    usedKeys.add(candidate);
-    return candidate;
+    usedKeys.add(candidate)
+    return candidate
   }
-  let suffix = 2;
-  while (usedKeys.has(`${candidate}_${suffix}`)) suffix += 1;
-  const unique = `${candidate}_${suffix}`;
-  usedKeys.add(unique);
-  return unique;
+  let suffix = 2
+  while (usedKeys.has(`${candidate}_${suffix}`)) suffix += 1
+  const unique = `${candidate}_${suffix}`
+  usedKeys.add(unique)
+  return unique
 }
 
 // ---------------------------------------------------------------------------
@@ -287,32 +362,36 @@ function uniqueMentionKey(base: string | null | undefined, usedKeys: Set<string>
 // ---------------------------------------------------------------------------
 
 export interface ValidatedFact {
-  readonly attributeType: AttributeType;
-  readonly rawValue: string;
-  readonly sourcePage: number | null;
-  readonly sourceQuote: string | null;
-  readonly sourceLocatorStatus: SourceLocatorStatus;
-  readonly ambiguityStatus: AmbiguityStatus;
-  readonly calendarSystem: string | null;
-  readonly identifierType: string | null;
-  readonly relationshipRole: string | null;
-  readonly relationshipPerson: string | null;
+  readonly attributeType: AttributeType
+  readonly rawValue: string
+  readonly sourcePage: number | null
+  readonly sourceQuote: string | null
+  readonly sourceLocatorStatus: SourceLocatorStatus
+  readonly ambiguityStatus: AmbiguityStatus
+  readonly calendarSystem: string | null
+  readonly identifierType: string | null
+  readonly relationshipRole: string | null
+  readonly relationshipPerson: string | null
   /** True when the fact has a raw value, valid page, non-empty quote and a usable locator. */
-  readonly evidenceGrade: boolean;
+  readonly evidenceGrade: boolean
 }
 
 export interface ValidatedMention {
-  readonly mentionKey: string;
-  readonly roleInDocument: string | null;
-  readonly displayName: string | null;
-  readonly extractionStatus: MentionExtractionStatus;
-  readonly facts: readonly ValidatedFact[];
+  readonly mentionKey: string
+  readonly roleInDocument: string | null
+  readonly displayName: string | null
+  readonly extractionStatus: MentionExtractionStatus
+  readonly facts: readonly ValidatedFact[]
 }
 
 function mentionRank(mention: ValidatedMention): number {
-  const evidenceFacts = mention.facts.filter((fact) => fact.evidenceGrade).length;
-  const hasName = mention.facts.some((fact) => fact.attributeType === "name") ? 1 : 0;
-  return evidenceFacts * 2 + hasName;
+  const evidenceFacts = mention.facts.filter(
+    (fact) => fact.evidenceGrade
+  ).length
+  const hasName = mention.facts.some((fact) => fact.attributeType === "name")
+    ? 1
+    : 0
+  return evidenceFacts * 2 + hasName
 }
 
 /**
@@ -323,38 +402,40 @@ function mentionRank(mention: ValidatedMention): number {
  * only the subject mention: most evidence-grade facts first, then a primary
  * `name` fact, then the earliest entry.
  */
-export function selectPrimaryMention(mentions: readonly ValidatedMention[]): ValidatedMention | null {
-  const first = mentions[0];
-  if (first === undefined) return null;
+export function selectPrimaryMention(
+  mentions: readonly ValidatedMention[]
+): ValidatedMention | null {
+  const first = mentions[0]
+  if (first === undefined) return null
 
-  let best = first;
-  let bestRank = mentionRank(best);
+  let best = first
+  let bestRank = mentionRank(best)
   for (const mention of mentions.slice(1)) {
-    const rank = mentionRank(mention);
+    const rank = mentionRank(mention)
     if (rank > bestRank) {
-      best = mention;
-      bestRank = rank;
+      best = mention
+      bestRank = rank
     }
   }
-  return best;
+  return best
 }
 
 export interface ValidatedExtraction {
-  readonly documentId: string;
-  readonly mentions: readonly ValidatedMention[];
-  readonly modelId: string;
+  readonly documentId: string
+  readonly mentions: readonly ValidatedMention[]
+  readonly modelId: string
 }
 
 export interface PostValidateContext {
-  readonly documentId: string;
-  readonly pageCount: number;
-  readonly modelId: string;
+  readonly documentId: string
+  readonly pageCount: number
+  readonly modelId: string
   /**
    * Kind of each prepared page (index 0 = page 1). Image pages always yield
    * `approximate` source locators: a model transcription cannot be verified
    * against a text layer (TDD §8.3).
    */
-  readonly pageKinds?: readonly PreparedPageKind[];
+  readonly pageKinds?: readonly PreparedPageKind[]
 }
 
 /**
@@ -364,86 +445,108 @@ export interface PostValidateContext {
  */
 export function postValidateExtraction(
   raw: unknown,
-  context: PostValidateContext,
+  context: PostValidateContext
 ): ValidatedExtraction {
-  const parsed = extractionResultSchema.safeParse(raw);
+  const parsed = extractionResultSchema.safeParse(raw)
   if (!parsed.success) {
     const issues = parsed.error.issues.slice(0, 8).map((issue) => ({
       path: issue.path.join("."),
       message: issue.message,
-    }));
-    const first = issues[0];
-    const hint = first !== undefined ? ` (${first.path.length > 0 ? first.path : "root"}: ${first.message})` : "";
+    }))
+    const first = issues[0]
+    const hint =
+      first !== undefined
+        ? ` (${first.path.length > 0 ? first.path : "root"}: ${first.message})`
+        : ""
     // Diagnostic only: paths and Zod messages — never model output or document text.
-    console.error("[extraction] schema validation failed", JSON.stringify({ documentId: context.documentId, issues }));
+    console.error(
+      "[extraction] schema validation failed",
+      JSON.stringify({ documentId: context.documentId, issues })
+    )
     throw new AppError("MODEL_SCHEMA_INVALID", {
       message: `The model response did not match the required schema${hint}.`,
       details: { issues },
-    });
+    })
   }
 
-  const result = parsed.data;
+  const result = parsed.data
   if (result.document_id !== context.documentId) {
     throw new AppError("MODEL_DOCUMENT_ID_MISMATCH", {
       details: { expected: context.documentId, received: result.document_id },
-    });
+    })
   }
 
-  const usedKeys = new Set<string>();
-  const mentions: ValidatedMention[] = (result.people ?? []).map((person, personIndex) => {
-    const mentionKey = uniqueMentionKey(person.mention_key, usedKeys, `p${String(personIndex + 1)}`);
+  const usedKeys = new Set<string>()
+  const mentions: ValidatedMention[] = (result.people ?? []).map(
+    (person, personIndex) => {
+      const mentionKey = uniqueMentionKey(
+        person.mention_key,
+        usedKeys,
+        `p${String(personIndex + 1)}`
+      )
 
-    const facts: ValidatedFact[] = [];
-    for (const fact of person.facts ?? []) {
-      const rawValue = coerceRawValue(fact.raw_value).slice(0, 300);
-      if (rawValue.length === 0) continue;
+      const facts: ValidatedFact[] = []
+      for (const fact of person.facts ?? []) {
+        const rawValue = coerceRawValue(fact.raw_value).slice(0, 300)
+        if (rawValue.length === 0) continue
 
-      const sourcePage = coerceSourcePage(fact.source_page, context.pageCount);
-      const quote = normalizeOptionalText(fact.source_quote ?? null, 500);
+        const sourcePage = coerceSourcePage(fact.source_page, context.pageCount)
+        const quote = normalizeOptionalText(fact.source_quote ?? null, 500)
 
-      let sourceLocatorStatus: SourceLocatorStatus = "unavailable";
-      if (sourcePage !== null && quote !== null) {
-        const label = fact.source_locator_status === null || fact.source_locator_status === undefined
-          ? "unavailable"
-          : normalizeLabel(fact.source_locator_status);
-        if (label === "verified" || label === "approximate") sourceLocatorStatus = label;
-        // Image/scan pages can never be "verified" against a text layer.
-        if (context.pageKinds?.[sourcePage - 1] === "image") sourceLocatorStatus = "approximate";
+        let sourceLocatorStatus: SourceLocatorStatus = "unavailable"
+        if (sourcePage !== null && quote !== null) {
+          const label =
+            fact.source_locator_status === null ||
+            fact.source_locator_status === undefined
+              ? "unavailable"
+              : normalizeLabel(fact.source_locator_status)
+          if (label === "verified" || label === "approximate")
+            sourceLocatorStatus = label
+          // Image/scan pages can never be "verified" against a text layer.
+          if (context.pageKinds?.[sourcePage - 1] === "image")
+            sourceLocatorStatus = "approximate"
+        }
+
+        const attributeType = coerceAttributeType(fact.attribute_type)
+        const identifierType = coerceIdentifierType(
+          fact.identifier_type,
+          attributeType
+        )
+        const relationshipRole = coerceRelationshipRole(
+          fact.relationship_role,
+          attributeType
+        )
+        const relationshipPerson =
+          attributeType === "relationship"
+            ? normalizeOptionalText(fact.relationship_person ?? null, 200)
+            : null
+
+        facts.push({
+          attributeType,
+          rawValue,
+          sourcePage,
+          sourceQuote: quote,
+          sourceLocatorStatus,
+          ambiguityStatus: coerceAmbiguityStatus(fact.ambiguity_status),
+          calendarSystem: coerceCalendarSystem(fact.calendar_system),
+          identifierType,
+          relationshipRole,
+          relationshipPerson,
+          evidenceGrade: sourceLocatorStatus !== "unavailable",
+        })
       }
 
-      const attributeType = coerceAttributeType(fact.attribute_type);
-      const identifierType = coerceIdentifierType(fact.identifier_type, attributeType);
-      const relationshipRole = coerceRelationshipRole(fact.relationship_role, attributeType);
-      const relationshipPerson =
-        attributeType === "relationship"
-          ? normalizeOptionalText(fact.relationship_person ?? null, 200)
-          : null;
-
-      facts.push({
-        attributeType,
-        rawValue,
-        sourcePage,
-        sourceQuote: quote,
-        sourceLocatorStatus,
-        ambiguityStatus: coerceAmbiguityStatus(fact.ambiguity_status),
-        calendarSystem: coerceCalendarSystem(fact.calendar_system),
-        identifierType,
-        relationshipRole,
-        relationshipPerson,
-        evidenceGrade: sourceLocatorStatus !== "unavailable",
-      });
+      return {
+        mentionKey,
+        roleInDocument: normalizeOptionalText(person.role_in_document, 120),
+        displayName: normalizeOptionalText(person.display_name, 200),
+        extractionStatus: coerceExtractionStatus(person.extraction_status),
+        facts,
+      }
     }
+  )
 
-    return {
-      mentionKey,
-      roleInDocument: normalizeOptionalText(person.role_in_document, 120),
-      displayName: normalizeOptionalText(person.display_name, 200),
-      extractionStatus: coerceExtractionStatus(person.extraction_status),
-      facts,
-    };
-  });
-
-  const primaryMention = selectPrimaryMention(mentions);
+  const primaryMention = selectPrimaryMention(mentions)
   if (mentions.length > 1) {
     // Diagnostics only: counts and keys — never document text.
     console.info(
@@ -452,15 +555,15 @@ export function postValidateExtraction(
         documentId: context.documentId,
         kept: primaryMention?.mentionKey ?? null,
         droppedCount: mentions.length - 1,
-      }),
-    );
+      })
+    )
   }
 
   return {
     documentId: context.documentId,
     mentions: primaryMention === null ? [] : [primaryMention],
     modelId: context.modelId,
-  };
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -484,7 +587,7 @@ export const EXPLANATION_JSON_SCHEMA: Record<string, unknown> = {
     unresolved_questions: { type: "array", items: { type: "string" } },
     explanation: { type: "string" },
   },
-};
+}
 
 export const explanationResultSchema = z.object({
   summary: z.string(),
@@ -492,17 +595,18 @@ export const explanationResultSchema = z.object({
   conflicting_fact_ids: z.array(z.string()).nullable().optional(),
   unresolved_questions: z.array(z.string()).nullable().optional(),
   explanation: z.string(),
-});
+})
 
-export type RawExplanationResult = z.infer<typeof explanationResultSchema>;
+export type RawExplanationResult = z.infer<typeof explanationResultSchema>
 
-export { EXTRACTION_SCHEMA_VERSION, EXPLANATION_SCHEMA_VERSION };
+export { EXTRACTION_SCHEMA_VERSION, EXPLANATION_SCHEMA_VERSION }
 
 // ---------------------------------------------------------------------------
 // Adversarial cross-examination contract (`cross_examination_schema_v1`)
 // ---------------------------------------------------------------------------
 
-export const CROSS_EXAMINATION_SCHEMA_VERSION = "cross_examination_schema_v1" as const;
+export const CROSS_EXAMINATION_SCHEMA_VERSION =
+  "cross_examination_schema_v1" as const
 
 export const CROSS_EXAMINATION_JSON_SCHEMA: Record<string, unknown> = {
   type: "object",
@@ -517,13 +621,183 @@ export const CROSS_EXAMINATION_JSON_SCHEMA: Record<string, unknown> = {
       uniqueItems: true,
     },
   },
-};
+}
 
 export const crossExaminationArgumentSchema = z
   .object({
     summary: z.string().min(1).max(600),
     fact_ids: z.array(z.string().min(1)).min(1),
   })
-  .strict();
+  .strict()
 
-export type RawCrossExaminationArgument = z.infer<typeof crossExaminationArgumentSchema>;
+export type RawCrossExaminationArgument = z.infer<
+  typeof crossExaminationArgumentSchema
+>
+
+// ---------------------------------------------------------------------------
+// Intake summary contract (`intake_summary_schema_v1`)
+// ---------------------------------------------------------------------------
+
+export const INTAKE_SUMMARY_SCHEMA_VERSION = "intake_summary_schema_v1" as const
+
+export const INTAKE_SUMMARY_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "overview",
+    "key_facts",
+    "follow_up_questions",
+    "cited_question_keys",
+  ],
+  properties: {
+    overview: { type: "string", minLength: 1, maxLength: 700 },
+    key_facts: {
+      type: "array",
+      minItems: 1,
+      maxItems: 8,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["label", "value", "question_keys"],
+        properties: {
+          label: { type: "string", minLength: 1, maxLength: 80 },
+          value: { type: "string", minLength: 1, maxLength: 240 },
+          question_keys: {
+            type: "array",
+            minItems: 1,
+            maxItems: 3,
+            items: { type: "string" },
+          },
+        },
+      },
+    },
+    follow_up_questions: {
+      type: "array",
+      maxItems: 5,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["question", "reason", "question_keys"],
+        properties: {
+          question: { type: "string", minLength: 1, maxLength: 300 },
+          reason: { type: "string", minLength: 1, maxLength: 300 },
+          question_keys: {
+            type: "array",
+            minItems: 1,
+            maxItems: 3,
+            items: { type: "string" },
+          },
+        },
+      },
+    },
+    cited_question_keys: {
+      type: "array",
+      minItems: 1,
+      maxItems: 20,
+      items: { type: "string" },
+    },
+  },
+}
+
+
+// ---------------------------------------------------------------------------
+// Smart Document Sorter (`document_sort_schema_v1`)
+// ---------------------------------------------------------------------------
+
+export const DOCUMENT_SORT_SCHEMA_VERSION = "document_sort_schema_v1" as const
+
+export const DOCUMENT_SORT_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["checklist_item_id", "confidence", "document_type", "reason"],
+  properties: {
+    checklist_item_id: { type: "string" },
+    confidence: { type: "number", minimum: 0, maximum: 1 },
+    document_type: { type: "string" },
+    reason: { type: "string", maxLength: 300 },
+  },
+}
+
+
+// ---------------------------------------------------------------------------
+// Ask the Case (`case_answer_schema_v1`)
+// ---------------------------------------------------------------------------
+
+export const CASE_ANSWER_SCHEMA_VERSION = "case_answer_schema_v1" as const
+
+export const CASE_ANSWER_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["status", "answer", "citation_ids"],
+  properties: {
+    status: { enum: ["answered", "insufficient_evidence"] },
+    answer: { type: "string", minLength: 1, maxLength: 1200 },
+    citation_ids: {
+      type: "array",
+      maxItems: 8,
+      items: { type: "string" },
+    },
+  },
+}
+
+
+// ---------------------------------------------------------------------------
+// Adaptive intake follow-ups (`intake_follow_up_schema_v1`)
+// ---------------------------------------------------------------------------
+
+export const INTAKE_FOLLOW_UP_SCHEMA_VERSION =
+  "intake_follow_up_schema_v1" as const
+
+export const INTAKE_FOLLOW_UP_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["follow_ups", "cited_question_keys"],
+  properties: {
+    follow_ups: {
+      type: "array",
+      maxItems: 3,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["question", "reason", "question_keys"],
+        properties: {
+          question: { type: "string", minLength: 1, maxLength: 300 },
+          reason: { type: "string", minLength: 1, maxLength: 300 },
+          question_keys: {
+            type: "array",
+            minItems: 1,
+            maxItems: 2,
+            items: { type: "string" },
+          },
+        },
+      },
+    },
+    cited_question_keys: {
+      type: "array",
+      maxItems: 10,
+      items: { type: "string" },
+    },
+  },
+}
+
+
+// ---------------------------------------------------------------------------
+// Pre-submission Red Team (`red_team_argument_schema_v1`)
+// ---------------------------------------------------------------------------
+
+export const RED_TEAM_ARGUMENT_SCHEMA_VERSION =
+  "red_team_argument_schema_v1" as const
+
+export const RED_TEAM_ARGUMENT_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["summary", "citation_ids"],
+  properties: {
+    summary: { type: "string", minLength: 1, maxLength: 600 },
+    citation_ids: {
+      type: "array",
+      maxItems: 8,
+      items: { type: "string" },
+    },
+  },
+}

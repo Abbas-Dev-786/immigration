@@ -7,6 +7,7 @@ import "server-only";
 import { AppError } from "@/lib/errors";
 import type { TypedSupabaseClient } from "@/lib/supabase/types";
 import type { AttributeFactRow, PersonMentionRow } from "@/lib/supabase/database.types";
+import type { MentionWithFacts } from "@/lib/types";
 
 export interface MentionWithFactRows {
   readonly mention: PersonMentionRow;
@@ -65,5 +66,26 @@ export async function listCaseMentionsWithFacts(
   return mentions.map((mention) => ({
     mention,
     facts: factsByMention.get(mention.id) ?? [],
+  }));
+}
+
+
+/** Adds document labels to mention rows for view models and grounded AI context. */
+export function toMentionWithFacts(
+  rows: readonly MentionWithFactRows[],
+  documents: readonly { readonly id: string; readonly filename: string }[],
+): MentionWithFacts[] {
+  const documentNameById = new Map(
+    documents.map((document) => [document.id, document.filename] as const),
+  );
+  return rows.map((row) => ({
+    id: row.mention.id,
+    documentId: row.mention.document_id,
+    documentFilename: documentNameById.get(row.mention.document_id) ?? "",
+    mentionKey: row.mention.mention_key,
+    roleInDocument: row.mention.role_in_document,
+    displayName: row.mention.display_name,
+    extractionStatus: row.mention.extraction_status,
+    facts: [...row.facts],
   }));
 }

@@ -3,64 +3,67 @@
  * Route Handler (producer) and the `useProcessRun` client hook (consumer).
  */
 
-import type { RunMode, RunStatus } from "@/lib/supabase/database.types";
+import type { RunMode, RunStatus } from "@/lib/supabase/database.types"
 
 export interface RunStartedEvent {
-  readonly type: "run_started";
-  readonly runId: string;
-  readonly mode: RunMode;
-  readonly documentCount: number;
-  readonly modelId: string;
-  readonly concurrencyLimit: number;
+  readonly type: "run_started"
+  readonly runId: string
+  readonly mode: RunMode
+  readonly documentCount: number
+  readonly modelId: string
+  readonly concurrencyLimit: number
 }
 
 export interface DocumentStartedEvent {
-  readonly type: "document_started";
-  readonly documentId: string;
-  readonly filename: string;
+  readonly type: "document_started"
+  readonly documentId: string
+  readonly filename: string
 }
 
 export interface DocumentCompletedEvent {
-  readonly type: "document_completed";
-  readonly documentId: string;
-  readonly filename: string;
-  readonly durationMs: number;
-  readonly mentions: number;
-  readonly facts: number;
+  readonly type: "document_completed"
+  readonly documentId: string
+  readonly filename: string
+  readonly durationMs: number
+  readonly mentions: number
+  readonly facts: number
 }
 
 export interface DocumentFailedEvent {
-  readonly type: "document_failed";
-  readonly documentId: string;
-  readonly filename: string;
-  readonly errorCode: string;
-  readonly errorMessage: string;
-  readonly retryable: boolean;
+  readonly type: "document_failed"
+  readonly documentId: string
+  readonly filename: string
+  readonly errorCode: string
+  readonly errorMessage: string
+  readonly retryable: boolean
 }
 
 export interface StageEvent {
-  readonly type: "stage";
-  readonly stage: "reconcile" | "explain";
+  readonly type: "stage"
+  readonly stage: "reconcile" | "explain" | "qa"
 }
 
-export type TerminalRunStatus = Extract<RunStatus, "completed" | "partial" | "failed">;
+export type TerminalRunStatus = Extract<
+  RunStatus,
+  "completed" | "partial" | "failed"
+>
 
 export interface RunCompletedEvent {
-  readonly type: "run_completed";
-  readonly runId: string;
-  readonly status: TerminalRunStatus;
-  readonly durationMs: number;
-  readonly documentsCompleted: number;
-  readonly documentsFailed: number;
-  readonly candidates: number;
-  readonly conflicts: number;
-  readonly explanationsValid: number;
+  readonly type: "run_completed"
+  readonly runId: string
+  readonly status: TerminalRunStatus
+  readonly durationMs: number
+  readonly documentsCompleted: number
+  readonly documentsFailed: number
+  readonly candidates: number
+  readonly conflicts: number
+  readonly explanationsValid: number
 }
 
 export interface RunErrorEvent {
-  readonly type: "run_error";
-  readonly code: string;
-  readonly message: string;
+  readonly type: "run_error"
+  readonly code: string
+  readonly message: string
 }
 
 export type RunStreamEvent =
@@ -70,11 +73,11 @@ export type RunStreamEvent =
   | DocumentFailedEvent
   | StageEvent
   | RunCompletedEvent
-  | RunErrorEvent;
+  | RunErrorEvent
 
 /** Serializes one event as an SSE frame. */
 export function formatSseEvent(event: RunStreamEvent): string {
-  return `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
+  return `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`
 }
 
 const RUN_EVENT_TYPES: ReadonlySet<string> = new Set<RunStreamEvent["type"]>([
@@ -85,23 +88,27 @@ const RUN_EVENT_TYPES: ReadonlySet<string> = new Set<RunStreamEvent["type"]>([
   "stage",
   "run_completed",
   "run_error",
-]);
+])
 
 /**
  * Lightweight runtime guard for a parsed SSE payload. Returns the event when it
  * looks like a known run event, otherwise `null`.
  */
 export function parseRunStreamEvent(data: string): RunStreamEvent | null {
-  let parsed: unknown;
+  let parsed: unknown
   try {
-    parsed = JSON.parse(data) as unknown;
+    parsed = JSON.parse(data) as unknown
   } catch {
-    return null;
+    return null
   }
 
-  if (typeof parsed !== "object" || parsed === null) return null;
-  const candidate = parsed as { type?: unknown };
-  if (typeof candidate.type !== "string" || !RUN_EVENT_TYPES.has(candidate.type)) return null;
+  if (typeof parsed !== "object" || parsed === null) return null
+  const candidate = parsed as { type?: unknown }
+  if (
+    typeof candidate.type !== "string" ||
+    !RUN_EVENT_TYPES.has(candidate.type)
+  )
+    return null
 
-  return parsed as RunStreamEvent;
+  return parsed as RunStreamEvent
 }

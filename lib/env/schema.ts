@@ -5,9 +5,10 @@
  * See `plans/02-architecture-and-contracts.md` §2 for the authoritative list.
  */
 
-import { z } from "zod";
+import { z } from "zod"
 
-export const DEFAULT_FIREWORKS_BASE_URL = "https://api.fireworks.ai/inference/v1";
+export const DEFAULT_FIREWORKS_BASE_URL =
+  "https://api.fireworks.ai/inference/v1"
 
 /**
  * Reads an optional integer from an environment string, applying bounds and a
@@ -15,14 +16,14 @@ export const DEFAULT_FIREWORKS_BASE_URL = "https://api.fireworks.ai/inference/v1
  */
 function envInteger(min: number, max: number, fallback: number) {
   return z.preprocess((value: unknown): unknown => {
-    if (value === undefined || value === null) return undefined;
+    if (value === undefined || value === null) return undefined
     if (typeof value === "string") {
-      const trimmed = value.trim();
-      if (trimmed === "") return undefined;
-      return Number(trimmed);
+      const trimmed = value.trim()
+      if (trimmed === "") return undefined
+      return Number(trimmed)
     }
-    return value;
-  }, z.number().int().min(min).max(max).default(fallback));
+    return value
+  }, z.number().int().min(min).max(max).default(fallback))
 }
 
 export const publicEnvSchema = z.object({
@@ -33,9 +34,9 @@ export const publicEnvSchema = z.object({
     .string()
     .trim()
     .min(1, "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is required."),
-});
+})
 
-export type PublicEnv = z.infer<typeof publicEnvSchema>;
+export type PublicEnv = z.infer<typeof publicEnvSchema>
 
 export const serverEnvSchema = z.object({
   // Fireworks (server-only)
@@ -67,36 +68,51 @@ export const serverEnvSchema = z.object({
 
   // Processing controls (optional overrides with safe defaults)
   MAX_DOCUMENTS_PER_CASE: envInteger(1, 12, 12),
+  MAX_ACTIVE_CASES: envInteger(1, 10000, 100),
   MAX_FILE_SIZE_MB: envInteger(1, 10, 10),
   MAX_PAGES_PER_DOCUMENT: envInteger(1, 10, 3),
   MAX_CONCURRENT_DOCUMENTS: envInteger(1, 8, 4),
   MODEL_REQUEST_TIMEOUT_MS: envInteger(5_000, 120_000, 60_000),
   MODEL_MAX_RETRIES: envInteger(0, 5, 2),
-});
 
-export type ServerEnv = z.infer<typeof serverEnvSchema>;
+  // Client document preparation and deterministic QA controls
+  PREPARED_MAX_FILE_SIZE_MB: envInteger(1, 25, 4),
+  PREPARED_IMAGE_MAX_EDGE_PX: envInteger(400, 4000, 1600),
+  PREPARED_PDF_PAGES_PER_PART: envInteger(1, 20, 5),
+  STALE_FINANCIAL_DOCUMENT_DAYS: envInteger(30, 365, 90),
+})
+
+export type ServerEnv = z.infer<typeof serverEnvSchema>
 
 function formatIssues(issues: readonly z.core.$ZodIssue[]): string {
   return issues
     .map((issue) => {
-      const path = issue.path.length > 0 ? issue.path.join(".") : "(root)";
-      return `${path}: ${issue.message}`;
+      const path = issue.path.length > 0 ? issue.path.join(".") : "(root)"
+      return `${path}: ${issue.message}`
     })
-    .join("; ");
+    .join("; ")
 }
 
-export function parsePublicEnv(raw: Record<string, string | undefined>): PublicEnv {
-  const parsed = publicEnvSchema.safeParse(raw);
+export function parsePublicEnv(
+  raw: Record<string, string | undefined>
+): PublicEnv {
+  const parsed = publicEnvSchema.safeParse(raw)
   if (!parsed.success) {
-    throw new Error(`Invalid public environment configuration — ${formatIssues(parsed.error.issues)}`);
+    throw new Error(
+      `Invalid public environment configuration — ${formatIssues(parsed.error.issues)}`
+    )
   }
-  return parsed.data;
+  return parsed.data
 }
 
-export function parseServerEnv(raw: Record<string, string | undefined>): ServerEnv {
-  const parsed = serverEnvSchema.safeParse(raw);
+export function parseServerEnv(
+  raw: Record<string, string | undefined>
+): ServerEnv {
+  const parsed = serverEnvSchema.safeParse(raw)
   if (!parsed.success) {
-    throw new Error(`Invalid server environment configuration — ${formatIssues(parsed.error.issues)}`);
+    throw new Error(
+      `Invalid server environment configuration — ${formatIssues(parsed.error.issues)}`
+    )
   }
-  return parsed.data;
+  return parsed.data
 }
