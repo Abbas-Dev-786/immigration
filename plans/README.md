@@ -91,3 +91,4 @@ plans/evidence/
 | [`../docs/superpowers/plans/2026-12-17-adversarial-courtroom-proof-pack.md`](../docs/superpowers/plans/2026-12-17-adversarial-courtroom-proof-pack.md) | Task-by-task implementation plan for both features |
 | [`../docs/superpowers/specs/2026-12-20-client-document-desk.md`](../docs/superpowers/specs/2026-12-20-client-document-desk.md) | Product direction and safety boundaries for the Client Document Desk |
 | [`../docs/superpowers/plans/2026-12-20-client-document-desk.md`](../docs/superpowers/plans/2026-12-20-client-document-desk.md) | Phase-by-phase plan for checklist collection, secure client upload links, file preparation, QA, and pilot hardening |
+| [`evidence/phase-08-preparation-qa-reminders-gate.md`](./evidence/phase-08-preparation-qa-reminders-gate.md) | Verification gate for deterministic preparation, packet QA, reminders, rate limiting, and plan caps |

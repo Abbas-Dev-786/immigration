@@ -25,6 +25,7 @@ function item(
     required,
     status,
     sort_order: 0,
+    single_package: false,
     consultant_note: null,
     approved_at: status === "approved" ? "2026-12-20T10:00:00.000Z" : null,
     created_at: "2026-12-20T09:00:00.000Z",

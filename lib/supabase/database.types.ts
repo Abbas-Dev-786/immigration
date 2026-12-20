@@ -28,7 +28,16 @@ export type RunStatus =
   "queued" | "running" | "completed" | "partial" | "failed"
 export type MentionExtractionStatus = "complete" | "partial" | "ambiguous"
 export type AttributeType =
-  "name" | "alias" | "dob" | "document_id" | "place" | "relationship" | "other"
+  | "name"
+  | "alias"
+  | "dob"
+  | "document_id"
+  | "document_expiry"
+  | "document_date"
+  | "signature"
+  | "place"
+  | "relationship"
+  | "other"
 export type SourceLocatorStatus = "verified" | "approximate" | "unavailable"
 export type AmbiguityStatus = "none" | "ambiguous" | "partial" | "not_found"
 export type ReviewStatus =
@@ -41,6 +50,9 @@ export type ReviewAction = "accepted" | "rejected" | "deferred" | "reopened"
 export type ChecklistStatus =
   "missing" | "received" | "needs_review" | "approved"
 export type DocumentUploadSource = "consultant" | "client" | "demo"
+export type DocumentVersionKind = "normalized" | "page" | "package"
+export type QaSeverity = "info" | "warning" | "critical"
+export type QaFindingStatus = "open" | "resolved" | "dismissed"
 
 // ---------------------------------------------------------------------------
 // cases
@@ -197,6 +209,7 @@ export type ChecklistItemRow = {
   required: boolean
   status: ChecklistStatus
   sort_order: number
+  single_package: boolean
   consultant_note: string | null
   approved_at: string | null
   created_at: string
@@ -212,6 +225,7 @@ export type ChecklistItemInsert = {
   required?: boolean
   status?: ChecklistStatus
   sort_order?: number
+  single_package?: boolean
   consultant_note?: string | null
   approved_at?: string | null
   created_at?: string
@@ -219,6 +233,48 @@ export type ChecklistItemInsert = {
 }
 
 export type ChecklistItemUpdate = Partial<ChecklistItemInsert>
+
+// ---------------------------------------------------------------------------
+// document_versions
+// ---------------------------------------------------------------------------
+
+export type DocumentVersionRow = {
+  id: string
+  case_id: string
+  source_document_id: string | null
+  checklist_item_id: string | null
+  kind: DocumentVersionKind
+  filename: string
+  storage_path: string
+  mime_type: string
+  size_bytes: number
+  page_count: number | null
+  sha256: string
+  preparation_version: string
+  metadata: Json
+  created_by: string | null
+  created_at: string
+}
+
+export type DocumentVersionInsert = {
+  id?: string
+  case_id: string
+  source_document_id?: string | null
+  checklist_item_id?: string | null
+  kind: DocumentVersionKind
+  filename: string
+  storage_path: string
+  mime_type: string
+  size_bytes: number
+  page_count?: number | null
+  sha256: string
+  preparation_version: string
+  metadata?: Json
+  created_by?: string | null
+  created_at?: string
+}
+
+export type DocumentVersionUpdate = Partial<DocumentVersionInsert>
 
 // ---------------------------------------------------------------------------
 // upload_links
@@ -480,6 +536,82 @@ export type CaseEventInsert = {
 export type CaseEventUpdate = Partial<CaseEventInsert>
 
 // ---------------------------------------------------------------------------
+// qa_findings
+// ---------------------------------------------------------------------------
+
+export type QaFindingRow = {
+  id: string
+  case_id: string
+  checklist_item_id: string | null
+  document_id: string | null
+  rule_id: string
+  rule_version: string
+  severity: QaSeverity
+  status: QaFindingStatus
+  fingerprint: string
+  title: string
+  description: string
+  evidence: Json
+  consultant_note: string | null
+  resolved_by: string | null
+  resolved_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type QaFindingInsert = {
+  id?: string
+  case_id: string
+  checklist_item_id?: string | null
+  document_id?: string | null
+  rule_id: string
+  rule_version: string
+  severity: QaSeverity
+  status?: QaFindingStatus
+  fingerprint: string
+  title: string
+  description: string
+  evidence?: Json
+  consultant_note?: string | null
+  resolved_by?: string | null
+  resolved_at?: string | null
+  created_at?: string
+  updated_at?: string
+}
+
+export type QaFindingUpdate = Partial<QaFindingInsert>
+
+// ---------------------------------------------------------------------------
+// reminders
+// ---------------------------------------------------------------------------
+
+export type ReminderRow = {
+  id: string
+  case_id: string
+  channel: "email" | "whatsapp"
+  recipient: string | null
+  checklist_item_ids: string[]
+  subject: string
+  body: string
+  created_by: string | null
+  created_at: string
+}
+
+export type ReminderInsert = {
+  id?: string
+  case_id: string
+  channel: "email" | "whatsapp"
+  recipient?: string | null
+  checklist_item_ids?: string[]
+  subject: string
+  body: string
+  created_by?: string | null
+  created_at?: string
+}
+
+export type ReminderUpdate = Partial<ReminderInsert>
+
+// ---------------------------------------------------------------------------
 // Database generic (consumed by @supabase/supabase-js / @supabase/ssr)
 // ---------------------------------------------------------------------------
 
@@ -520,6 +652,24 @@ export interface Database {
         Row: UploadLinkRow
         Insert: UploadLinkInsert
         Update: UploadLinkUpdate
+        Relationships: []
+      }
+      document_versions: {
+        Row: DocumentVersionRow
+        Insert: DocumentVersionInsert
+        Update: DocumentVersionUpdate
+        Relationships: []
+      }
+      qa_findings: {
+        Row: QaFindingRow
+        Insert: QaFindingInsert
+        Update: QaFindingUpdate
+        Relationships: []
+      }
+      reminders: {
+        Row: ReminderRow
+        Insert: ReminderInsert
+        Update: ReminderUpdate
         Relationships: []
       }
       person_mentions: {
@@ -582,6 +732,7 @@ export interface Database {
       review_action: ReviewAction
       checklist_status: ChecklistStatus
       document_upload_source: DocumentUploadSource
+      document_version_kind: DocumentVersionKind
     }
     CompositeTypes: { [_ in never]: never }
   }

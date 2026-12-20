@@ -27,6 +27,7 @@ vi.mock("@/lib/data/clients", () => ({
 }))
 
 vi.mock("@/lib/data/cases", () => ({
+  countActiveCases: vi.fn(),
   createCase: vi.fn(),
   listCases: vi.fn(),
 }))
@@ -61,7 +62,7 @@ vi.mock("@/lib/audit", () => ({
 import { requireCaseOwner, requireUser } from "@/lib/auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient as createClientRecord } from "@/lib/data/clients"
-import { createCase } from "@/lib/data/cases"
+import { countActiveCases, createCase } from "@/lib/data/cases"
 import {
   countDocumentsForChecklistItem,
   createChecklistFromTemplate,
@@ -85,6 +86,7 @@ const requireUserMock = vi.mocked(requireUser)
 const requireCaseOwnerMock = vi.mocked(requireCaseOwner)
 const createAdminClientMock = vi.mocked(createAdminClient)
 const createClientRecordMock = vi.mocked(createClientRecord)
+const countActiveCasesMock = vi.mocked(countActiveCases)
 const createCaseMock = vi.mocked(createCase)
 const createChecklistFromTemplateMock = vi.mocked(createChecklistFromTemplate)
 const listChecklistItemsMock = vi.mocked(listChecklistItems)
@@ -142,6 +144,7 @@ function checklistItem(
     required: true,
     status: "missing",
     sort_order: 0,
+    single_package: false,
     consultant_note: null,
     approved_at: null,
     created_at: "2026-12-20T09:01:00.000Z",
@@ -160,6 +163,7 @@ beforeEach(() => {
   })
   createAdminClientMock.mockReturnValue(ADMIN)
   createClientRecordMock.mockResolvedValue(CLIENT)
+  countActiveCasesMock.mockResolvedValue(0)
   createCaseMock.mockResolvedValue(CASE_ROW)
   createChecklistFromTemplateMock.mockResolvedValue([checklistItem()])
   countDocumentsForChecklistItemMock.mockResolvedValue(0)
@@ -248,6 +252,7 @@ describe("consultant checklist endpoints", () => {
       required: true,
       status: "missing",
       sort_order: 5,
+      single_package: false,
     })
     expect(appendCaseEventMock).toHaveBeenCalledWith(
       ADMIN,

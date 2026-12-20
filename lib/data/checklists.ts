@@ -147,6 +147,7 @@ export async function createChecklistFromTemplate(
       required: item.required,
       status: "missing",
       sort_order: index,
+      single_package: item.packageAsSinglePdf,
     }))
   )
 }

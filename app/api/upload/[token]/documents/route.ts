@@ -23,9 +23,15 @@ import { getActiveUploadLink, touchUploadLink } from "@/lib/data/upload-links"
 import { getServerEnv } from "@/lib/env/server"
 import { AppError } from "@/lib/errors"
 import {
+  PORTAL_UPLOAD_RATE_LIMIT,
+  PORTAL_UPLOAD_RATE_WINDOW_MS,
+} from "@/lib/constants"
+import { portalUploadRateLimiter } from "@/lib/rate-limit"
+import {
   handlePortalUpload,
   type PortalUploadStore,
 } from "@/lib/portal/upload-service"
+import { hashPortalToken } from "@/lib/portal/tokens"
 import { createAdminClient } from "@/lib/supabase/admin"
 import type { DocumentUploadResponse } from "@/lib/types"
 import { sanitizeFilename, type IncomingFile } from "@/lib/validation/files"
@@ -56,6 +62,27 @@ export async function POST(
 ): Promise<Response> {
   try {
     const { token } = await context.params
+    const forwardedFor = request.headers
+      .get("x-forwarded-for")
+      ?.split(",")[0]
+      ?.trim()
+    const clientKey =
+      forwardedFor && forwardedFor.length > 0 ? forwardedFor : "unknown"
+    const rateDecision = portalUploadRateLimiter.check(
+      `${hashPortalToken(token)}:${clientKey}`,
+      {
+        limit: PORTAL_UPLOAD_RATE_LIMIT,
+        windowMs: PORTAL_UPLOAD_RATE_WINDOW_MS,
+      }
+    )
+    if (!rateDecision.allowed) {
+      throw new AppError("RATE_LIMITED", {
+        message: `Too many upload attempts. Try again in ${String(Math.ceil(rateDecision.retryAfterMs / 1000))} seconds.`,
+        details: {
+          retryAfterSeconds: Math.ceil(rateDecision.retryAfterMs / 1000),
+        },
+      })
+    }
     const env = getServerEnv()
     const admin = createAdminClient()
 

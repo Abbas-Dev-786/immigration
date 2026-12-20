@@ -48,6 +48,7 @@ export async function POST(
       required: input.required,
       status: "missing",
       sort_order: nextSortOrder,
+      single_package: false,
     })
 
     await appendCaseEvent(admin, {

@@ -74,6 +74,51 @@ function describeEvent(
         detail: null,
       }
     }
+    case "qa_completed": {
+      const findings = payloadNumber(payload, "findings")
+      const critical = payloadNumber(payload, "critical")
+      const warning = payloadNumber(payload, "warning")
+      return {
+        title: "Packet QA checks completed",
+        detail:
+          findings !== null
+            ? `${findings} finding(s)${critical !== null && warning !== null ? ` · ${critical} critical, ${warning} warning` : ""}`
+            : null,
+      }
+    }
+    case "qa_finding_resolved":
+    case "qa_finding_dismissed":
+    case "qa_finding_reopened": {
+      const ruleId = payloadString(payload, "ruleId")
+      const action = event.eventType.replace(/^qa_finding_/, "")
+      return {
+        title: `QA finding ${action}${ruleId !== null ? `: ${ruleId}` : ""}`,
+        detail: null,
+      }
+    }
+    case "documents_prepared": {
+      const versions = payloadNumber(payload, "versionsCreated")
+      const packages = payloadNumber(payload, "packagesCreated")
+      const errors = payloadNumber(payload, "errorCount")
+      return {
+        title: "Documents prepared",
+        detail:
+          versions !== null && packages !== null
+            ? `${versions} derived file(s), ${packages} package(s)${errors ? `, ${errors} issue(s)` : ""}`
+            : null,
+      }
+    }
+    case "reminder_prepared": {
+      const channel = payloadString(payload, "channel")
+      const count = payloadNumber(payload, "missingItemCount")
+      return {
+        title: "Client reminder prepared",
+        detail:
+          channel !== null && count !== null
+            ? `${channel} · ${count} missing item(s)`
+            : channel,
+      }
+    }
     case "document_uploaded": {
       const filename = payloadString(payload, "filename")
       return {

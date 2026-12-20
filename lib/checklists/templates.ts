@@ -14,6 +14,7 @@ export interface ChecklistTemplateItem {
   readonly description: string
   readonly category: ChecklistCategory
   readonly required: boolean
+  readonly packageAsSinglePdf: boolean
 }
 
 export interface ChecklistTemplate {
@@ -39,6 +40,7 @@ export const CHECKLIST_TEMPLATES: readonly ChecklistTemplate[] = [
           "A clear copy of the applicant's passport identity page, including the passport number and expiry date.",
         category: "identity",
         required: true,
+        packageAsSinglePdf: false,
       },
       {
         title: "Letter of acceptance",
@@ -46,6 +48,7 @@ export const CHECKLIST_TEMPLATES: readonly ChecklistTemplate[] = [
           "The complete offer or acceptance letter from the designated learning institution.",
         category: "education",
         required: true,
+        packageAsSinglePdf: false,
       },
       {
         title: "Academic transcripts and certificates",
@@ -53,6 +56,7 @@ export const CHECKLIST_TEMPLATES: readonly ChecklistTemplate[] = [
           "Transcripts, mark sheets, and graduation or completion certificates relevant to the application.",
         category: "education",
         required: true,
+        packageAsSinglePdf: true,
       },
       {
         title: "Language test result",
@@ -60,6 +64,7 @@ export const CHECKLIST_TEMPLATES: readonly ChecklistTemplate[] = [
           "The applicant's official language proficiency test report, where applicable.",
         category: "education",
         required: true,
+        packageAsSinglePdf: false,
       },
       {
         title: "Proof of funds and bank statements",
@@ -67,6 +72,7 @@ export const CHECKLIST_TEMPLATES: readonly ChecklistTemplate[] = [
           "Recent financial documents showing available funds and their source.",
         category: "finance",
         required: true,
+        packageAsSinglePdf: true,
       },
       {
         title: "Tuition or deposit payment receipt",
@@ -74,6 +80,7 @@ export const CHECKLIST_TEMPLATES: readonly ChecklistTemplate[] = [
           "Receipt or confirmation for any tuition or deposit payment already made.",
         category: "finance",
         required: false,
+        packageAsSinglePdf: false,
       },
       {
         title: "Passport-style photograph",
@@ -81,6 +88,7 @@ export const CHECKLIST_TEMPLATES: readonly ChecklistTemplate[] = [
           "A recent digital photograph that meets the current specification.",
         category: "identity",
         required: true,
+        packageAsSinglePdf: false,
       },
       {
         title: "Client information or statement draft",
@@ -88,6 +96,7 @@ export const CHECKLIST_TEMPLATES: readonly ChecklistTemplate[] = [
           "Any client-provided background, study plan, or supporting statement draft for consultant review.",
         category: "application",
         required: false,
+        packageAsSinglePdf: false,
       },
     ],
   },

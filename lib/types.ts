@@ -38,6 +38,10 @@ export type {
   DocumentStatus,
   DocumentUpdate,
   DocumentUploadSource,
+  DocumentVersionInsert,
+  DocumentVersionKind,
+  DocumentVersionRow,
+  DocumentVersionUpdate,
   ExplanationStatus,
   Json,
   MatchEvidenceInsert,
@@ -48,6 +52,14 @@ export type {
   ProcessingRunInsert,
   ProcessingRunRow,
   ProcessingRunUpdate,
+  QaFindingInsert,
+  QaFindingRow,
+  QaFindingStatus,
+  QaFindingUpdate,
+  QaSeverity,
+  ReminderInsert,
+  ReminderRow,
+  ReminderUpdate,
   ReviewAction,
   ReviewEventRow,
   ReviewStatus,
@@ -72,6 +84,8 @@ import type {
   Json,
   MentionExtractionStatus,
   ProcessingRunRow,
+  QaFindingRow,
+  ReminderRow,
   ReviewAction,
   ReviewStatus,
 } from "@/lib/supabase/database.types"
@@ -269,4 +283,37 @@ export interface PortalChecklistItemView {
   readonly required: boolean
   readonly status: ChecklistStatus
   readonly documents: readonly PortalDocumentSummary[]
+}
+
+export interface PreparationErrorResponse {
+  readonly documentId: string | null
+  readonly filename: string
+  readonly code: string
+  readonly message: string
+}
+
+export interface PreparationResponse {
+  readonly documentsProcessed: number
+  readonly versionsCreated: number
+  readonly packagesCreated: number
+  readonly errors: readonly PreparationErrorResponse[]
+}
+
+export interface QaFindingResponse {
+  readonly finding: QaFindingRow
+}
+
+export interface QaRunResponse {
+  readonly findings: number
+  readonly open: number
+  readonly resolved: number
+  readonly dismissed: number
+  readonly critical: number
+  readonly warning: number
+  readonly info: number
+}
+
+export interface ReminderResponse {
+  readonly reminder: ReminderRow
+  readonly actionUrl: string
 }

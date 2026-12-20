@@ -94,6 +94,7 @@ const ITEM: ChecklistItemRow = {
   required: true,
   status: "missing",
   sort_order: 0,
+  single_package: false,
   consultant_note: null,
   approved_at: null,
   created_at: "2026-12-20T09:00:00.000Z",

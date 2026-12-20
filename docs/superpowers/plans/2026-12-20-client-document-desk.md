@@ -143,27 +143,27 @@
 
 ## Phase 4 — File preparation engine
 
-- [ ] Add `document_versions` and deterministic naming conventions.
-- [ ] Compress images and PDFs to configurable limits while preserving originals.
-- [ ] Split and merge PDFs for checklist items that require a single package.
-- [ ] Add manifest download with source → derived version traceability.
-- [ ] Test corrupt PDFs, encrypted PDFs, oversized images, and repeated normalization.
+- [x] Add `document_versions` and deterministic naming conventions.
+- [x] Compress images and PDFs to configurable limits while preserving originals.
+- [x] Split and merge PDFs for checklist items that require a single package.
+- [x] Add manifest download with source → derived version traceability.
+- [x] Test corrupt PDFs, encrypted PDFs, oversized images, and repeated normalization.
 
 ## Phase 5 — Packet QA and evidence checks
 
-- [ ] Run extraction on client uploads and map facts to checklist/document types.
-- [ ] Add deterministic findings: mismatched names, DOB/date conflicts, expired passport, stale financial document, missing signature/page, wrong document type.
-- [ ] Add source-linked findings UI and consultant resolution states.
-- [ ] Add QA report export; never call it approval readiness or legal sufficiency.
-- [ ] Add fixture-based evaluation for precision and recall of findings.
+- [x] Run extraction on client uploads and map facts to checklist/document types.
+- [x] Add deterministic findings: mismatched names, DOB/date conflicts, expired passport, stale financial document, missing signature/page, wrong document type.
+- [x] Add source-linked findings UI and consultant resolution states.
+- [x] Add QA report export; never call it approval readiness or legal sufficiency.
+- [x] Add fixture-based evaluation for precision and recall of findings.
 
 ## Phase 6 — Reminders, billing, and pilot hardening
 
-- [ ] Add email reminders and one-click WhatsApp message links.
-- [ ] Evaluate official WhatsApp Business Cloud API after paying pilots.
-- [ ] Add Stripe/Razorpay billing and active-case limits.
-- [ ] Add retention/deletion controls, audit exports, rate limiting, and abuse monitoring.
-- [ ] Pilot with 3–5 agencies; measure time-to-complete-packet and follow-ups avoided.
+- [x] Add email reminders and one-click WhatsApp message links (provider drafts/deep links; automatic delivery needs provider credentials).
+- [ ] Evaluate official WhatsApp Business Cloud API after paying pilots — requires a Meta Business account and approved templates.
+- [x] Add `MAX_ACTIVE_CASES` plan cap (billing provider integration remains pending Stripe/Razorpay credentials).
+- [x] Add recursive retention/deletion cleanup for originals + derived versions, existing audit/case exports, and an in-process public-upload rate limiter (distributed abuse monitoring can replace the limiter later).
+- [ ] Pilot with 3–5 agencies; measure time-to-complete-packet and follow-ups avoided — business validation step, not a code deliverable.
 
 ---
 

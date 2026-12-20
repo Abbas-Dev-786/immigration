@@ -12,6 +12,8 @@ import { Loader2Icon, PlayIcon } from "lucide-react"
 
 import { DeleteCaseDialog } from "@/components/cases/delete-case-dialog"
 import { ChecklistPanel } from "@/components/checklists/checklist-panel"
+import { PreparationPanel } from "@/components/preparation/preparation-panel"
+import { QaPanel } from "@/components/qa/qa-panel"
 import { Button } from "@/components/ui/button"
 import { CaseCockpitHeader } from "@/components/workspace/case-cockpit-header"
 import { CaseWorkspace } from "@/components/workspace/case-workspace"
@@ -25,7 +27,9 @@ import type {
   ChecklistItemRow,
   ClientRow,
   DocumentRow,
+  DocumentVersionRow,
   MentionWithFacts,
+  QaFindingRow,
   ProcessingRunRow,
   ReviewStatus,
 } from "@/lib/types"
@@ -42,6 +46,8 @@ export interface CaseCockpitProps {
     readonly client: ClientRow | null
     readonly items: readonly ChecklistItemRow[]
   }
+  readonly documentVersions?: readonly DocumentVersionRow[]
+  readonly qaFindings?: readonly QaFindingRow[]
 }
 
 export function CaseCockpit({
@@ -53,6 +59,8 @@ export function CaseCockpit({
   auditEvents,
   initialCrossExaminationCandidateIds = [],
   checklist,
+  documentVersions,
+  qaFindings,
 }: CaseCockpitProps) {
   const runState = useProcessRun(caseRow.id)
   const [forceReprocess, setForceReprocess] = useState(false)
@@ -160,6 +168,29 @@ export function CaseCockpit({
           client={checklist.client}
           items={checklist.items}
           documents={documents}
+        />
+      ) : null}
+
+      {checklist !== undefined && documentVersions !== undefined ? (
+        <PreparationPanel
+          caseId={caseRow.id}
+          documents={documents}
+          versions={documentVersions}
+        />
+      ) : null}
+
+      {checklist !== undefined && qaFindings !== undefined ? (
+        <QaPanel
+          caseId={caseRow.id}
+          findings={qaFindings}
+          documents={documents.map((document) => ({
+            id: document.id,
+            filename: document.filename,
+          }))}
+          checklistItems={checklist.items.map((item) => ({
+            id: item.id,
+            title: item.title,
+          }))}
         />
       ) : null}
 

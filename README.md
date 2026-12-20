@@ -11,9 +11,9 @@
 
 The product direction is now a B2B **client document collection and pre-submission QA workspace** for small immigration consultancies. The existing identity reconciliation and courtroom capabilities remain in the codebase as a secondary evidence engine, while the primary workflow becomes:
 
-**Create a client case → share a checklist and secure upload link → client uploads documents → consultant reviews and approves each item → audit trail → (next) deterministic file preparation and packet QA.**
+**Create a client case → share a checklist and secure upload link → client uploads documents → consultant prepares files → deterministic packet QA → consultant resolves findings → audit trail and export.**
 
-### Implemented vertical slice (20 Dec 2026)
+### Implemented document-desk workflow (20 Dec 2026)
 
 - Create a case with an optional client record and a consultant-verifiable starter checklist (`canada-study-permit-starter`).
 - Case workspace checklist panel with progress, per-item received files, custom item creation, and consultant approve/reopen actions.
@@ -24,14 +24,19 @@ The product direction is now a B2B **client document collection and pre-submissi
   - `POST /api/cases/[caseId]/checklist`
   - `PATCH /api/cases/[caseId]/checklist/[itemId]`
   - `POST /api/cases/[caseId]/portal-link`
-- Migration `0005_client_document_desk.sql` adds `clients`, `checklist_items`, `upload_links`, document checklist assignment, RLS, and a same-owner client guard.
+- **Deterministic file preparation:** `POST /api/cases/[caseId]/documents/prepare` creates immutable-source derived versions (`document_versions`) with safe ordered names, JPEG/PDF size compression, PDF page splitting, single-PDF packages for checklist items marked `single_package`, and a downloadable source → derived manifest. Original uploads are never overwritten.
+- **Packet QA:** `POST /api/cases/[caseId]/qa` runs deterministic rules for missing required items, failed processing, name/DOB/identifier/relationship conflicts, expired documents, stale financial document dates, signature status, and obvious document-type mismatches. Findings are source-linked and resolved/dismissed/reopened by the consultant.
+- **QA reporting:** `GET /api/cases/[caseId]/qa-report?format=md|json` exports the review-aid report; `pnpm eval:qa` scores deterministic QA against `fixtures/qa-answer-key.json` (current synthetic result: precision 1.0, recall 1.0, F1 1.0).
+- **Client reminders:** `POST /api/cases/[caseId]/reminders` records a reminder and returns a `mailto:` or WhatsApp deep link for missing items. Nothing is sent automatically until a provider is configured.
+- **Abuse and plan controls:** public uploads have an in-process sliding-window rate limit; new case creation enforces `MAX_ACTIVE_CASES`; case deletion recursively removes originals and derived files.
+- Migrations `0005`–`0008` add the document desk, preparation versions, QA findings, reminder records, RLS policies, and extraction signals (`document_expiry`, `document_date`, `signature`).
 
 ### Explicit boundaries
 
 - No eligibility decisions, approval probabilities, legal advice, fraud coaching, or automatic government submission.
 - Starter templates are editable starting points that the consultant must verify against current official requirements and the client's intake.
 - The public portal exposes only the case title, client display name, checklist metadata, and safe document summaries.
-- Deterministic file preparation (rename/compress/merge/split), packet QA findings, reminders, and billing are planned next — see `docs/superpowers/plans/2026-12-20-client-document-desk.md`.
+- Stripe/Razorpay billing and official WhatsApp Business Cloud delivery still require external provider credentials; current reminders are draft/deep links only. Distributed abuse monitoring can replace the in-process rate limiter before scale. See `docs/superpowers/plans/2026-12-20-client-document-desk.md`.
 
 ---
 
@@ -212,7 +217,7 @@ flowchart LR
 ## Tech stack
 
 - **App:** Next.js 16 (App Router, `proxy.ts`), React 19, TypeScript (strict, no `any`), Tailwind CSS 4, shadcn (base-ui), React Flow 13, Zod 4
-- **Data:** Supabase Postgres (13 tables, RLS, explicit grants), Supabase Auth (email + password), Supabase Storage (private bucket, 60 s signed URLs)
+- **Data:** Supabase Postgres (16 tables, RLS, explicit grants), Supabase Auth (email + password), Supabase Storage (private bucket, 60 s signed URLs)
 - **Ingestion:** `pdfjs-dist` 6 (text + page rendering), `@napi-rs/canvas`, `sharp`
 - **Dates:** `jalaali-js` 2.0.1 (pinned, round-trip verified)
 - **Inference:** Fireworks Nexus — OpenAI-compatible `POST /inference/v1/chat/completions`, pinned `accounts/fireworks/models/glm-5p3-flash`, `response_format: json_schema`, `temperature: 0`; used for extraction, explanations, and the two-call adversarial cross-examination
@@ -251,6 +256,9 @@ In the Supabase SQL editor (fresh project), run in order:
 3. `supabase/migrations/0003_harden_rls_auto_enable.sql` — revokes API-role `EXECUTE` on Supabase's auto-RLS helper (clears the Security Advisor `rls_auto_enable` warnings)
 4. `supabase/migrations/0004_cross_examinations.sql` — append-only `cross_examinations` table, owner-only `SELECT`/`INSERT` policies, and no authenticated `UPDATE`/`DELETE` policies
 5. `supabase/migrations/0005_client_document_desk.sql` — clients, per-case checklist snapshots, expiring upload links, document checklist assignment, RLS, and same-owner client guard
+6. `supabase/migrations/0006_document_preparation.sql` — `document_versions`, `single_package` checklist flag, RLS
+7. `supabase/migrations/0007_packet_qa.sql` — extraction enum additions, `qa_findings`, RLS
+8. `supabase/migrations/0008_reminders.sql` — prepared reminder records, RLS
 
 Auth settings: **Email** provider enabled, **Confirm email off** (frictionless demo sign-up), Site URL `http://localhost:3000` locally; set the Vercel production URL as the Site URL after deployment. On the Supabase Free plan, leaked-password protection is plan-gated and recorded as an accepted risk for this synthetic-data MVP.
 
@@ -281,6 +289,7 @@ Sign up → **New case** (add a client and keep the starter checklist) → open 
 | `pnpm test:unit` / `pnpm test:integration` | Test subsets                                                                                     |
 | `pnpm e2e`                                 | Playwright E2E — 3 Chromium specs: auth, demo-case review/audit persistence, and courtroom cross-examination → rejection → proof-pack download with responsive layout checks (starts `pnpm dev`; runs real Supabase + Fireworks) |
 | `pnpm eval`                                | Runs the real pipeline in-process on the 8 fixtures and writes `plans/evidence/eval-report.json` |
+| `pnpm eval:qa`                             | Evaluates deterministic packet QA against `fixtures/qa-answer-key.json` and writes `plans/evidence/qa-eval-report.json` |
 | `pnpm bench`                               | Sequential vs concurrent extraction benchmark → `plans/evidence/bench-report.json`               |
 | `pnpm smoke:extract <file>`                | Live single-document extraction smoke test                                                       |
 | `pnpm fixtures:generate`                   | Regenerates the 8 synthetic fixture files from `fixtures/synthetic-case/source/`                 |
@@ -337,7 +346,7 @@ Report: `plans/evidence/bench-report.json`. Provider queueing, rate limits and n
 
 ```
 app/                 Next.js routes: (auth) login/signup, (app) cases + workspace, public /upload/[token], /api route handlers
-components/          UI: app shell, auth forms, cases list/dialogs, checklist panel, public upload portal, workspace Case Cockpit (cockpit header, guided workflow, Export Center, workspace shell, Evidence Canvas, graph, candidate table, Evidence Tray, Candidate Inspector, Courtroom Spotlight, documents, analysis controls, review, audit, runs)
+components/          UI: app shell, auth forms, cases list/dialogs, checklist panel, preparation panel, QA panel, public upload portal, workspace Case Cockpit (cockpit header, guided workflow, Export Center, workspace shell, Evidence Canvas, graph, candidate table, Evidence Tray, Candidate Inspector, Courtroom Spotlight, documents, analysis controls, review, audit, runs)
 lib/
   ingestion/         hybrid TXT / text-PDF / scanned-PDF / image preparation
   inference/         Fireworks adapter, prompts, Zod schemas, extraction + grounded explanation + adversarial cross-examination
@@ -346,12 +355,15 @@ lib/
   pipeline/          bounded concurrency, run orchestration, persistence, SSE events, explanation stage
   checklists/        starter templates, progress summary, checklist state transitions
   portal/            upload-link tokens and testable public-upload orchestration
-  data/              Supabase data access (cases, clients, checklists, upload links, documents, runs, mentions, candidates, cross-examinations, audit, storage)
+  preparation/       deterministic names, image/PDF compression, PDF split/merge, manifests, preparation service
+  qa/                deterministic packet QA rules, persistence service, state, reports, evaluation
+  reminders/         missing-item email/WhatsApp draft builder
+  data/              Supabase data access (cases, clients, checklists, upload links, document versions, QA findings, reminders, documents, runs, mentions, candidates, cross-examinations, audit, storage)
   proof-pack.ts      pure source → fact → comparison → AI review → human decision → audit pack builder
   supabase/          typed Database, browser/SSR/proxy/admin clients
   review.ts          review state machine + append-only audit events
 proxy.ts             Next 16 session refresh + route guards
-supabase/migrations/ 0001_init.sql–0005_client_document_desk.sql
+supabase/migrations/ 0001_init.sql–0008_reminders.sql
 fixtures/            8 synthetic documents (source + generated files), answer-key.json
 scripts/             eval.ts, bench.ts, smoke-extract.ts, check-rls.ts, generate-fixtures.mjs
 tests/               unit/, integration/, e2e/, fixtures/

@@ -7,13 +7,15 @@ import {
   CopyIcon,
   LinkIcon,
   Loader2Icon,
+  MailIcon,
+  MessageSquareQuoteIcon,
   PlusIcon,
   RotateCcwIcon,
   ShieldCheckIcon,
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Card,
   CardAction,
@@ -36,7 +38,9 @@ import type {
   ClientRow,
   DocumentRow,
   PortalLinkResponse,
+  ReminderResponse,
 } from "@/lib/types"
+import { cn } from "@/lib/utils"
 
 const STATUS_LABELS: Readonly<Record<ChecklistStatus, string>> = {
   missing: "Missing",
@@ -91,6 +95,16 @@ export function ChecklistPanel({
   const [newDescription, setNewDescription] = useState("")
   const [isAdding, setIsAdding] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const [reminder, setReminder] = useState<{
+    readonly channel: "email" | "whatsapp"
+    readonly actionUrl: string
+    readonly body: string
+  } | null>(null)
+  const [isPreparingReminder, setIsPreparingReminder] = useState(false)
+  const missingItems = useMemo(
+    () => items.filter((item) => item.status === "missing"),
+    [items]
+  )
 
   async function handleCreateLink() {
     if (isCreatingLink) return
@@ -128,6 +142,58 @@ export function ChecklistPanel({
       toastManager.add({
         title: "Copy failed",
         description: "Select the link and copy it manually.",
+        type: "error",
+      })
+    }
+  }
+
+  async function handlePrepareReminder(channel: "email" | "whatsapp") {
+    if (isPreparingReminder) return
+    setIsPreparingReminder(true)
+    try {
+      const result = await apiRequest<ReminderResponse>(
+        `/api/cases/${caseId}/reminders`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ channel }),
+        }
+      )
+      setReminder({
+        channel,
+        actionUrl: result.actionUrl,
+        body: result.reminder.body,
+      })
+      toastManager.add({
+        title:
+          channel === "email" ? "Email draft ready" : "WhatsApp message ready",
+        description:
+          "Open the draft or copy the message to send it from your own account.",
+        type: "success",
+      })
+    } catch (error) {
+      toastManager.add({
+        title: "Could not prepare reminder",
+        description:
+          error instanceof ApiClientError
+            ? error.message
+            : "Try again in a moment.",
+        type: "error",
+      })
+    } finally {
+      setIsPreparingReminder(false)
+    }
+  }
+
+  async function handleCopyReminder() {
+    if (reminder === null) return
+    try {
+      await navigator.clipboard.writeText(reminder.body)
+      toastManager.add({ title: "Reminder message copied", type: "success" })
+    } catch {
+      toastManager.add({
+        title: "Copy failed",
+        description: "Open the draft and copy the message manually.",
         type: "error",
       })
     }
@@ -326,6 +392,74 @@ export function ChecklistPanel({
             </div>
           ) : null}
         </div>
+
+        {client !== null && missingItems.length > 0 ? (
+          <div className="flex flex-col gap-2 rounded-2xl border bg-muted/30 p-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">Client reminders</p>
+                <p className="text-xs text-muted-foreground">
+                  Prepare a message for the {missingItems.length} missing item
+                  {missingItems.length === 1 ? "" : "s"}. Nothing is sent
+                  automatically.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isPreparingReminder}
+                  onClick={() => void handlePrepareReminder("email")}
+                >
+                  <MailIcon aria-hidden="true" />
+                  Email reminder
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isPreparingReminder}
+                  onClick={() => void handlePrepareReminder("whatsapp")}
+                >
+                  <MessageSquareQuoteIcon aria-hidden="true" />
+                  WhatsApp reminder
+                </Button>
+              </div>
+            </div>
+
+            {reminder !== null ? (
+              <div className="flex flex-col gap-2 rounded-xl border bg-background/70 p-3">
+                <p className="text-xs break-words whitespace-pre-wrap text-muted-foreground">
+                  {reminder.body}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={reminder.actionUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" })
+                    )}
+                  >
+                    {reminder.channel === "email"
+                      ? "Open email draft"
+                      : "Open WhatsApp"}
+                  </a>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void handleCopyReminder()}
+                  >
+                    <CopyIcon aria-hidden="true" />
+                    Copy message
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         <ul className="flex flex-col gap-2" aria-label="Checklist items">
           {items.map((item) => {

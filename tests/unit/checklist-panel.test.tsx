@@ -60,6 +60,7 @@ function item(overrides: Partial<ChecklistItemRow>): ChecklistItemRow {
     required: true,
     status: "missing",
     sort_order: 0,
+    single_package: false,
     consultant_note: null,
     approved_at: null,
     created_at: "2026-12-20T09:01:00.000Z",
@@ -74,6 +75,7 @@ const ITEMS: ChecklistItemRow[] = [
     title: "Passport bio page",
     status: "missing",
     sort_order: 0,
+    single_package: false,
   }),
   item({
     id: "item-2",
@@ -82,6 +84,7 @@ const ITEMS: ChecklistItemRow[] = [
     category: "finance",
     status: "received",
     sort_order: 1,
+    single_package: false,
   }),
   item({
     id: "item-3",
@@ -127,6 +130,22 @@ beforeEach(() => {
       }
       if (input.includes("/checklist/")) {
         return { item: { ...ITEMS[1], status: "approved" } }
+      }
+      if (input.endsWith("/reminders")) {
+        return {
+          reminder: {
+            id: "reminder-1",
+            case_id: "case-1",
+            channel: "whatsapp",
+            recipient: CLIENT.phone,
+            checklist_item_ids: ["item-1"],
+            subject: "Documents still needed",
+            body: "Please upload Passport bio page.",
+            created_by: "user-1",
+            created_at: "2026-12-20T10:00:00.000Z",
+          },
+          actionUrl: "https://wa.me/919999900000?text=Please%20upload",
+        }
       }
       throw new Error(`Unexpected request: ${input} ${init?.method ?? "GET"}`)
     }
@@ -213,6 +232,33 @@ describe("ChecklistPanel", () => {
       )
     })
     expect(refreshMock).toHaveBeenCalled()
+  })
+
+  it("prepares a WhatsApp reminder for missing items", async () => {
+    render(
+      <ChecklistPanel
+        caseId="case-1"
+        client={CLIENT}
+        items={ITEMS}
+        documents={DOCUMENTS}
+      />
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "WhatsApp reminder" }))
+
+    await waitFor(() => {
+      expect(apiRequestMock).toHaveBeenCalledWith(
+        "/api/cases/case-1/reminders",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ channel: "whatsapp" }),
+        }
+      )
+    })
+    expect(
+      await screen.findByRole("link", { name: "Open WhatsApp" })
+    ).toHaveAttribute("href", "https://wa.me/919999900000?text=Please%20upload")
   })
 
   it("adds a custom checklist item", async () => {

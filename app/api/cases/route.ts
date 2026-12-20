@@ -17,9 +17,10 @@ import {
   MAX_EMAIL_LENGTH,
   MAX_TITLE_LENGTH,
 } from "@/lib/constants"
-import { createCase, listCases } from "@/lib/data/cases"
+import { countActiveCases, createCase, listCases } from "@/lib/data/cases"
 import { createChecklistFromTemplate } from "@/lib/data/checklists"
 import { createClient as createClientRecord } from "@/lib/data/clients"
+import { getServerEnv } from "@/lib/env/server"
 import { AppError } from "@/lib/errors"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createServerSupabaseClient } from "@/lib/supabase/server"
@@ -80,6 +81,13 @@ export async function POST(request: NextRequest): Promise<Response> {
     const user = await requireUser()
     const input = await parseJsonBody(request, createCaseSchema)
     const admin = createAdminClient()
+    const env = getServerEnv()
+    const activeCaseCount = await countActiveCases(admin, user.id)
+    if (activeCaseCount >= env.MAX_ACTIVE_CASES) {
+      throw new AppError("PLAN_LIMIT_REACHED", {
+        message: `This workspace already has ${String(activeCaseCount)} active cases. Finish or delete an old case, or raise MAX_ACTIVE_CASES for your plan.`,
+      })
+    }
 
     const clientName = input.client_name?.trim() || null
     const clientEmail = input.client_email?.trim() || null

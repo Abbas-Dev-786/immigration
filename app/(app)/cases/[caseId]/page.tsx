@@ -11,8 +11,10 @@ import { getCaseById } from "@/lib/data/cases"
 import { listChecklistItems } from "@/lib/data/checklists"
 import { getClientById } from "@/lib/data/clients"
 import { listCrossExaminationsForCase } from "@/lib/data/cross-examinations"
+import { listDocumentVersions } from "@/lib/data/document-versions"
 import { listDocuments } from "@/lib/data/documents"
 import { listCaseMentionsWithFacts } from "@/lib/data/mentions"
+import { listQaFindings } from "@/lib/data/qa"
 import { listRuns } from "@/lib/data/runs"
 import { createServerSupabaseClient } from "@/lib/supabase/server"
 import type { MentionWithFacts } from "@/lib/types"
@@ -42,6 +44,8 @@ export default async function CaseWorkspacePage({
     crossExaminations,
     checklistItems,
     client,
+    documentVersions,
+    qaFindings,
   ] = await Promise.all([
     listDocuments(supabase, caseId),
     listCaseMentionsWithFacts(supabase, caseId),
@@ -53,6 +57,10 @@ export default async function CaseWorkspacePage({
     caseRow.client_id !== null
       ? getClientById(supabase, caseRow.client_id)
       : Promise.resolve(null),
+    showChecklist
+      ? listDocumentVersions(supabase, caseId)
+      : Promise.resolve([]),
+    showChecklist ? listQaFindings(supabase, caseId) : Promise.resolve([]),
   ])
 
   const documentNameById = new Map(
@@ -97,6 +105,8 @@ export default async function CaseWorkspacePage({
         checklist={
           showChecklist ? { client, items: checklistItems } : undefined
         }
+        documentVersions={showChecklist ? documentVersions : undefined}
+        qaFindings={showChecklist ? qaFindings : undefined}
       />
     </div>
   )

@@ -112,3 +112,22 @@ export async function deleteCase(
     })
   }
 }
+
+export async function countActiveCases(
+  admin: AdminSupabaseClient,
+  ownerId: string
+): Promise<number> {
+  const { count, error } = await admin
+    .from("cases")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_id", ownerId)
+    .in("status", ["draft", "processing", "review"])
+
+  if (error) {
+    throw new AppError("DB_ERROR", {
+      message: "Could not check the active case count.",
+      cause: error,
+    })
+  }
+  return count ?? 0
+}
