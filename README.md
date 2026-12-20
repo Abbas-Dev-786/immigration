@@ -287,7 +287,7 @@ Sign up → **New case** (add a client and keep the starter checklist) → open 
 | `pnpm typecheck` / `pnpm lint`             | TypeScript strict check / ESLint                                                                 |
 | `pnpm test`                                | Vitest: unit + integration, including React Testing Library component tests in jsdom |
 | `pnpm test:unit` / `pnpm test:integration` | Test subsets                                                                                     |
-| `pnpm e2e`                                 | Playwright E2E — 3 Chromium specs: auth, demo-case review/audit persistence, and courtroom cross-examination → rejection → proof-pack download with responsive layout checks (starts `pnpm dev`; runs real Supabase + Fireworks) |
+| `pnpm e2e`                                 | Playwright E2E — 4 Chromium specs: auth, document-desk checklist → portal upload → preparation → QA → reminder → exports, demo-case review/audit persistence, and courtroom cross-examination → rejection → proof-pack download with responsive layout checks (starts `pnpm dev`; runs real Supabase + Fireworks) |
 | `pnpm eval`                                | Runs the real pipeline in-process on the 8 fixtures and writes `plans/evidence/eval-report.json` |
 | `pnpm eval:qa`                             | Evaluates deterministic packet QA against `fixtures/qa-answer-key.json` and writes `plans/evidence/qa-eval-report.json` |
 | `pnpm bench`                               | Sequential vs concurrent extraction benchmark → `plans/evidence/bench-report.json`               |

@@ -20,6 +20,7 @@
 | `pnpm test` | PASS — 71 files, 390 tests |
 | `pnpm eval:qa` | PASS — precision 1.0, recall 1.0, F1 1.0 on 11 synthetic expected findings |
 | `pnpm build` | PASS — Next.js 16.4.6 production webpack build; all new routes present |
+| `pnpm e2e` | PASS — 4 Chromium specs, 4 passed in 6.2m against live Supabase + Fireworks; includes new document-desk flow |
 
 ## Safety boundaries
 
