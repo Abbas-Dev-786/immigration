@@ -7,6 +7,10 @@ import type { RouteParams } from "@/lib/api/route-params"
 import { errorResponse, jsonResponse } from "@/lib/api/response"
 import { parseJsonBody } from "@/lib/api/validation"
 import {
+  INTAKE_ANSWER_RATE_LIMIT,
+  INTAKE_RATE_WINDOW_MS,
+} from "@/lib/constants"
+import {
   getActiveIntakeSession,
   touchIntakeSession,
   upsertIntakeAnswer,
@@ -14,6 +18,8 @@ import {
 import { AppError } from "@/lib/errors"
 import { validateIntakeAnswer } from "@/lib/intake/answers"
 import { getIntakeQuestion, getPlaybook } from "@/lib/playbooks/catalog"
+import { hashPortalToken } from "@/lib/portal/tokens"
+import { intakeAnswerRateLimiter } from "@/lib/rate-limit"
 import { createAdminClient } from "@/lib/supabase/admin"
 import type { IntakeAnswerResponse } from "@/lib/types"
 
@@ -30,6 +36,24 @@ export async function POST(
 ): Promise<Response> {
   try {
     const { token } = await context.params
+    const forwardedFor = request.headers
+      .get("x-forwarded-for")
+      ?.split(",")[0]
+      ?.trim()
+    const clientKey =
+      forwardedFor && forwardedFor.length > 0 ? forwardedFor : "unknown"
+    const rateDecision = intakeAnswerRateLimiter.check(
+      `${hashPortalToken(token)}:${clientKey}`,
+      { limit: INTAKE_ANSWER_RATE_LIMIT, windowMs: INTAKE_RATE_WINDOW_MS }
+    )
+    if (!rateDecision.allowed) {
+      throw new AppError("RATE_LIMITED", {
+        message: "Too many interview saves. Wait a moment and try again.",
+        details: {
+          retryAfterSeconds: Math.ceil(rateDecision.retryAfterMs / 1000),
+        },
+      })
+    }
     const input = await parseJsonBody(request, answerSchema)
     const admin = createAdminClient()
     const session = await getActiveIntakeSession(admin, token)

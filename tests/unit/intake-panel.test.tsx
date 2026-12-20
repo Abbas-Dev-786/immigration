@@ -120,6 +120,47 @@ describe("IntakePanel", () => {
     expect(screen.getByText(/not legal advice/i)).toBeVisible()
   })
 
+  it("uses replacement wording and collapses raw answers when a brief is ready", () => {
+    render(
+      <IntakePanel
+        caseId="case-1"
+        playbook={PLAYBOOK}
+        session={SESSION}
+        answers={ANSWERS}
+      />
+    )
+
+    expect(
+      screen.getByRole("button", { name: "Replace intake link" })
+    ).toBeVisible()
+    expect(
+      screen.queryByRole("button", { name: "Create client intake link" })
+    ).toBeNull()
+    expect(screen.getByText("View all 1 client answers")).toBeVisible()
+    expect(
+      screen.getByText(/full link is shown only when it is created/i)
+    ).toBeVisible()
+  })
+
+  it("explains when a completed interview has no usable AI brief", () => {
+    render(
+      <IntakePanel
+        caseId="case-1"
+        playbook={PLAYBOOK}
+        session={{
+          ...SESSION,
+          summary: null,
+          summary_status: "not_generated",
+        }}
+        answers={ANSWERS}
+      />
+    )
+
+    expect(screen.getByText("Brief unavailable")).toBeVisible()
+    expect(screen.getByText(/AI brief was not generated/i)).toBeVisible()
+    expect(screen.getByText("Asha Verma")).toBeVisible()
+  })
+
   it("creates a secure intake link and shows the copyable URL", async () => {
     render(
       <IntakePanel

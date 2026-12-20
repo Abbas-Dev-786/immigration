@@ -20,6 +20,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import { useToastManager } from "@/components/ui/toast"
 import { ApiClientError, apiRequest } from "@/lib/api-client"
+import { getChecklistTemplate } from "@/lib/checklists/templates"
 import {
   DEFAULT_PLAYBOOK_KEY,
   PLAYBOOKS,
@@ -39,6 +40,10 @@ export function CreateCaseDialog() {
   const [clientPhone, setClientPhone] = useState("")
   const [playbookKey, setPlaybookKey] = useState<string>(DEFAULT_PLAYBOOK_KEY)
   const selectedPlaybook = getPlaybook(playbookKey)
+  const selectedTemplate =
+    selectedPlaybook !== null
+      ? getChecklistTemplate(selectedPlaybook.templateKey)
+      : null
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -184,20 +189,28 @@ export function CreateCaseDialog() {
               >
                 {PLAYBOOKS.map((playbook) => (
                   <NativeSelectOption key={playbook.key} value={playbook.key}>
-                    {playbook.countryName} — {playbook.routeName} (
-                    {playbook.applicantProfile})
+                    {playbook.countryName} — {playbook.routeName}
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
             </div>
           </div>
 
-          <div className="flex flex-col gap-1 rounded-xl border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+          <div className="flex flex-col gap-1.5 rounded-xl border bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground">
             <p className="font-medium text-foreground">
               {selectedPlaybook?.name ?? "Starter playbook"}
             </p>
-            <p>{selectedPlaybook?.description}</p>
-            <p>{selectedPlaybook?.verificationNote}</p>
+            {selectedPlaybook !== null ? (
+              <p>
+                v{selectedPlaybook.version} ·{" "}
+                {selectedPlaybook.questions.length} questions ·{" "}
+                {selectedTemplate?.items.length ?? 0} checklist items
+              </p>
+            ) : null}
+            <p className="leading-relaxed">{selectedPlaybook?.description}</p>
+            <p className="leading-relaxed">
+              {selectedPlaybook?.verificationNote}
+            </p>
           </div>
 
           <div className="flex flex-col gap-1.5">

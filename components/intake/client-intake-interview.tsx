@@ -6,6 +6,9 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckCircle2Icon,
+  CheckIcon,
+  Clock3Icon,
+  HelpCircleIcon,
   Loader2Icon,
   ShieldCheckIcon,
 } from "lucide-react"
@@ -86,7 +89,9 @@ export function ClientIntakeInterview({
   const progressValue =
     questions.length === 0
       ? 0
-      : Math.round((currentIndex / questions.length) * 100)
+      : Math.round(((currentIndex + 1) / questions.length) * 100)
+  const estimatedMinutes = Math.max(3, Math.ceil(questions.length * 0.4))
+  const isLastQuestion = currentIndex === questions.length - 1
 
   function moveToIndex(nextIndex: number) {
     setCurrentIndex(nextIndex)
@@ -197,58 +202,72 @@ export function ClientIntakeInterview({
           </div>
 
           {summaryStatus === "valid" && summary !== null ? (
-            <>
-              <Card size="sm">
-                <CardHeader>
-                  <CardTitle className="text-base">Case brief</CardTitle>
-                  <CardDescription>
-                    AI-generated from your answers for consultant review — not a
-                    legal determination.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                  <p className="text-sm leading-relaxed">{summary.overview}</p>
-                  <div className="flex flex-col gap-2">
-                    <h2 className="text-sm font-semibold">
-                      Key facts you shared
-                    </h2>
-                    <ul className="flex flex-col gap-2">
-                      {summary.keyFacts.map((fact) => (
+            <Card size="sm">
+              <CardHeader>
+                <CardTitle role="heading" aria-level={2} className="text-base">
+                  Case brief
+                </CardTitle>
+                <CardDescription>
+                  AI-generated from your answers for consultant review — not a
+                  legal determination.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-5">
+                <p className="max-w-prose text-sm leading-relaxed">
+                  {summary.overview}
+                </p>
+
+                <div>
+                  <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    Key facts you shared
+                  </h3>
+                  <dl className="mt-3 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                    {summary.keyFacts.map((fact) => (
+                      <div
+                        key={`${fact.label}-${fact.value}`}
+                        className="min-w-0"
+                      >
+                        <dt className="text-xs font-medium text-muted-foreground">
+                          {fact.label}
+                        </dt>
+                        <dd className="mt-1 text-sm leading-snug break-words">
+                          {fact.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+
+                {summary.followUpQuestions.length > 0 ? (
+                  <div>
+                    <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                      Possible follow-up questions
+                    </h3>
+                    <ul className="mt-3 flex flex-col gap-3">
+                      {summary.followUpQuestions.map((followUp) => (
                         <li
-                          key={`${fact.label}-${fact.value}`}
-                          className="rounded-xl border p-3 text-sm"
+                          key={followUp.question}
+                          className="flex items-start gap-2.5"
                         >
-                          <p className="font-medium">{fact.label}</p>
-                          <p className="mt-0.5 text-muted-foreground">
-                            {fact.value}
-                          </p>
+                          <HelpCircleIcon
+                            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-sm leading-snug font-medium">
+                              {followUp.question}
+                            </p>
+                            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                              {followUp.reason}
+                            </p>
+                          </div>
                         </li>
                       ))}
                     </ul>
                   </div>
-                  {summary.followUpQuestions.length > 0 ? (
-                    <div className="flex flex-col gap-2">
-                      <h2 className="text-sm font-semibold">
-                        Possible follow-up questions
-                      </h2>
-                      <ul className="flex flex-col gap-2">
-                        {summary.followUpQuestions.map((followUp) => (
-                          <li
-                            key={followUp.question}
-                            className="rounded-xl border p-3 text-sm"
-                          >
-                            <p className="font-medium">{followUp.question}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              {followUp.reason}
-                            </p>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-                </CardContent>
-              </Card>
-            </>
+                ) : null}
+              </CardContent>
+            </Card>
           ) : (
             <Card size="sm">
               <CardContent className="py-4 text-sm text-muted-foreground">
@@ -257,6 +276,15 @@ export function ClientIntakeInterview({
               </CardContent>
             </Card>
           )}
+
+          <div className="rounded-2xl border bg-muted/30 px-4 py-3 text-sm">
+            <p className="font-medium">What happens next</p>
+            <p className="mt-1 text-muted-foreground">
+              Your consultant will compare this brief with your documents and
+              contact you if anything needs clarification. You can close this
+              page.
+            </p>
+          </div>
         </div>
       </div>
     )
@@ -285,19 +313,48 @@ export function ClientIntakeInterview({
 
           <Card size="sm">
             <CardHeader>
-              <CardTitle className="text-base">{playbook.name}</CardTitle>
+              <CardTitle role="heading" aria-level={2} className="text-base">
+                {playbook.name}
+              </CardTitle>
               <CardDescription>
                 {playbook.countryName} · {playbook.routeName} ·{" "}
                 {playbook.applicantProfile}
               </CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <p className="text-sm leading-relaxed">
-                This short interview asks factual questions about your
-                background and plans. Your consultant will review your answers
-                and documents. It does not decide eligibility, provide legal
-                advice, or predict approval.
+            <CardContent className="flex flex-col gap-5">
+              <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                <Clock3Icon className="size-4" aria-hidden="true" />
+                {questions.length} short questions · about {estimatedMinutes}{" "}
+                minutes
               </p>
+              <p className="max-w-prose text-sm leading-relaxed">
+                This interview asks factual questions about your background and
+                plans. Your consultant will review your answers and documents.
+                It does not decide eligibility, provide legal advice, or predict
+                approval.
+              </p>
+
+              <div>
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  You&apos;ll be asked about
+                </p>
+                <ul className="mt-2 grid gap-2 text-sm sm:grid-cols-3">
+                  {[
+                    "Identity and passport details",
+                    "Education, work and funding",
+                    "Purpose and documents you have",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <CheckIcon
+                        className="mt-0.5 size-4 shrink-0 text-primary"
+                        aria-hidden="true"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
               <div
                 role="note"
                 className="rounded-2xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-100"
@@ -306,7 +363,7 @@ export function ClientIntakeInterview({
                 can return to this link and continue later while it remains
                 active.
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 {playbook.verificationNote}
               </p>
               <Button type="button" onClick={() => setStarted(true)}>
@@ -327,6 +384,17 @@ export function ClientIntakeInterview({
       </div>
     )
   }
+
+  const helpId = `intake-help-${currentQuestion.key}`
+  const requirementId = `intake-requirement-${currentQuestion.key}`
+  const errorId = `intake-error-${currentQuestion.key}`
+  const describedBy = [
+    helpId,
+    requirementId,
+    errorMessage !== null ? errorId : null,
+  ]
+    .filter((value): value is string => value !== null)
+    .join(" ")
 
   return (
     <div className="min-h-svh bg-muted/25">
@@ -363,13 +431,20 @@ export function ClientIntakeInterview({
               aria-label="Interview progress"
               aria-valuetext={`Question ${currentIndex + 1} of ${questions.length}`}
             />
+            <p className="sr-only" role="status" aria-live="polite">
+              Step {currentIndex + 1} of {questions.length}:{" "}
+              {currentQuestion.prompt}
+            </p>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <h2 className="text-lg leading-snug font-semibold">
                 {currentQuestion.prompt}
               </h2>
-              <p className="text-sm text-muted-foreground">
+              <p
+                id={helpId}
+                className="max-w-prose text-sm leading-relaxed text-muted-foreground"
+              >
                 {currentQuestion.helpText}
               </p>
             </div>
@@ -384,6 +459,7 @@ export function ClientIntakeInterview({
                   maxLength={currentQuestion.maxLength}
                   rows={5}
                   aria-invalid={errorMessage !== null || undefined}
+                  aria-describedby={describedBy}
                 />
               ) : currentQuestion.type === "single_select" ||
                 currentQuestion.type === "boolean" ? (
@@ -393,6 +469,7 @@ export function ClientIntakeInterview({
                   onChange={(event) => setDraft(event.target.value)}
                   className="w-full"
                   aria-invalid={errorMessage !== null || undefined}
+                  aria-describedby={describedBy}
                 >
                   <NativeSelectOption value="">
                     {currentQuestion.required
@@ -417,16 +494,17 @@ export function ClientIntakeInterview({
                       : currentQuestion.maxLength
                   }
                   aria-invalid={errorMessage !== null || undefined}
+                  aria-describedby={describedBy}
                 />
               )}
-              <p className="text-xs text-muted-foreground">
+              <p id={requirementId} className="text-xs text-muted-foreground">
                 {currentQuestion.required ? "Required" : "Optional"} · You can
                 go back and edit earlier answers.
               </p>
             </div>
 
             {errorMessage !== null ? (
-              <p role="alert" className="text-sm text-destructive">
+              <p id={errorId} role="alert" className="text-sm text-destructive">
                 {errorMessage}
               </p>
             ) : null}
@@ -450,7 +528,7 @@ export function ClientIntakeInterview({
                 {isSaving ? (
                   <Loader2Icon className="animate-spin" aria-hidden="true" />
                 ) : null}
-                {currentIndex === questions.length - 1
+                {isLastQuestion
                   ? isSaving
                     ? "Submitting…"
                     : "Submit interview"
@@ -460,10 +538,21 @@ export function ClientIntakeInterview({
                 {!isSaving ? <ArrowRightIcon aria-hidden="true" /> : null}
               </Button>
             </div>
+
+            {isLastQuestion && isSaving ? (
+              <p
+                role="status"
+                aria-live="polite"
+                className="text-xs text-muted-foreground"
+              >
+                Saving your answers and preparing your case brief. This can take
+                a few seconds.
+              </p>
+            ) : null}
           </CardContent>
         </Card>
 
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           Your consultant will review these answers. This interview is not legal
           advice and does not predict an immigration outcome.
         </p>

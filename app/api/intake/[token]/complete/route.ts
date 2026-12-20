@@ -10,10 +10,16 @@ import {
   listIntakeAnswers,
   updateIntakeSession,
 } from "@/lib/data/intakes"
+import {
+  INTAKE_COMPLETE_RATE_LIMIT,
+  INTAKE_RATE_WINDOW_MS,
+} from "@/lib/constants"
 import { AppError } from "@/lib/errors"
 import { summarizeIntake } from "@/lib/inference/intake-summary"
 import { findMissingRequiredQuestions } from "@/lib/intake/answers"
 import { getPlaybook } from "@/lib/playbooks/catalog"
+import { hashPortalToken } from "@/lib/portal/tokens"
+import { intakeCompleteRateLimiter } from "@/lib/rate-limit"
 import { createAdminClient } from "@/lib/supabase/admin"
 import type { IntakeCompleteResponse, Json } from "@/lib/types"
 
@@ -26,6 +32,24 @@ export async function POST(
 ): Promise<Response> {
   try {
     const { token } = await context.params
+    const forwardedFor = _request.headers
+      .get("x-forwarded-for")
+      ?.split(",")[0]
+      ?.trim()
+    const clientKey =
+      forwardedFor && forwardedFor.length > 0 ? forwardedFor : "unknown"
+    const rateDecision = intakeCompleteRateLimiter.check(
+      `${hashPortalToken(token)}:${clientKey}`,
+      { limit: INTAKE_COMPLETE_RATE_LIMIT, windowMs: INTAKE_RATE_WINDOW_MS }
+    )
+    if (!rateDecision.allowed) {
+      throw new AppError("RATE_LIMITED", {
+        message: "Too many completion attempts. Wait a moment and try again.",
+        details: {
+          retryAfterSeconds: Math.ceil(rateDecision.retryAfterMs / 1000),
+        },
+      })
+    }
     const admin = createAdminClient()
     const session = await getActiveIntakeSession(admin, token)
     if (session === null) {

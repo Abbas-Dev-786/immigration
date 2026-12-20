@@ -51,6 +51,9 @@ export const SIGNED_URL_TTL_SECONDS = 60
 // replace this behind the same interface when deployed across many instances).
 export const PORTAL_UPLOAD_RATE_LIMIT = 20
 export const PORTAL_UPLOAD_RATE_WINDOW_MS = 10 * 60 * 1000
+export const INTAKE_ANSWER_RATE_LIMIT = 120
+export const INTAKE_COMPLETE_RATE_LIMIT = 10
+export const INTAKE_RATE_WINDOW_MS = 10 * 60 * 1000
 
 // ---------------------------------------------------------------------------
 // Input constraints

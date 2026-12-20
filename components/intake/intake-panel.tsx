@@ -4,8 +4,10 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import {
   CheckCircle2Icon,
+  ChevronDownIcon,
   ClipboardListIcon,
   CopyIcon,
+  HelpCircleIcon,
   LinkIcon,
   Loader2Icon,
   MessageSquareTextIcon,
@@ -23,10 +25,11 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Progress } from "@/components/ui/progress"
 import { useToastManager } from "@/components/ui/toast"
 import { ApiClientError, apiRequest } from "@/lib/api-client"
 import { formatDateTime } from "@/lib/format"
-import type { IntakeSummary } from "@/lib/intake/summary"
+import { parseIntakeSummary, type IntakeSummary } from "@/lib/intake/summary"
 import type { Playbook } from "@/lib/playbooks/catalog"
 import type {
   IntakeAnswerRow,
@@ -43,16 +46,21 @@ const STATUS_LABELS: Readonly<Record<IntakeSessionStatus, string>> = {
 }
 
 function storedSummary(session: IntakeSessionRow | null): IntakeSummary | null {
-  if (
-    session === null ||
-    session.summary_status !== "valid" ||
-    session.summary === null ||
-    typeof session.summary !== "object" ||
-    Array.isArray(session.summary)
-  ) {
-    return null
-  }
-  return session.summary as unknown as IntakeSummary
+  if (session === null || session.summary_status !== "valid") return null
+  return parseIntakeSummary(session.summary)
+}
+
+function summaryBadge(
+  session: IntakeSessionRow | null,
+  summary: IntakeSummary | null,
+  answerCount: number
+): string {
+  if (summary !== null) return "AI brief ready"
+  if (session === null) return "Not started"
+  if (session.summary_status === "rejected") return "Brief rejected"
+  if (session.status === "completed") return "Brief unavailable"
+  if (answerCount === 0) return "Not started"
+  return "In progress"
 }
 
 export interface IntakePanelProps {
@@ -78,6 +86,14 @@ export function IntakePanel({
   const answerByKey = new Map(
     answers.map((answer) => [answer.question_key, answer] as const)
   )
+  const totalQuestions = playbook.questions.length
+  const progressPercent =
+    totalQuestions === 0
+      ? 0
+      : Math.round((answers.length / totalQuestions) * 100)
+  const hasExistingSession = session !== null || linkUrl !== null
+  const isCompletedWithoutSummary =
+    session?.status === "completed" && summary === null
 
   async function handleCreateLink() {
     if (isCreating) return
@@ -129,7 +145,11 @@ export function IntakePanel({
   return (
     <Card size="sm" aria-label="Client intake">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle
+          role="heading"
+          aria-level={2}
+          className="flex items-center gap-2 text-base"
+        >
           <ClipboardListIcon
             className="size-4 text-primary"
             aria-hidden="true"
@@ -152,19 +172,20 @@ export function IntakePanel({
       </CardHeader>
 
       <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2 rounded-2xl border bg-muted/30 p-3">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
+        <div className="flex flex-col gap-3 rounded-2xl border bg-muted/30 p-3 sm:p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="max-w-xl min-w-0">
               <p className="text-sm font-medium">AI-guided intake interview</p>
-              <p className="text-xs text-muted-foreground">
-                The client answers factual questions one at a time. Answers, an
-                AI-generated case brief, and follow-up questions appear here for
-                consultant review.
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                The client answers factual questions one at a time. Review the
+                generated case brief first; raw answers stay available when you
+                need the source detail.
               </p>
             </div>
             <Button
               type="button"
               size="sm"
+              variant={hasExistingSession ? "outline" : "default"}
               disabled={isCreating}
               aria-busy={isCreating}
               onClick={() => void handleCreateLink()}
@@ -174,9 +195,11 @@ export function IntakePanel({
               ) : (
                 <LinkIcon aria-hidden="true" />
               )}
-              {linkUrl === null
-                ? "Create client intake link"
-                : "Create new intake link"}
+              {isCreating
+                ? "Creating…"
+                : hasExistingSession
+                  ? "Replace intake link"
+                  : "Create client intake link"}
             </Button>
           </div>
 
@@ -214,133 +237,175 @@ export function IntakePanel({
                 </p>
               ) : null}
             </div>
+          ) : session !== null ? (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              For security, the full link is shown only when it is created.
+              Replacing it generates a new link and stops the previous active
+              link from working.
+            </p>
           ) : null}
         </div>
 
         {session !== null ? (
-          <div className="flex flex-col gap-3 rounded-2xl border p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-sm font-medium">Interview status</p>
-                <p className="text-xs text-muted-foreground">
-                  {answers.length} of {playbook.questions.length} answers saved
-                  {session.completed_at !== null
-                    ? ` · submitted ${formatDateTime(session.completed_at)}`
-                    : session.expires_at !== undefined
-                      ? ` · expires ${formatDateTime(session.expires_at)}`
-                      : ""}
-                </p>
+          <div className="flex flex-col gap-4 rounded-2xl border p-3 sm:p-4">
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium">Interview progress</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {answers.length} of {totalQuestions} answers saved
+                    {session.completed_at !== null
+                      ? ` · submitted ${formatDateTime(session.completed_at)}`
+                      : ` · expires ${formatDateTime(session.expires_at)}`}
+                  </p>
+                </div>
+                <Badge
+                  variant="outline"
+                  className={
+                    summary !== null
+                      ? "border-emerald-300/70 bg-emerald-50 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-100"
+                      : session.summary_status === "rejected"
+                        ? "border-amber-300/70 bg-amber-50 text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-100"
+                        : undefined
+                  }
+                >
+                  {summaryBadge(session, summary, answers.length)}
+                </Badge>
               </div>
-              {summary !== null ? (
-                <Badge
-                  variant="outline"
-                  className="border-emerald-300/70 bg-emerald-50 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-100"
-                >
-                  AI brief ready
-                </Badge>
-              ) : session.summary_status === "rejected" ? (
-                <Badge
-                  variant="outline"
-                  className="border-amber-300/70 bg-amber-50 text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-100"
-                >
-                  Brief rejected
-                </Badge>
-              ) : (
-                <Badge variant="outline">Answers saved</Badge>
-              )}
+              <Progress
+                value={session.status === "completed" ? 100 : progressPercent}
+                aria-label="Intake completion"
+                aria-valuetext={`${answers.length} of ${totalQuestions} answers saved`}
+              />
             </div>
 
-            {answers.length > 0 ? (
-              <div className="flex flex-col gap-2">
-                <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-                  <MessageSquareTextIcon
-                    className="size-4"
-                    aria-hidden="true"
-                  />
-                  Client answers
-                </h3>
-                <ul
-                  className="flex flex-col gap-2"
-                  aria-label="Client intake answers"
-                >
-                  {playbook.questions.map((question) => {
-                    const answer = answerByKey.get(question.key)
-                    if (answer === undefined) return null
-                    return (
-                      <li
-                        key={question.key}
-                        className="rounded-xl border bg-background/60 p-3 text-sm"
-                      >
-                        <p className="font-medium">{question.prompt}</p>
-                        <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
-                          {answer.answer_text}
-                        </p>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            ) : null}
-
             {summary !== null ? (
-              <div className="flex flex-col gap-3 rounded-xl border bg-background/60 p-3">
+              <div className="flex flex-col gap-4 border-t pt-4">
                 <div>
-                  <h3 className="text-sm font-semibold">
-                    AI-generated case brief
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-semibold">
+                      AI-generated case brief
+                    </h3>
+                    <Badge variant="outline">AI-generated</Badge>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     Generated only from the client&apos;s answers. Deterministic
                     answers remain authoritative.
                   </p>
                 </div>
-                <p className="text-sm leading-relaxed">{summary.overview}</p>
-                <div className="flex flex-col gap-2">
-                  <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                <p className="max-w-prose text-sm leading-relaxed">
+                  {summary.overview}
+                </p>
+
+                <div>
+                  <h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Key facts
-                  </p>
-                  <ul className="flex flex-col gap-2">
+                  </h4>
+                  <dl className="mt-2 grid gap-x-6 gap-y-3 sm:grid-cols-2">
                     {summary.keyFacts.map((fact) => (
-                      <li
+                      <div
                         key={`${fact.label}-${fact.value}`}
-                        className="rounded-lg border p-2.5 text-sm"
+                        className="min-w-0"
                       >
-                        <p className="font-medium">{fact.label}</p>
-                        <p className="text-muted-foreground">{fact.value}</p>
-                      </li>
+                        <dt className="text-xs font-medium text-muted-foreground">
+                          {fact.label}
+                        </dt>
+                        <dd className="mt-0.5 text-sm leading-snug break-words">
+                          {fact.value}
+                        </dd>
+                      </div>
                     ))}
-                  </ul>
+                  </dl>
                 </div>
+
                 {summary.followUpQuestions.length > 0 ? (
-                  <div className="flex flex-col gap-2">
-                    <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <div>
+                    <h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                       Follow-up questions
-                    </p>
-                    <ul className="flex flex-col gap-2">
+                    </h4>
+                    <ul className="mt-2 flex flex-col gap-3">
                       {summary.followUpQuestions.map((followUp) => (
                         <li
                           key={followUp.question}
-                          className="rounded-lg border p-2.5 text-sm"
+                          className="flex items-start gap-2.5"
                         >
-                          <p className="font-medium">{followUp.question}</p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {followUp.reason}
-                          </p>
+                          <HelpCircleIcon
+                            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-sm leading-snug font-medium">
+                              {followUp.question}
+                            </p>
+                            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                              {followUp.reason}
+                            </p>
+                          </div>
                         </li>
                       ))}
                     </ul>
                   </div>
                 ) : null}
               </div>
-            ) : session.summary_status !== "not_generated" ? (
-              <p className="rounded-xl border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-100">
-                The AI brief could not be validated. All answers are still saved
-                for review.
+            ) : isCompletedWithoutSummary ? (
+              <p
+                role="status"
+                className="rounded-xl border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-100"
+              >
+                {session.summary_status === "rejected"
+                  ? "The AI brief was rejected because it did not cite the supplied answers correctly. Every answer is still saved for review."
+                  : "The AI brief was not generated. Every answer is still saved for review."}
               </p>
+            ) : null}
+
+            {answers.length > 0 ? (
+              <details
+                className="group rounded-xl border bg-background/50"
+                open={summary === null}
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                  <span className="flex items-center gap-2">
+                    <MessageSquareTextIcon
+                      className="size-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <span className="group-open:hidden">
+                      View all {answers.length} client answers
+                    </span>
+                    <span className="hidden group-open:inline">
+                      Hide client answers
+                    </span>
+                  </span>
+                  <ChevronDownIcon
+                    className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <ol
+                  className="divide-y border-t"
+                  aria-label="Client intake answers"
+                >
+                  {playbook.questions.map((question) => {
+                    const answer = answerByKey.get(question.key)
+                    if (answer === undefined) return null
+                    return (
+                      <li key={question.key} className="px-3 py-3 text-sm">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          {question.prompt}
+                        </p>
+                        <p className="mt-1 break-words whitespace-pre-wrap">
+                          {answer.answer_text}
+                        </p>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </details>
             ) : null}
           </div>
         ) : null}
 
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           Starter playbook only — verify every question and checklist item
           against current official requirements. This intake is not legal
           advice, an eligibility decision, or an approval prediction.

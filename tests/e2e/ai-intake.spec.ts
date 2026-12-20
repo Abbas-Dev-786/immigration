@@ -152,6 +152,7 @@ test("playbook intake produces a consultant brief and answer-to-document QA", as
     intakePanel.getByText("Completed", { exact: true })
   ).toBeVisible()
   await expect(intakePanel.getByText("AI brief ready")).toBeVisible()
+  await intakePanel.getByText("View all 13 client answers").click()
   const answerList = intakePanel.getByRole("list", {
     name: "Client intake answers",
   })

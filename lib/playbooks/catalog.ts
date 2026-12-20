@@ -70,14 +70,15 @@ function dateQuestion(
   key: string,
   prompt: string,
   helpText: string,
-  canonicalKey: IntakeCanonicalKey
+  canonicalKey: IntakeCanonicalKey,
+  required = true
 ): IntakeQuestion {
   return {
     key,
     prompt,
     helpText,
     type: "date",
-    required: true,
+    required,
     maxLength: 10,
     options: [],
     canonicalKey,
@@ -112,8 +113,9 @@ const CORE_QUESTIONS: readonly IntakeQuestion[] = [
   dateQuestion(
     "passport_expiry",
     "When does your passport expire?",
-    "Use the expiry date shown on your passport. If you do not have a passport yet, enter your best known date and mention it in the notes.",
-    "passport_expiry"
+    "Use the expiry date shown on your passport. Leave this blank if you do not have a passport yet or do not know the date.",
+    "passport_expiry",
+    false
   ),
   textQuestion(
     "purpose_summary",

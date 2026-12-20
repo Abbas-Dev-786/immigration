@@ -234,7 +234,13 @@ export async function getIntakeSessionForPublicView(
     })
   }
   if (data === null) return null
-  if (data.status === "revoked" || data.revoked_at !== null) return null
+  if (
+    data.status === "revoked" ||
+    data.status === "expired" ||
+    data.revoked_at !== null
+  ) {
+    return null
+  }
   if (new Date(data.expires_at).getTime() <= now.getTime()) return null
   return data
 }

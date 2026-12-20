@@ -44,3 +44,6 @@ export class SlidingWindowRateLimiter {
 }
 
 export const portalUploadRateLimiter = new SlidingWindowRateLimiter()
+
+export const intakeAnswerRateLimiter = new SlidingWindowRateLimiter();
+export const intakeCompleteRateLimiter = new SlidingWindowRateLimiter();
