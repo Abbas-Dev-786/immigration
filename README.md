@@ -16,6 +16,7 @@ This hackathon MVP intentionally enforces synthetic-only cases. IdentityGraph is
 [![Fireworks](https://img.shields.io/badge/Fireworks-Nexus%20%C2%B7%20pinned%20open--weight-FF6B35)](https://fireworks.ai/)
 [![Tests](https://img.shields.io/badge/Vitest-498%20passing-6E9F18)](https://vitest.dev/)
 [![E2E](https://img.shields.io/badge/Playwright-6%20passing-2EAD33)](https://playwright.dev/)
+[![Live demo](https://img.shields.io/badge/Live%20demo-identitygraph--iota.vercel.app-000000?logo=vercel)](https://identitygraph-iota.vercel.app)
 
 ---
 
@@ -848,7 +849,7 @@ Reports: `plans/evidence/eval-report.json`, `plans/evidence/bench-report.json`, 
 
 ### Prerequisites
 
-- Node.js 22+
+- Node.js 22.x (pinned in `package.json` `engines.node` for Vercel)
 - pnpm
 - Supabase project
 - Fireworks API key with access to the pinned model
@@ -932,7 +933,7 @@ pnpm dev
 
 1. Import the repository into Vercel.
 2. Add the environment variables from the table above.
-3. Deploy; processing and ZIP routes use the Node.js runtime.
+3. Deploy; processing and ZIP routes use the Node.js runtime. Vercel Hobby with Fluid Compute supports the 300-second route limits used by processing/preparation.
 4. In Supabase Auth URL Configuration, set the Vercel URL as Site URL and add it to Redirect URLs.
 5. Run `pnpm build` locally if you want to verify the exact webpack production build used by the project.
 
