@@ -11,6 +11,7 @@ import { useState } from "react"
 import { Loader2Icon, PlayIcon } from "lucide-react"
 
 import { DeleteCaseDialog } from "@/components/cases/delete-case-dialog"
+import { ChecklistPanel } from "@/components/checklists/checklist-panel"
 import { Button } from "@/components/ui/button"
 import { CaseCockpitHeader } from "@/components/workspace/case-cockpit-header"
 import { CaseWorkspace } from "@/components/workspace/case-workspace"
@@ -21,6 +22,8 @@ import type {
   AuditEventItem,
   CandidateWithEvidence,
   CaseRow,
+  ChecklistItemRow,
+  ClientRow,
   DocumentRow,
   MentionWithFacts,
   ProcessingRunRow,
@@ -35,6 +38,10 @@ export interface CaseCockpitProps {
   readonly runs: readonly ProcessingRunRow[]
   readonly auditEvents: readonly AuditEventItem[]
   readonly initialCrossExaminationCandidateIds?: readonly string[]
+  readonly checklist?: {
+    readonly client: ClientRow | null
+    readonly items: readonly ChecklistItemRow[]
+  }
 }
 
 export function CaseCockpit({
@@ -45,6 +52,7 @@ export function CaseCockpit({
   runs,
   auditEvents,
   initialCrossExaminationCandidateIds = [],
+  checklist,
 }: CaseCockpitProps) {
   const runState = useProcessRun(caseRow.id)
   const [forceReprocess, setForceReprocess] = useState(false)
@@ -64,7 +72,9 @@ export function CaseCockpit({
   )
   const latestRun = runs[0] ?? null
   const hasUsableRun =
-    runs.some((run) => run.status === "completed" || run.status === "partial") ||
+    runs.some(
+      (run) => run.status === "completed" || run.status === "partial"
+    ) ||
     runState.summary?.status === "completed" ||
     runState.summary?.status === "partial"
 
@@ -82,8 +92,7 @@ export function CaseCockpit({
     selectedCandidateId !== null &&
     crossExaminationCandidateIds.has(selectedCandidateId)
 
-  const canRunAnalysis =
-    !runState.isRunning && documents.length > 0
+  const canRunAnalysis = !runState.isRunning && documents.length > 0
 
   function handleCrossExaminationResult(candidateId: string) {
     setCrossExaminationCandidateIds((previous) => {
@@ -144,6 +153,15 @@ export function CaseCockpit({
         hasCrossExamination={hasCrossExamination}
         selectedCandidateHasDecision={selectedCandidateHasDecision}
       />
+
+      {checklist !== undefined ? (
+        <ChecklistPanel
+          caseId={caseRow.id}
+          client={checklist.client}
+          items={checklist.items}
+          documents={documents}
+        />
+      ) : null}
 
       <CaseWorkspace
         caseId={caseRow.id}

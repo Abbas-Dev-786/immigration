@@ -14,30 +14,26 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { DocumentRail } from "@/components/workspace/document-rail"
 import type { DocumentRow } from "@/lib/types"
 
-const {
-  apiRequestMock,
-  refreshMock,
-  toastAddMock,
-  TestApiClientError,
-} = vi.hoisted(() => {
-  class TestApiClientError extends Error {
-    constructor(
-      message: string,
-      readonly code: string,
-      readonly status: number
-    ) {
-      super(message)
-      this.name = "ApiClientError"
+const { apiRequestMock, refreshMock, toastAddMock, TestApiClientError } =
+  vi.hoisted(() => {
+    class TestApiClientError extends Error {
+      constructor(
+        message: string,
+        readonly code: string,
+        readonly status: number
+      ) {
+        super(message)
+        this.name = "ApiClientError"
+      }
     }
-  }
 
-  return {
-    apiRequestMock: vi.fn(),
-    refreshMock: vi.fn(),
-    toastAddMock: vi.fn(),
-    TestApiClientError,
-  }
-})
+    return {
+      apiRequestMock: vi.fn(),
+      refreshMock: vi.fn(),
+      toastAddMock: vi.fn(),
+      TestApiClientError,
+    }
+  })
 
 vi.mock("@/lib/api-client", () => ({
   ApiClientError: TestApiClientError,
@@ -65,6 +61,8 @@ function documentRow(overrides: Partial<DocumentRow> = {}): DocumentRow {
     error_code: null,
     error_message: null,
     extraction_run_id: null,
+    checklist_item_id: null,
+    upload_source: "consultant",
     created_at: "2026-12-18T00:00:00.000Z",
     updated_at: "2026-12-18T00:00:00.000Z",
     ...overrides,
@@ -141,7 +139,9 @@ describe("DocumentRail", () => {
       screen.getByRole("button", { name: "Remove D1-passport-extract.pdf" })
     ).toBeVisible()
     expect(
-      screen.queryByRole("button", { name: "Remove D8-supporting-statement.txt" })
+      screen.queryByRole("button", {
+        name: "Remove D8-supporting-statement.txt",
+      })
     ).not.toBeInTheDocument()
     expect(
       screen.getByText("Model response could not be parsed.")
@@ -188,9 +188,7 @@ describe("DocumentRail", () => {
       />
     )
 
-    const errorNotice = screen
-      .getByText("Extraction failed.")
-      .closest("p")
+    const errorNotice = screen.getByText("Extraction failed.").closest("p")
     expect(errorNotice).toHaveClass("text-foreground")
     expect(errorNotice).not.toHaveClass("text-destructive")
 

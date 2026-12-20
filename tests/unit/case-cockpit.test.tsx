@@ -97,6 +97,8 @@ const caseRow: CaseRow = {
   description: "A live review cockpit",
   status: "review",
   is_synthetic: true,
+  client_id: null,
+  template_key: null,
   created_at: "2026-12-18T00:00:00.000Z",
   updated_at: "2026-12-18T00:10:00.000Z",
 }
@@ -113,6 +115,8 @@ const document: DocumentRow = {
   error_code: null,
   error_message: null,
   extraction_run_id: "run-1",
+  checklist_item_id: null,
+  upload_source: "consultant",
   created_at: "2026-12-18T00:00:00.000Z",
   updated_at: "2026-12-18T00:01:00.000Z",
 }
@@ -220,22 +224,16 @@ describe("CaseCockpit", () => {
     expect(screen.getByTestId("selected-candidate")).toHaveTextContent("c1")
     expect(screen.getByText("Next: Cross-examine")).toBeVisible()
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Cross-examine c1" })
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Cross-examine c1" }))
     expect(screen.getByText("Next: Record decision")).toBeVisible()
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Record decision c1" })
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Record decision c1" }))
     expect(screen.getByText("Next: Export proof pack")).toBeVisible()
 
     fireEvent.click(screen.getByRole("button", { name: "Select c2" }))
     expect(screen.getByText("Next: Cross-examine")).toBeVisible()
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Cross-examine c2" })
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Cross-examine c2" }))
     expect(screen.getByText("Next: Record decision")).toBeVisible()
 
     fireEvent.click(screen.getByRole("button", { name: "Select c1" }))

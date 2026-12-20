@@ -76,6 +76,8 @@ const CASE_ROW: CaseRow = {
   description: "Synthetic demo documents",
   status: "review",
   is_synthetic: true,
+  client_id: null,
+  template_key: null,
   created_at: "2026-12-17T10:00:00.000Z",
   updated_at: "2026-12-17T10:30:00.000Z",
 }
@@ -93,6 +95,8 @@ const DOCUMENTS: DocumentRow[] = [
     error_code: null,
     error_message: null,
     extraction_run_id: null,
+    checklist_item_id: null,
+    upload_source: "consultant",
     created_at: "2026-12-17T10:01:00.000Z",
     updated_at: "2026-12-17T10:02:00.000Z",
   },

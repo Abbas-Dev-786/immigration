@@ -19,6 +19,8 @@ const caseRow: CaseRow = {
   description: "Synthetic records for the courtroom demo",
   status: "review",
   is_synthetic: true,
+  client_id: null,
+  template_key: null,
   created_at: "2026-12-17T09:00:00.000Z",
   updated_at: "2026-12-17T10:30:00.000Z",
 }
@@ -36,6 +38,8 @@ const documents: DocumentRow[] = [
     error_code: null,
     error_message: null,
     extraction_run_id: "run-1",
+    checklist_item_id: null,
+    upload_source: "consultant",
     created_at: "2026-12-17T09:01:00.000Z",
     updated_at: "2026-12-17T09:02:00.000Z",
   },

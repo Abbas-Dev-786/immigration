@@ -14,6 +14,8 @@ const caseRow: CaseRow = {
   description: "A compact review cockpit",
   status: "review",
   is_synthetic: true,
+  client_id: null,
+  template_key: null,
   created_at: "2026-12-18T00:00:00.000Z",
   updated_at: "2026-12-18T00:10:00.000Z",
 }

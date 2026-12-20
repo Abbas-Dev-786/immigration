@@ -8,6 +8,8 @@ import { requirePageUser } from "@/lib/auth"
 import { listAuditEvents } from "@/lib/data/audit"
 import { listCandidatesForCase } from "@/lib/data/candidates"
 import { getCaseById } from "@/lib/data/cases"
+import { listChecklistItems } from "@/lib/data/checklists"
+import { getClientById } from "@/lib/data/clients"
 import { listCrossExaminationsForCase } from "@/lib/data/cross-examinations"
 import { listDocuments } from "@/lib/data/documents"
 import { listCaseMentionsWithFacts } from "@/lib/data/mentions"
@@ -29,15 +31,29 @@ export default async function CaseWorkspacePage({
   const caseRow = await getCaseById(supabase, caseId)
   if (caseRow === null) notFound()
 
-  const [documents, mentionRows, candidates, runs, auditEvents, crossExaminations] =
-    await Promise.all([
-      listDocuments(supabase, caseId),
-      listCaseMentionsWithFacts(supabase, caseId),
-      listCandidatesForCase(supabase, caseId),
-      listRuns(supabase, caseId),
-      listAuditEvents(supabase, caseId, { id: user.id, email: user.email }),
-      listCrossExaminationsForCase(supabase, caseId),
-    ])
+  const showChecklist =
+    caseRow.client_id !== null || caseRow.template_key !== null
+  const [
+    documents,
+    mentionRows,
+    candidates,
+    runs,
+    auditEvents,
+    crossExaminations,
+    checklistItems,
+    client,
+  ] = await Promise.all([
+    listDocuments(supabase, caseId),
+    listCaseMentionsWithFacts(supabase, caseId),
+    listCandidatesForCase(supabase, caseId),
+    listRuns(supabase, caseId),
+    listAuditEvents(supabase, caseId, { id: user.id, email: user.email }),
+    listCrossExaminationsForCase(supabase, caseId),
+    showChecklist ? listChecklistItems(supabase, caseId) : Promise.resolve([]),
+    caseRow.client_id !== null
+      ? getClientById(supabase, caseRow.client_id)
+      : Promise.resolve(null),
+  ])
 
   const documentNameById = new Map(
     documents.map((document) => [document.id, document.filename] as const)
@@ -77,6 +93,9 @@ export default async function CaseWorkspacePage({
         auditEvents={auditEvents}
         initialCrossExaminationCandidateIds={
           initialCrossExaminationCandidateIds
+        }
+        checklist={
+          showChecklist ? { client, items: checklistItems } : undefined
         }
       />
     </div>
