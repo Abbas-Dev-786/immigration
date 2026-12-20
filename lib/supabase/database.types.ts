@@ -55,6 +55,10 @@ export type QaSeverity = "info" | "warning" | "critical"
 export type QaFindingStatus = "open" | "resolved" | "dismissed"
 export type IntakeSessionStatus = "open" | "completed" | "revoked" | "expired"
 export type IntakeSummaryStatus = "not_generated" | "valid" | "rejected"
+export type CaseQuestionStatus =
+  "answered" | "insufficient_evidence" | "rejected" | "not_generated"
+export type IntakeFollowUpRoundStatus = "valid" | "rejected" | "not_generated"
+export type RedTeamReviewStatus = "valid" | "rejected" | "not_generated"
 
 // ---------------------------------------------------------------------------
 // cases
@@ -686,6 +690,134 @@ export type IntakeAnswerInsert = {
 export type IntakeAnswerUpdate = Partial<IntakeAnswerInsert>
 
 // ---------------------------------------------------------------------------
+// case_questions (append-only grounded case Q&A)
+// ---------------------------------------------------------------------------
+
+export type CaseQuestionRow = {
+  id: string
+  case_id: string
+  question: string
+  status: CaseQuestionStatus
+  answer: string | null
+  citations: Json
+  reason: string | null
+  model_id: string
+  prompt_version: string
+  schema_version: string
+  duration_ms: number | null
+  attempts: number | null
+  usage: Json | null
+  created_by: string | null
+  created_at: string
+}
+
+export type CaseQuestionInsert = {
+  id?: string
+  case_id: string
+  question: string
+  status: CaseQuestionStatus
+  answer?: string | null
+  citations?: Json
+  reason?: string | null
+  model_id: string
+  prompt_version: string
+  schema_version: string
+  duration_ms?: number | null
+  attempts?: number | null
+  usage?: Json | null
+  created_by?: string | null
+  created_at?: string
+}
+
+export type CaseQuestionUpdate = Partial<CaseQuestionInsert>
+
+// ---------------------------------------------------------------------------
+// intake_follow_up_rounds (append-only adaptive follow-up snapshots)
+// ---------------------------------------------------------------------------
+
+export type IntakeFollowUpRoundRow = {
+  id: string
+  case_id: string
+  intake_session_id: string
+  status: IntakeFollowUpRoundStatus
+  follow_ups: Json
+  cited_question_keys: string[]
+  reason: string | null
+  model_id: string
+  prompt_version: string
+  schema_version: string
+  duration_ms: number | null
+  attempts: number | null
+  usage: Json | null
+  created_by: string | null
+  created_at: string
+}
+
+export type IntakeFollowUpRoundInsert = {
+  id?: string
+  case_id: string
+  intake_session_id: string
+  status: IntakeFollowUpRoundStatus
+  follow_ups?: Json
+  cited_question_keys?: string[]
+  reason?: string | null
+  model_id: string
+  prompt_version: string
+  schema_version: string
+  duration_ms?: number | null
+  attempts?: number | null
+  usage?: Json | null
+  created_by?: string | null
+  created_at?: string
+}
+
+export type IntakeFollowUpRoundUpdate = Partial<IntakeFollowUpRoundInsert>
+
+// ---------------------------------------------------------------------------
+// red_team_reviews (append-only grounded pre-submission review)
+// ---------------------------------------------------------------------------
+
+export type RedTeamReviewRow = {
+  id: string
+  case_id: string
+  status: RedTeamReviewStatus
+  advocate_summary: string
+  challenger_summary: string
+  advocate_citation_ids: string[]
+  challenger_citation_ids: string[]
+  reason: string | null
+  model_id: string
+  prompt_version: string
+  schema_version: string
+  duration_ms: number | null
+  attempts: number | null
+  usage: Json | null
+  created_by: string | null
+  generated_at: string
+}
+
+export type RedTeamReviewInsert = {
+  id?: string
+  case_id: string
+  status: RedTeamReviewStatus
+  advocate_summary?: string
+  challenger_summary?: string
+  advocate_citation_ids?: string[]
+  challenger_citation_ids?: string[]
+  reason?: string | null
+  model_id: string
+  prompt_version: string
+  schema_version: string
+  duration_ms?: number | null
+  attempts?: number | null
+  usage?: Json | null
+  created_by?: string | null
+  generated_at?: string
+}
+
+export type RedTeamReviewUpdate = never
+
+// ---------------------------------------------------------------------------
 // Database generic (consumed by @supabase/supabase-js / @supabase/ssr)
 // ---------------------------------------------------------------------------
 
@@ -756,6 +888,24 @@ export interface Database {
         Row: IntakeAnswerRow
         Insert: IntakeAnswerInsert
         Update: IntakeAnswerUpdate
+        Relationships: []
+      }
+      case_questions: {
+        Row: CaseQuestionRow
+        Insert: CaseQuestionInsert
+        Update: CaseQuestionUpdate
+        Relationships: []
+      }
+      intake_follow_up_rounds: {
+        Row: IntakeFollowUpRoundRow
+        Insert: IntakeFollowUpRoundInsert
+        Update: IntakeFollowUpRoundUpdate
+        Relationships: []
+      }
+      red_team_reviews: {
+        Row: RedTeamReviewRow
+        Insert: RedTeamReviewInsert
+        Update: RedTeamReviewUpdate
         Relationships: []
       }
       person_mentions: {

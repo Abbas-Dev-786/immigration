@@ -26,6 +26,9 @@ export const RANKING_VERSION = "ranking_v1" as const
 export const TRANSLITERATION_VERSION = "transliteration_table_v1" as const
 export const PREPARATION_VERSION = "prep_v1" as const
 export const QA_RULES_VERSION = "qa_rules_v1" as const
+export const ASK_CASE_PROMPT_VERSION = "case_qa_v1" as const
+export const FOLLOW_UP_PROMPT_VERSION = "intake_follow_up_v1" as const
+export const RED_TEAM_PROMPT_VERSION = "red_team_v1" as const
 
 // ---------------------------------------------------------------------------
 // Fixed pipeline limits (non-tunable; env-tunable limits live in lib/env)
@@ -54,6 +57,10 @@ export const PORTAL_UPLOAD_RATE_WINDOW_MS = 10 * 60 * 1000
 export const INTAKE_ANSWER_RATE_LIMIT = 120
 export const INTAKE_COMPLETE_RATE_LIMIT = 10
 export const INTAKE_RATE_WINDOW_MS = 10 * 60 * 1000
+export const SMART_SORT_RATE_LIMIT = 30
+export const SMART_SORT_RATE_WINDOW_MS = 10 * 60 * 1000
+export const CASE_AI_RATE_LIMIT = 30
+export const CASE_AI_RATE_WINDOW_MS = 10 * 60 * 1000
 
 // ---------------------------------------------------------------------------
 // Input constraints

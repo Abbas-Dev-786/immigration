@@ -2,6 +2,7 @@
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import {
+  ArchiveIcon,
   BracesIcon,
   ChevronDownIcon,
   FileDownIcon,
@@ -31,9 +32,10 @@ function DownloadItem({
 }: {
   readonly href: string
   readonly label: string
-  readonly format: "Markdown" | "JSON"
+  readonly format: "Markdown" | "JSON" | "ZIP"
 }) {
-  const Icon = format === "JSON" ? BracesIcon : FileTextIcon
+  const Icon =
+    format === "ZIP" ? ArchiveIcon : format === "JSON" ? BracesIcon : FileTextIcon
 
   return (
     <MenuPrimitive.LinkItem
@@ -63,6 +65,18 @@ export function ExportCenter({ caseId }: ExportCenterProps) {
         }
       />
       <DropdownMenuContent align="end" className="min-w-64">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Review packet</DropdownMenuLabel>
+          <DownloadItem
+            href={`/api/cases/${caseId}/review-packet`}
+            label="Review packet"
+            format="ZIP"
+          />
+          <p className="px-3 pb-1.5 text-xs text-muted-foreground">
+            Documents + reports in one bundle
+          </p>
+        </DropdownMenuGroup>
+
         <DropdownMenuGroup>
           <DropdownMenuLabel>Proof pack</DropdownMenuLabel>
           <DownloadItem

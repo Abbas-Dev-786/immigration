@@ -24,6 +24,9 @@ export type {
   ClientUpdate,
   CaseEventRow,
   CaseInsert,
+  CaseQuestionInsert,
+  CaseQuestionRow,
+  CaseQuestionStatus,
   CaseRow,
   CaseStatus,
   CaseUpdate,
@@ -46,6 +49,9 @@ export type {
   IntakeAnswerInsert,
   IntakeAnswerRow,
   IntakeAnswerUpdate,
+  IntakeFollowUpRoundInsert,
+  IntakeFollowUpRoundRow,
+  IntakeFollowUpRoundStatus,
   IntakeSessionInsert,
   IntakeSessionRow,
   IntakeSessionStatus,
@@ -65,6 +71,9 @@ export type {
   QaFindingStatus,
   QaFindingUpdate,
   QaSeverity,
+  RedTeamReviewInsert,
+  RedTeamReviewRow,
+  RedTeamReviewStatus,
   ReminderInsert,
   ReminderRow,
   ReminderUpdate,
@@ -95,7 +104,10 @@ import type {
   Json,
   MentionExtractionStatus,
   ProcessingRunRow,
+  CaseQuestionRow,
+  IntakeFollowUpRoundRow,
   QaFindingRow,
+  RedTeamReviewRow,
   ReminderRow,
   ReviewAction,
   ReviewStatus,
@@ -343,4 +355,22 @@ export interface IntakeCompleteResponse {
   readonly session: IntakeSessionRow
   readonly answers: readonly IntakeAnswerRow[]
   readonly summary: IntakeSummaryResult
+}
+
+
+/** `POST /api/cases/[caseId]/ask` response. */
+export interface AskCaseResponse {
+  readonly question: CaseQuestionRow
+}
+
+
+/** `POST /api/cases/[caseId]/intake/follow-ups` response. */
+export interface IntakeFollowUpResponse {
+  readonly round: IntakeFollowUpRoundRow
+}
+
+
+/** `POST /api/cases/[caseId]/red-team` response. */
+export interface RedTeamReviewResponse {
+  readonly review: RedTeamReviewRow
 }

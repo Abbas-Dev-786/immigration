@@ -47,3 +47,7 @@ export const portalUploadRateLimiter = new SlidingWindowRateLimiter()
 
 export const intakeAnswerRateLimiter = new SlidingWindowRateLimiter();
 export const intakeCompleteRateLimiter = new SlidingWindowRateLimiter();
+
+export const smartSortRateLimiter = new SlidingWindowRateLimiter()
+
+export const caseAiRateLimiter = new SlidingWindowRateLimiter()

@@ -10,31 +10,43 @@
 import { useState } from "react"
 import { Loader2Icon, PlayIcon } from "lucide-react"
 
+import { AskCasePanel } from "@/components/ask/ask-case-panel"
 import { DeleteCaseDialog } from "@/components/cases/delete-case-dialog"
 import { ChecklistPanel } from "@/components/checklists/checklist-panel"
+import { DocumentReusePanel } from "@/components/evidence/document-reuse-panel"
+import { EvidenceMatrixPanel } from "@/components/evidence/evidence-matrix-panel"
+import { AdaptiveFollowUpPanel } from "@/components/intake/adaptive-follow-up-panel"
 import { IntakePanel } from "@/components/intake/intake-panel"
 import { PreparationPanel } from "@/components/preparation/preparation-panel"
 import { QaPanel } from "@/components/qa/qa-panel"
+import { RedTeamPanel } from "@/components/reviews/red-team-panel"
+import { AiTrustPanel } from "@/components/trust/ai-trust-panel"
 import { Button } from "@/components/ui/button"
 import { CaseCockpitHeader } from "@/components/workspace/case-cockpit-header"
 import { CaseWorkspace } from "@/components/workspace/case-workspace"
 import { ExportCenter } from "@/components/workspace/export-center"
 import { GuidedWorkflowStrip } from "@/components/workspace/guided-workflow-strip"
+import { ReviewPacketButton } from "@/components/workspace/review-packet-button"
 import { useProcessRun } from "@/hooks/use-process-run"
+import type { DocumentReuseAlert } from "@/lib/document-reuse/detect"
 import type { Playbook } from "@/lib/playbooks/catalog"
+import type { AiTelemetry } from "@/lib/telemetry/types"
 import type {
   AuditEventItem,
   CandidateWithEvidence,
+  CaseQuestionRow,
   CaseRow,
   ChecklistItemRow,
   ClientRow,
   DocumentRow,
   DocumentVersionRow,
   IntakeAnswerRow,
+  IntakeFollowUpRoundRow,
   IntakeSessionRow,
   MentionWithFacts,
   QaFindingRow,
   ProcessingRunRow,
+  RedTeamReviewRow,
   ReviewStatus,
 } from "@/lib/types"
 
@@ -52,6 +64,11 @@ export interface CaseCockpitProps {
   }
   readonly documentVersions?: readonly DocumentVersionRow[]
   readonly qaFindings?: readonly QaFindingRow[]
+  readonly caseQuestions?: readonly CaseQuestionRow[]
+  readonly followUpRounds?: readonly IntakeFollowUpRoundRow[]
+  readonly redTeamReviews?: readonly RedTeamReviewRow[]
+  readonly documentReuseAlerts?: readonly DocumentReuseAlert[]
+  readonly telemetry?: AiTelemetry
   readonly intake?: {
     readonly playbook: Playbook
     readonly session: IntakeSessionRow | null
@@ -70,6 +87,11 @@ export function CaseCockpit({
   checklist,
   documentVersions,
   qaFindings,
+  caseQuestions,
+  followUpRounds,
+  redTeamReviews,
+  documentReuseAlerts,
+  telemetry,
   intake,
 }: CaseCockpitProps) {
   const runState = useProcessRun(caseRow.id)
@@ -155,6 +177,7 @@ export function CaseCockpit({
             </>
           )}
         </Button>
+        <ReviewPacketButton caseId={caseRow.id} />
         <ExportCenter caseId={caseRow.id} />
         <DeleteCaseDialog
           caseId={caseRow.id}
@@ -173,11 +196,38 @@ export function CaseCockpit({
       />
 
       {intake !== undefined ? (
-        <IntakePanel
+        <>
+          <IntakePanel
+            caseId={caseRow.id}
+            playbook={intake.playbook}
+            session={intake.session}
+            answers={intake.answers}
+          />
+          <EvidenceMatrixPanel
+            playbook={intake.playbook}
+            answers={intake.answers}
+            documents={documents}
+            mentions={mentions}
+          />
+        </>
+      ) : null}
+
+      {followUpRounds !== undefined ? (
+        <AdaptiveFollowUpPanel
           caseId={caseRow.id}
-          playbook={intake.playbook}
-          session={intake.session}
-          answers={intake.answers}
+          rounds={followUpRounds}
+          hasAnswers={(intake?.answers.length ?? 0) > 0}
+        />
+      ) : null}
+
+      {documentReuseAlerts !== undefined ? (
+        <DocumentReusePanel alerts={documentReuseAlerts} />
+      ) : null}
+
+      {caseQuestions !== undefined ? (
+        <AskCasePanel
+          caseId={caseRow.id}
+          initialQuestions={caseQuestions}
         />
       ) : null}
 
@@ -211,6 +261,19 @@ export function CaseCockpit({
             title: item.title,
           }))}
         />
+      ) : null}
+
+      {redTeamReviews !== undefined ? (
+        <RedTeamPanel
+          caseId={caseRow.id}
+          reviews={redTeamReviews}
+          checklistItems={checklist?.items ?? []}
+          qaFindings={qaFindings ?? []}
+        />
+      ) : null}
+
+      {telemetry !== undefined ? (
+        <AiTrustPanel telemetry={telemetry} />
       ) : null}
 
       <CaseWorkspace

@@ -137,4 +137,66 @@ describe("ClientUploadPortal", () => {
     expect((formData.getAll("files")[0] as File).name).toBe("passport.pdf")
     expect(refreshMock).toHaveBeenCalled()
   })
+
+  it("classifies mixed files, shows the suggestion, and uploads after confirmation", async () => {
+    apiRequestMock.mockImplementation(async (input: string) => {
+      if (input.endsWith("/classify")) {
+        return {
+          filename: "passport.pdf",
+          status: "valid",
+          suggestion: {
+            checklistItemId: "item-1",
+            title: "Passport bio page",
+            confidence: 0.94,
+            documentType: "passport",
+            reason: "Contains passport number and identity page fields.",
+          },
+        }
+      }
+      return {
+        documents: [
+          { id: "doc-2", filename: "passport.pdf", status: "queued" },
+        ],
+        rejected: [],
+      }
+    })
+
+    render(
+      <ClientUploadPortal
+        token="token-1"
+        caseTitle="Asha — study permit"
+        clientName="Asha Verma"
+        items={ITEMS}
+        maxFileSizeMb={10}
+      />
+    )
+
+    const file = new File(["%PDF-1.7 test"], "passport.pdf", {
+      type: "application/pdf",
+    })
+    fireEvent.change(screen.getByLabelText("Choose files for AI sorting"), {
+      target: { files: [file] },
+    })
+
+    expect(await screen.findByText(/94% match/)).toBeVisible()
+    expect(screen.getByLabelText("Upload to checklist item")).toHaveValue(
+      "item-1"
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Upload sorted files" }))
+
+    await waitFor(() => {
+      expect(
+        apiRequestMock.mock.calls.some(
+          ([input]) => input === "/api/upload/token-1/documents"
+        )
+      ).toBe(true)
+    })
+    const uploadCall = apiRequestMock.mock.calls.find(
+      ([input]) => input === "/api/upload/token-1/documents"
+    ) as [string, RequestInit] | undefined
+    expect((uploadCall?.[1].body as FormData).get("checklist_item_id")).toBe(
+      "item-1"
+    )
+    expect(refreshMock).toHaveBeenCalled()
+  })
 })

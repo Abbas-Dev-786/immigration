@@ -698,3 +698,106 @@ export const INTAKE_SUMMARY_JSON_SCHEMA: Record<string, unknown> = {
     },
   },
 }
+
+
+// ---------------------------------------------------------------------------
+// Smart Document Sorter (`document_sort_schema_v1`)
+// ---------------------------------------------------------------------------
+
+export const DOCUMENT_SORT_SCHEMA_VERSION = "document_sort_schema_v1" as const
+
+export const DOCUMENT_SORT_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["checklist_item_id", "confidence", "document_type", "reason"],
+  properties: {
+    checklist_item_id: { type: "string" },
+    confidence: { type: "number", minimum: 0, maximum: 1 },
+    document_type: { type: "string" },
+    reason: { type: "string", maxLength: 300 },
+  },
+}
+
+
+// ---------------------------------------------------------------------------
+// Ask the Case (`case_answer_schema_v1`)
+// ---------------------------------------------------------------------------
+
+export const CASE_ANSWER_SCHEMA_VERSION = "case_answer_schema_v1" as const
+
+export const CASE_ANSWER_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["status", "answer", "citation_ids"],
+  properties: {
+    status: { enum: ["answered", "insufficient_evidence"] },
+    answer: { type: "string", minLength: 1, maxLength: 1200 },
+    citation_ids: {
+      type: "array",
+      maxItems: 8,
+      items: { type: "string" },
+    },
+  },
+}
+
+
+// ---------------------------------------------------------------------------
+// Adaptive intake follow-ups (`intake_follow_up_schema_v1`)
+// ---------------------------------------------------------------------------
+
+export const INTAKE_FOLLOW_UP_SCHEMA_VERSION =
+  "intake_follow_up_schema_v1" as const
+
+export const INTAKE_FOLLOW_UP_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["follow_ups", "cited_question_keys"],
+  properties: {
+    follow_ups: {
+      type: "array",
+      maxItems: 3,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["question", "reason", "question_keys"],
+        properties: {
+          question: { type: "string", minLength: 1, maxLength: 300 },
+          reason: { type: "string", minLength: 1, maxLength: 300 },
+          question_keys: {
+            type: "array",
+            minItems: 1,
+            maxItems: 2,
+            items: { type: "string" },
+          },
+        },
+      },
+    },
+    cited_question_keys: {
+      type: "array",
+      maxItems: 10,
+      items: { type: "string" },
+    },
+  },
+}
+
+
+// ---------------------------------------------------------------------------
+// Pre-submission Red Team (`red_team_argument_schema_v1`)
+// ---------------------------------------------------------------------------
+
+export const RED_TEAM_ARGUMENT_SCHEMA_VERSION =
+  "red_team_argument_schema_v1" as const
+
+export const RED_TEAM_ARGUMENT_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["summary", "citation_ids"],
+  properties: {
+    summary: { type: "string", minLength: 1, maxLength: 600 },
+    citation_ids: {
+      type: "array",
+      maxItems: 8,
+      items: { type: "string" },
+    },
+  },
+}

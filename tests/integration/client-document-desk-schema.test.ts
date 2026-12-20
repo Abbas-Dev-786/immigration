@@ -12,6 +12,9 @@ describe("Client Document Desk schema", () => {
     "reminders",
     "intake_sessions",
     "intake_answers",
+    "case_questions",
+    "intake_follow_up_rounds",
+    "red_team_reviews",
   ])("enables RLS and owner-scoped SELECT only on %s", (tableName) => {
     const table = definition.tables[tableName]
     expect(table).toBeDefined()

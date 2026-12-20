@@ -203,6 +203,15 @@ describe("CaseCockpit", () => {
       runButton.compareDocumentPosition(workspace) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
+    const packetLink = screen.getByRole("link", {
+      name: "Download review packet ZIP",
+    })
+    expect(header).toContainElement(packetLink)
+    expect(packetLink).toHaveAttribute(
+      "href",
+      "/api/cases/case-1/review-packet"
+    )
+    expect(packetLink).toHaveAttribute("download")
 
     fireEvent.click(runButton)
     expect(startRunMock).toHaveBeenCalledWith({ forceReprocess: false })

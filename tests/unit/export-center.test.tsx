@@ -31,6 +31,10 @@ describe("ExportCenter", () => {
 
     const expectedExports = [
       {
+        name: "Review packet ZIP",
+        href: "/api/cases/case-1/review-packet",
+      },
+      {
         name: "Proof pack Markdown",
         href: "/api/cases/case-1/proof-pack?format=md",
       },
@@ -55,6 +59,9 @@ describe("ExportCenter", () => {
       expect(link).toHaveAttribute("download")
     }
 
+    expect(
+      screen.getByRole("group", { name: "Review packet" })
+    ).toBeInTheDocument()
     expect(
       screen.getByRole("group", { name: "Proof pack" })
     ).toBeInTheDocument()
