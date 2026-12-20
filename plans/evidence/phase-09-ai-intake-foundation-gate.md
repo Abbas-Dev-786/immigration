@@ -25,9 +25,11 @@
 | `pnpm lint` | PASS (0 errors, 0 warnings) |
 | `pnpm test` | PASS — 78 files, 423 tests |
 | `pnpm build` | PASS — Next.js 16.4.6 production build; intake routes present |
+| `pnpm e2e` | PASS — 5 Chromium specs, 5 passed in 7.6m against live Supabase + Fireworks; includes new AI intake flow |
 
-## Pending external steps
+## Live E2E verification
 
-- Apply `supabase/migrations/0009_ai_intake_playbooks.sql` to the live Supabase project.
-- Add and run the browser E2E for playbook case → intake link → public interview → AI brief → consultant view → answer-to-document QA.
-- Rerun the full Playwright suite after migration `0009`.
+- Migration `0009_ai_intake_playbooks.sql` applied.
+- New Playwright spec: `tests/e2e/ai-intake.spec.ts`.
+- Covers playbook case creation → secure intake link → 13-question mobile interview → grounded AI case brief → consultant answers/brief view → upload → analysis → intake-to-document QA findings → audit and responsive checks.
+- Full Playwright suite: 5 passed in 7.6m.

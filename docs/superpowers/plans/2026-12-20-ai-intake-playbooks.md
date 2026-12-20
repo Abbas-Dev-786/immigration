@@ -122,6 +122,6 @@
 
 ### Task 8: Verification and browser E2E
 
-- [ ] Apply migration `0009` to Supabase.
-- [ ] Add Playwright spec for playbook case → intake link → interview → summary → consultant view → QA conflict.
-- [ ] Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm e2e`.
+- [x] Apply migration `0009` to Supabase.
+- [x] Add Playwright spec for playbook case → intake link → interview → summary → consultant view → QA conflict.
+- [x] Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm e2e`.
