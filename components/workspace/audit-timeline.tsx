@@ -74,6 +74,22 @@ function describeEvent(
         detail: null,
       }
     }
+    case "intake_link_created":
+      return {
+        title: "Client intake link created",
+        detail: "Previous active intake links were revoked",
+      }
+    case "intake_completed": {
+      const answerCount = payloadNumber(payload, "answerCount")
+      const summaryStatus = payloadString(payload, "summaryStatus")
+      return {
+        title: "Client intake interview completed",
+        detail:
+          answerCount !== null
+            ? `${answerCount} answer(s)${summaryStatus !== null ? ` · AI brief: ${summaryStatus}` : ""}`
+            : summaryStatus,
+      }
+    }
     case "qa_completed": {
       const findings = payloadNumber(payload, "findings")
       const critical = payloadNumber(payload, "critical")

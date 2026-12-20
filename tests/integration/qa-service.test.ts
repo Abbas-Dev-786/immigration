@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { AppendCaseEventInput } from "@/lib/audit"
 import { runCaseQa, type QaServiceStore } from "@/lib/qa/service"
+import type { QaIntakeFactInput } from "@/lib/qa/rules"
 import type {
   ChecklistItemRow,
   DocumentRow,
@@ -56,6 +57,7 @@ function doc(
 class MemoryQaStore implements QaServiceStore {
   readonly events: AppendCaseEventInput[] = []
   findings: QaFindingRow[] = []
+  intakeFacts: QaIntakeFactInput[] = []
   private counter = 0
 
   constructor(
@@ -73,6 +75,10 @@ class MemoryQaStore implements QaServiceStore {
   async listFacts(caseId: string) {
     void caseId
     return this.facts
+  }
+  async listIntakeFacts(caseId: string) {
+    void caseId
+    return this.intakeFacts
   }
   async listExistingFindings(caseId: string) {
     return this.findings.filter((entry) => entry.case_id === caseId)
@@ -269,5 +275,30 @@ describe("runCaseQa", () => {
     expect(store.findings.map((finding) => finding.rule_id)).toEqual([
       "name_mismatch",
     ])
+  })
+
+  it("adds source-linked intake-to-document findings when canonical answers conflict", async () => {
+    const store = fixture()
+    store.intakeFacts = [
+      {
+        questionKey: "full_name",
+        canonicalKey: "full_name",
+        value: "Asha Verma",
+      },
+    ]
+
+    await runCaseQa({
+      caseId: "case-1",
+      actorId: "user-1",
+      now: NOW,
+      staleFinancialDays: 90,
+      store,
+    })
+
+    const finding = store.findings.find(
+      (entry) => entry.rule_id === "intake_name_mismatch"
+    )
+    expect(finding).toBeDefined()
+    expect(finding?.evidence).toMatchObject({ questionKey: "full_name" })
   })
 })

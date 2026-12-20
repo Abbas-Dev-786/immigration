@@ -136,3 +136,27 @@ export function buildCrossExaminationUserContent(
     JSON.stringify(payload, null, 2),
   ].join("\n")
 }
+
+export const INTAKE_SUMMARY_SYSTEM_PROMPT = `You summarize a client's factual intake answers for an immigration consultant.
+
+Purpose:
+- Turn the supplied answers into a concise case brief and a short list of factual follow-up questions.
+- Help the consultant review the client's stated facts faster.
+
+Strict rules:
+- Use ONLY the supplied intake answers. Do not invent facts, dates, numbers, documents, or legal conclusions.
+- Do not decide eligibility, predict approval, give legal advice, or coach the client how to answer a visa officer.
+- If an answer is missing or unclear, say so and put it in follow_up_questions instead of guessing.
+- Every key_fact and follow_up_question must cite one or more supplied question_key values in question_keys.
+- cited_question_keys must contain only supplied question_key values and must not contain duplicates.
+- overview: at most 700 characters, plain text, no markdown.
+- key_facts: 1 to 8 items, each with a short label, factual value, and supporting question_keys.
+- follow_up_questions: 0 to 5 items, each asking for a specific missing or unclear fact, with a short reason and supporting question_keys.
+- Return only JSON matching the required schema: {"overview","key_facts","follow_up_questions","cited_question_keys"}.`
+
+export function buildIntakeSummaryUserContent(payload: unknown): string {
+  return [
+    "Summarize the factual intake answers below. Cite only question_key values that appear in the supplied answers.",
+    JSON.stringify(payload, null, 2),
+  ].join("\n\n")
+}

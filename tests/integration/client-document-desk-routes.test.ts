@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 
 import { AppError } from "@/lib/errors"
+import { DEFAULT_PLAYBOOK_KEY, getPlaybook } from "@/lib/playbooks/catalog"
 import type {
   CaseRow,
   ChecklistItemRow,
@@ -128,6 +129,8 @@ const CASE_ROW: CaseRow = {
   is_synthetic: true,
   client_id: "client-1",
   template_key: "canada-study-permit-starter",
+  playbook_key: null,
+  playbook_version: null,
   created_at: "2026-12-20T09:00:00.000Z",
   updated_at: "2026-12-20T09:00:00.000Z",
 }
@@ -182,6 +185,7 @@ describe("POST /api/cases with client and checklist template", () => {
         client_email: "asha@example.test",
         client_phone: "+91 99999 00000",
         template_key: "canada-study-permit-starter",
+        playbook_key: null,
       }),
     })
 
@@ -198,6 +202,8 @@ describe("POST /api/cases with client and checklist template", () => {
       description: "Client document packet",
       clientId: "client-1",
       templateKey: "canada-study-permit-starter",
+      playbookKey: null,
+      playbookVersion: null,
     })
     expect(createChecklistFromTemplateMock).toHaveBeenCalledWith(
       ADMIN,
@@ -211,6 +217,48 @@ describe("POST /api/cases with client and checklist template", () => {
         eventType: "case_created",
         actorId: "user-1",
       })
+    )
+  })
+})
+
+describe("POST /api/cases with a starter playbook", () => {
+  it("snapshots the playbook key/version and derives its checklist template", async () => {
+    const playbook = getPlaybook(DEFAULT_PLAYBOOK_KEY)!
+    createCaseMock.mockResolvedValue({
+      ...CASE_ROW,
+      template_key: playbook.templateKey,
+      playbook_key: playbook.key,
+      playbook_version: playbook.version,
+    })
+
+    const response = await createCaseRoute(
+      new NextRequest("http://localhost/api/cases", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: "Asha — study permit",
+          description: "Client document packet",
+          client_name: "Asha Verma",
+          client_email: "asha@example.test",
+          client_phone: "+91 99999 00000",
+          playbook_key: playbook.key,
+        }),
+      })
+    )
+
+    expect(response.status).toBe(201)
+    expect(createCaseMock).toHaveBeenCalledWith(ADMIN, "user-1", {
+      title: "Asha — study permit",
+      description: "Client document packet",
+      clientId: "client-1",
+      templateKey: playbook.templateKey,
+      playbookKey: playbook.key,
+      playbookVersion: playbook.version,
+    })
+    expect(createChecklistFromTemplateMock).toHaveBeenCalledWith(
+      ADMIN,
+      "case-1",
+      playbook.templateKey
     )
   })
 })

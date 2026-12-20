@@ -12,6 +12,7 @@ import { parseJsonBody } from "@/lib/api/validation"
 import { appendCaseEvent } from "@/lib/audit"
 import { requireUser } from "@/lib/auth"
 import { getChecklistTemplate } from "@/lib/checklists/templates"
+import { getPlaybook } from "@/lib/playbooks/catalog"
 import {
   MAX_DESCRIPTION_LENGTH,
   MAX_EMAIL_LENGTH,
@@ -61,6 +62,7 @@ const createCaseSchema = z.strictObject({
     .nullable(),
   client_phone: z.string().trim().max(50).optional().nullable(),
   template_key: z.string().trim().max(100).optional().nullable(),
+  playbook_key: z.string().trim().max(100).optional().nullable(),
 })
 
 export async function GET(): Promise<Response> {
@@ -92,7 +94,18 @@ export async function POST(request: NextRequest): Promise<Response> {
     const clientName = input.client_name?.trim() || null
     const clientEmail = input.client_email?.trim() || null
     const clientPhone = input.client_phone?.trim() || null
-    const templateKey = input.template_key?.trim() || null
+    const requestedTemplateKey = input.template_key?.trim() || null
+    const requestedPlaybookKey = input.playbook_key?.trim() || null
+    const playbook =
+      requestedPlaybookKey !== null ? getPlaybook(requestedPlaybookKey) : null
+    if (requestedPlaybookKey !== null && playbook === null) {
+      throw new AppError("VALIDATION_ERROR", {
+        message: "The selected starter playbook is not available.",
+      })
+    }
+    const templateKey = playbook?.templateKey ?? requestedTemplateKey
+    const playbookKey = playbook?.key ?? null
+    const playbookVersion = playbook?.version ?? null
 
     if (clientName === null && (clientEmail !== null || clientPhone !== null)) {
       throw new AppError("VALIDATION_ERROR", {
@@ -122,6 +135,8 @@ export async function POST(request: NextRequest): Promise<Response> {
         description: input.description ?? null,
         clientId: createdClient?.id ?? null,
         templateKey,
+        playbookKey,
+        playbookVersion,
       })
 
       if (templateKey !== null) {
@@ -136,6 +151,8 @@ export async function POST(request: NextRequest): Promise<Response> {
           title: createdCase.title,
           clientId: createdClient?.id ?? null,
           templateKey,
+          playbookKey,
+          playbookVersion,
         },
       })
 

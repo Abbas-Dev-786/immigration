@@ -53,6 +53,8 @@ export type DocumentUploadSource = "consultant" | "client" | "demo"
 export type DocumentVersionKind = "normalized" | "page" | "package"
 export type QaSeverity = "info" | "warning" | "critical"
 export type QaFindingStatus = "open" | "resolved" | "dismissed"
+export type IntakeSessionStatus = "open" | "completed" | "revoked" | "expired"
+export type IntakeSummaryStatus = "not_generated" | "valid" | "rejected"
 
 // ---------------------------------------------------------------------------
 // cases
@@ -67,6 +69,8 @@ export type CaseRow = {
   is_synthetic: boolean
   client_id: string | null
   template_key: string | null
+  playbook_key: string | null
+  playbook_version: string | null
   created_at: string
   updated_at: string
 }
@@ -80,6 +84,8 @@ export type CaseInsert = {
   is_synthetic?: boolean
   client_id?: string | null
   template_key?: string | null
+  playbook_key?: string | null
+  playbook_version?: string | null
   created_at?: string
   updated_at?: string
 }
@@ -612,6 +618,74 @@ export type ReminderInsert = {
 export type ReminderUpdate = Partial<ReminderInsert>
 
 // ---------------------------------------------------------------------------
+// intake_sessions and intake_answers
+// ---------------------------------------------------------------------------
+
+export type IntakeSessionRow = {
+  id: string
+  case_id: string
+  playbook_key: string
+  playbook_version: string
+  token_hash: string
+  status: IntakeSessionStatus
+  expires_at: string
+  revoked_at: string | null
+  completed_at: string | null
+  summary: Json | null
+  summary_status: IntakeSummaryStatus
+  summary_cited_keys: string[]
+  summary_reason: string | null
+  created_by: string | null
+  last_used_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type IntakeSessionInsert = {
+  id?: string
+  case_id: string
+  playbook_key: string
+  playbook_version: string
+  token_hash: string
+  status?: IntakeSessionStatus
+  expires_at: string
+  revoked_at?: string | null
+  completed_at?: string | null
+  summary?: Json | null
+  summary_status?: IntakeSummaryStatus
+  summary_cited_keys?: string[]
+  summary_reason?: string | null
+  created_by?: string | null
+  last_used_at?: string | null
+  created_at?: string
+  updated_at?: string
+}
+
+export type IntakeSessionUpdate = Partial<IntakeSessionInsert>
+
+export type IntakeAnswerRow = {
+  id: string
+  intake_session_id: string
+  question_key: string
+  answer_text: string
+  answered_at: string
+  created_at: string
+  updated_at: string
+}
+
+export type IntakeAnswerInsert = {
+  id?: string
+  intake_session_id: string
+  question_key: string
+  answer_text: string
+  answered_at?: string
+  created_at?: string
+  updated_at?: string
+}
+
+export type IntakeAnswerUpdate = Partial<IntakeAnswerInsert>
+
+// ---------------------------------------------------------------------------
 // Database generic (consumed by @supabase/supabase-js / @supabase/ssr)
 // ---------------------------------------------------------------------------
 
@@ -670,6 +744,18 @@ export interface Database {
         Row: ReminderRow
         Insert: ReminderInsert
         Update: ReminderUpdate
+        Relationships: []
+      }
+      intake_sessions: {
+        Row: IntakeSessionRow
+        Insert: IntakeSessionInsert
+        Update: IntakeSessionUpdate
+        Relationships: []
+      }
+      intake_answers: {
+        Row: IntakeAnswerRow
+        Insert: IntakeAnswerInsert
+        Update: IntakeAnswerUpdate
         Relationships: []
       }
       person_mentions: {

@@ -51,12 +51,22 @@ export interface QaFactInput {
   readonly sourceLocatorStatus: string
 }
 
+export type QaIntakeCanonicalKey =
+  "full_name" | "date_of_birth" | "passport_number" | "passport_expiry"
+
+export interface QaIntakeFactInput {
+  readonly questionKey: string
+  readonly canonicalKey: QaIntakeCanonicalKey
+  readonly value: string
+}
+
 export interface QaRuleInput {
   readonly now: Date
   readonly staleFinancialDays: number
   readonly checklistItems: readonly QaChecklistItemInput[]
   readonly documents: readonly QaDocumentInput[]
   readonly facts: readonly QaFactInput[]
+  readonly intakeFacts?: readonly QaIntakeFactInput[]
 }
 
 export interface QaFindingDraft {
@@ -458,6 +468,138 @@ export function buildQaFindings(input: QaRuleInput): QaFindingDraft[] {
           mimeType: document.mimeType,
         }),
       })
+    }
+  }
+
+  const placeholderAnswer =
+    /^(not\s*(available|applicable|have)|none|unknown|no\s+passport)/i
+  const intakeFacts = input.intakeFacts ?? []
+  for (const intake of intakeFacts) {
+    if (placeholderAnswer.test(intake.value.trim())) continue
+
+    if (intake.canonicalKey === "full_name") {
+      for (const fact of nameFacts) {
+        const document = documentById.get(fact.documentId)
+        if (document === undefined) continue
+        const result = compareNames(intake.value, fact.rawValue)
+        if (result.status !== "conflict") continue
+        push({
+          fingerprint: `intake_name_mismatch:${intake.questionKey}:${fact.id}`,
+          ruleId: "intake_name_mismatch",
+          ruleVersion: QA_RULES_VERSION,
+          severity: "warning",
+          checklistItemId: document.checklistItemId,
+          documentId: document.id,
+          title: `Name in intake differs from ${document.filename}`,
+          description: `The client's intake answer "${intake.value}" and the document value "${fact.rawValue}" could not be reconciled. Confirm which value is correct.`,
+          evidence: jsonValue({
+            questionKey: intake.questionKey,
+            factIds: [fact.id],
+            documentIds: [document.id],
+            sourcePages: uniqueSourcePages(fact.sourcePage),
+            rawValues: [intake.value, fact.rawValue],
+            comparisonMethod: result.method,
+          }),
+        })
+      }
+    }
+
+    if (intake.canonicalKey === "date_of_birth") {
+      const parsedIntake = parseDate(intake.value, "gregorian")
+      for (const fact of dobFacts) {
+        const document = documentById.get(fact.documentId)
+        if (document === undefined) continue
+        const parsedDocument = parseDate(fact.rawValue, fact.calendarSystem)
+        const result = compareDates(parsedIntake, parsedDocument)
+        if (result.status !== "conflict") continue
+        push({
+          fingerprint: `intake_dob_conflict:${intake.questionKey}:${fact.id}`,
+          ruleId: "intake_dob_conflict",
+          ruleVersion: QA_RULES_VERSION,
+          severity: "critical",
+          checklistItemId: document.checklistItemId,
+          documentId: document.id,
+          title: `Date of birth in intake differs from ${document.filename}`,
+          description: `The client reported "${intake.value}", while the document shows "${fact.rawValue}". Confirm the discrepancy before submission.`,
+          evidence: jsonValue({
+            questionKey: intake.questionKey,
+            factIds: [fact.id],
+            documentIds: [document.id],
+            sourcePages: uniqueSourcePages(fact.sourcePage),
+            rawValues: [intake.value, fact.rawValue],
+            parsedDates: [
+              parsedIntake.isoDate ?? null,
+              parsedDocument.isoDate ?? null,
+            ],
+            comparisonMethod: result.method,
+          }),
+        })
+      }
+    }
+
+    if (intake.canonicalKey === "passport_number") {
+      for (const fact of identifierFacts) {
+        if (fact.identifierType !== "passport") continue
+        const document = documentById.get(fact.documentId)
+        if (document === undefined) continue
+        const result = compareIdentifiers(
+          { raw: intake.value, identifierType: "passport" },
+          { raw: fact.rawValue, identifierType: fact.identifierType }
+        )
+        if (result.status !== "conflict") continue
+        push({
+          fingerprint: `intake_passport_conflict:${intake.questionKey}:${fact.id}`,
+          ruleId: "intake_passport_conflict",
+          ruleVersion: QA_RULES_VERSION,
+          severity: "critical",
+          checklistItemId: document.checklistItemId,
+          documentId: document.id,
+          title: `Passport number in intake differs from ${document.filename}`,
+          description: `The client reported passport number "${intake.value}", while the document shows "${fact.rawValue}". Check for a typo or a different passport.`,
+          evidence: jsonValue({
+            questionKey: intake.questionKey,
+            factIds: [fact.id],
+            documentIds: [document.id],
+            sourcePages: uniqueSourcePages(fact.sourcePage),
+            rawValues: [intake.value, fact.rawValue],
+            comparisonMethod: result.method,
+          }),
+        })
+      }
+    }
+
+    if (intake.canonicalKey === "passport_expiry") {
+      const parsedIntake = parseDate(intake.value, "gregorian")
+      for (const fact of input.facts) {
+        if (fact.attributeType !== "document_expiry") continue
+        const document = documentById.get(fact.documentId)
+        if (document === undefined) continue
+        const parsedDocument = parseDate(fact.rawValue, fact.calendarSystem)
+        const result = compareDates(parsedIntake, parsedDocument)
+        if (result.status !== "conflict") continue
+        push({
+          fingerprint: `intake_passport_expiry_conflict:${intake.questionKey}:${fact.id}`,
+          ruleId: "intake_passport_expiry_conflict",
+          ruleVersion: QA_RULES_VERSION,
+          severity: "warning",
+          checklistItemId: document.checklistItemId,
+          documentId: document.id,
+          title: `Passport expiry in intake differs from ${document.filename}`,
+          description: `The client reported expiry "${intake.value}", while the document shows "${fact.rawValue}". Confirm the correct expiry date.`,
+          evidence: jsonValue({
+            questionKey: intake.questionKey,
+            factIds: [fact.id],
+            documentIds: [document.id],
+            sourcePages: uniqueSourcePages(fact.sourcePage),
+            rawValues: [intake.value, fact.rawValue],
+            parsedDates: [
+              parsedIntake.isoDate ?? null,
+              parsedDocument.isoDate ?? null,
+            ],
+            comparisonMethod: result.method,
+          }),
+        })
+      }
     }
   }
 

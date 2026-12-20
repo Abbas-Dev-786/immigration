@@ -12,6 +12,7 @@ import { Loader2Icon, PlayIcon } from "lucide-react"
 
 import { DeleteCaseDialog } from "@/components/cases/delete-case-dialog"
 import { ChecklistPanel } from "@/components/checklists/checklist-panel"
+import { IntakePanel } from "@/components/intake/intake-panel"
 import { PreparationPanel } from "@/components/preparation/preparation-panel"
 import { QaPanel } from "@/components/qa/qa-panel"
 import { Button } from "@/components/ui/button"
@@ -20,6 +21,7 @@ import { CaseWorkspace } from "@/components/workspace/case-workspace"
 import { ExportCenter } from "@/components/workspace/export-center"
 import { GuidedWorkflowStrip } from "@/components/workspace/guided-workflow-strip"
 import { useProcessRun } from "@/hooks/use-process-run"
+import type { Playbook } from "@/lib/playbooks/catalog"
 import type {
   AuditEventItem,
   CandidateWithEvidence,
@@ -28,6 +30,8 @@ import type {
   ClientRow,
   DocumentRow,
   DocumentVersionRow,
+  IntakeAnswerRow,
+  IntakeSessionRow,
   MentionWithFacts,
   QaFindingRow,
   ProcessingRunRow,
@@ -48,6 +52,11 @@ export interface CaseCockpitProps {
   }
   readonly documentVersions?: readonly DocumentVersionRow[]
   readonly qaFindings?: readonly QaFindingRow[]
+  readonly intake?: {
+    readonly playbook: Playbook
+    readonly session: IntakeSessionRow | null
+    readonly answers: readonly IntakeAnswerRow[]
+  }
 }
 
 export function CaseCockpit({
@@ -61,6 +70,7 @@ export function CaseCockpit({
   checklist,
   documentVersions,
   qaFindings,
+  intake,
 }: CaseCockpitProps) {
   const runState = useProcessRun(caseRow.id)
   const [forceReprocess, setForceReprocess] = useState(false)
@@ -161,6 +171,15 @@ export function CaseCockpit({
         hasCrossExamination={hasCrossExamination}
         selectedCandidateHasDecision={selectedCandidateHasDecision}
       />
+
+      {intake !== undefined ? (
+        <IntakePanel
+          caseId={caseRow.id}
+          playbook={intake.playbook}
+          session={intake.session}
+          answers={intake.answers}
+        />
+      ) : null}
 
       {checklist !== undefined ? (
         <ChecklistPanel

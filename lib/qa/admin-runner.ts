@@ -9,7 +9,10 @@ import {
   updateQaFinding,
 } from "@/lib/data/qa"
 import { listDocuments } from "@/lib/data/documents"
+import { listIntakeAnswers, listIntakeSessions } from "@/lib/data/intakes"
 import { listCaseMentionsWithFacts } from "@/lib/data/mentions"
+import { mapAnswersToIntakeFacts } from "@/lib/intake/answers"
+import { getPlaybook } from "@/lib/playbooks/catalog"
 import { getServerEnv } from "@/lib/env/server"
 import type { AdminSupabaseClient } from "@/lib/supabase/admin"
 
@@ -37,6 +40,22 @@ function createSupabaseQaStore(admin: AdminSupabaseClient): QaServiceStore {
           sourceLocatorStatus: fact.source_locator_status,
         }))
       )
+    },
+    async listIntakeFacts(caseId) {
+      const sessions = await listIntakeSessions(admin, caseId)
+      const session =
+        sessions.find((entry) => entry.status === "completed") ?? sessions[0]
+      if (session === undefined) return []
+      const playbook = getPlaybook(
+        session.playbook_key,
+        session.playbook_version
+      )
+      if (playbook === null) return []
+      const answers = await listIntakeAnswers(admin, session.id)
+      const answerMap: Record<string, string> = {}
+      for (const answer of answers)
+        answerMap[answer.question_key] = answer.answer_text
+      return mapAnswersToIntakeFacts(playbook, answerMap)
     },
     listExistingFindings: (caseId) => listQaFindings(admin, caseId),
     insertFinding: (input) => insertQaFinding(admin, input),

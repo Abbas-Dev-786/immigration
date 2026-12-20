@@ -43,6 +43,14 @@ export type {
   DocumentVersionRow,
   DocumentVersionUpdate,
   ExplanationStatus,
+  IntakeAnswerInsert,
+  IntakeAnswerRow,
+  IntakeAnswerUpdate,
+  IntakeSessionInsert,
+  IntakeSessionRow,
+  IntakeSessionStatus,
+  IntakeSessionUpdate,
+  IntakeSummaryStatus,
   Json,
   MatchEvidenceInsert,
   MatchEvidenceRow,
@@ -72,6 +80,7 @@ export type {
 } from "@/lib/supabase/database.types"
 
 import type { ErrorBody } from "@/lib/errors"
+import type { IntakeSummaryResult } from "@/lib/intake/summary"
 import type {
   AttributeFactRow,
   CaseRow,
@@ -81,6 +90,8 @@ import type {
   DocumentRow,
   DocumentStatus,
   ExplanationStatus,
+  IntakeAnswerRow,
+  IntakeSessionRow,
   Json,
   MentionExtractionStatus,
   ProcessingRunRow,
@@ -316,4 +327,20 @@ export interface QaRunResponse {
 export interface ReminderResponse {
   readonly reminder: ReminderRow
   readonly actionUrl: string
+}
+
+export interface IntakeLinkResponse {
+  readonly path: string
+  readonly expiresAt: string
+  readonly playbookName: string
+}
+
+export interface IntakeAnswerResponse {
+  readonly answer: IntakeAnswerRow
+}
+
+export interface IntakeCompleteResponse {
+  readonly session: IntakeSessionRow
+  readonly answers: readonly IntakeAnswerRow[]
+  readonly summary: IntakeSummaryResult
 }

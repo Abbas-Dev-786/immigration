@@ -76,8 +76,8 @@ test("consultant collects, prepares, QAs, reminds, and exports a client packet",
   await page.getByLabel("Client email (optional)").fill("asha.e2e@example.test")
   await page.getByLabel("Client phone (optional)").fill("+91 99999 00000")
   await page
-    .getByLabel("Starter checklist")
-    .selectOption("canada-study-permit-starter")
+    .getByLabel("Starter playbook")
+    .selectOption("canada-study-permit-india")
   await page.getByRole("button", { name: "Create case" }).click()
   await expect(page).toHaveURL(/\/cases\/[0-9a-f-]+/, { timeout: 60_000 })
 

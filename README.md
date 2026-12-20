@@ -31,6 +31,28 @@ The product direction is now a B2B **client document collection and pre-submissi
 - **Abuse and plan controls:** public uploads have an in-process sliding-window rate limit; new case creation enforces `MAX_ACTIVE_CASES`; case deletion recursively removes originals and derived files.
 - Migrations `0005`–`0008` add the document desk, preparation versions, QA findings, reminder records, RLS policies, and extraction signals (`document_expiry`, `document_date`, `signature`).
 
+### AI-guided intake and playbook engine (in progress)
+
+The next product layer adds a secure, text-first client intake interview driven by versioned country/route playbooks.
+
+- **Playbooks:** starter playbooks for Canada study permit (India starter), Canada visitor visa, and UK student visa. Each snapshots a version onto the case and derives its checklist template.
+- **Secure intake links:** expiring high-entropy tokens, SHA-256 hash only in Postgres, old active links revoked when a new one is created.
+- **Public interview:** `/intake/[token]` — mobile-first one-question-at-a-time interview with save-and-resume and no client account.
+- **Grounded AI brief:** pinned Fireworks model summarizes only supplied answers and may cite only supplied question keys; invalid citations retry once and are rejected without losing answers.
+- **Consultant panel:** playbook context, link generation, answer review, AI case brief, and follow-up questions.
+- **Answer-to-document QA:** canonical intake facts (name, DOB, passport number, passport expiry) are compared deterministically against extracted document facts and become source-linked QA findings.
+
+New routes:
+
+```text
+POST /api/cases/[caseId]/intake-link
+POST /api/intake/[token]/answers
+POST /api/intake/[token]/complete
+GET  /intake/[token]
+```
+
+Migration `0009_ai_intake_playbooks.sql` must be applied before using intake features. After that, add and run the intake browser E2E.
+
 ### Explicit boundaries
 
 - No eligibility decisions, approval probabilities, legal advice, fraud coaching, or automatic government submission.
@@ -217,7 +239,7 @@ flowchart LR
 ## Tech stack
 
 - **App:** Next.js 16 (App Router, `proxy.ts`), React 19, TypeScript (strict, no `any`), Tailwind CSS 4, shadcn (base-ui), React Flow 13, Zod 4
-- **Data:** Supabase Postgres (16 tables, RLS, explicit grants), Supabase Auth (email + password), Supabase Storage (private bucket, 60 s signed URLs)
+- **Data:** Supabase Postgres (18 tables, RLS, explicit grants), Supabase Auth (email + password), Supabase Storage (private bucket, 60 s signed URLs)
 - **Ingestion:** `pdfjs-dist` 6 (text + page rendering), `@napi-rs/canvas`, `sharp`
 - **Dates:** `jalaali-js` 2.0.1 (pinned, round-trip verified)
 - **Inference:** Fireworks Nexus — OpenAI-compatible `POST /inference/v1/chat/completions`, pinned `accounts/fireworks/models/glm-5p3-flash`, `response_format: json_schema`, `temperature: 0`; used for extraction, explanations, and the two-call adversarial cross-examination
@@ -259,6 +281,7 @@ In the Supabase SQL editor (fresh project), run in order:
 6. `supabase/migrations/0006_document_preparation.sql` — `document_versions`, `single_package` checklist flag, RLS
 7. `supabase/migrations/0007_packet_qa.sql` — extraction enum additions, `qa_findings`, RLS
 8. `supabase/migrations/0008_reminders.sql` — prepared reminder records, RLS
+9. `supabase/migrations/0009_ai_intake_playbooks.sql` — playbook snapshot columns, expiring intake sessions, answers, RLS
 
 Auth settings: **Email** provider enabled, **Confirm email off** (frictionless demo sign-up), Site URL `http://localhost:3000` locally; set the Vercel production URL as the Site URL after deployment. On the Supabase Free plan, leaked-password protection is plan-gated and recorded as an accepted risk for this synthetic-data MVP.
 
@@ -353,6 +376,8 @@ lib/
   normalization/     deterministic text, transliteration, Jalali dates, names, identifiers, places, relationships
   reconciliation/    comparison engine, ranking_v1, candidate generation, persistence, grounding, breakdown reader, cross-examination grounding
   pipeline/          bounded concurrency, run orchestration, persistence, SSE events, explanation stage
+  playbooks/         versioned country/route starter playbooks and intake questions
+  intake/            answer validation, canonical mapping, grounded summary validation
   checklists/        starter templates, progress summary, checklist state transitions
   portal/            upload-link tokens and testable public-upload orchestration
   preparation/       deterministic names, image/PDF compression, PDF split/merge, manifests, preparation service
@@ -363,7 +388,7 @@ lib/
   supabase/          typed Database, browser/SSR/proxy/admin clients
   review.ts          review state machine + append-only audit events
 proxy.ts             Next 16 session refresh + route guards
-supabase/migrations/ 0001_init.sql–0008_reminders.sql
+supabase/migrations/ 0001_init.sql–0009_ai_intake_playbooks.sql
 fixtures/            8 synthetic documents (source + generated files), answer-key.json
 scripts/             eval.ts, bench.ts, smoke-extract.ts, check-rls.ts, generate-fixtures.mjs
 tests/               unit/, integration/, e2e/, fixtures/

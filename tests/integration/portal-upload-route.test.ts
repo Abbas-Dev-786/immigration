@@ -70,6 +70,8 @@ const CASE_ROW: CaseRow = {
   is_synthetic: true,
   client_id: "client-1",
   template_key: "canada-study-permit-starter",
+  playbook_key: null,
+  playbook_version: null,
   created_at: "2026-12-20T09:00:00.000Z",
   updated_at: "2026-12-20T09:00:00.000Z",
 }

@@ -270,3 +270,97 @@ describe("buildQaFindings", () => {
     ).toEqual([])
   })
 })
+
+describe("intake-to-document QA", () => {
+  it("flags conflicting name, DOB, passport number, and passport expiry answers", () => {
+    const base = input()
+    const findings = buildQaFindings({
+      ...base,
+      documents: base.documents.filter((document) => document.id === "doc-a"),
+      checklistItems: base.checklistItems.filter(
+        (item) => item.id === "item-passport"
+      ),
+      facts: base.facts.filter((fact) => fact.documentId === "doc-a"),
+      intakeFacts: [
+        {
+          questionKey: "full_name",
+          canonicalKey: "full_name",
+          value: "Asha Verma",
+        },
+        {
+          questionKey: "date_of_birth",
+          canonicalKey: "date_of_birth",
+          value: "1992-04-20",
+        },
+        {
+          questionKey: "passport_number",
+          canonicalKey: "passport_number",
+          value: "X9999999",
+        },
+        {
+          questionKey: "passport_expiry",
+          canonicalKey: "passport_expiry",
+          value: "2035-01-01",
+        },
+      ],
+    })
+
+    const intakeRules = findings.filter((finding) =>
+      finding.ruleId.startsWith("intake_")
+    )
+    expect(intakeRules.map((finding) => finding.ruleId).sort()).toEqual([
+      "intake_dob_conflict",
+      "intake_name_mismatch",
+      "intake_passport_conflict",
+      "intake_passport_expiry_conflict",
+    ])
+    expect(
+      intakeRules.find(
+        (finding) => finding.ruleId === "intake_passport_conflict"
+      )
+    ).toMatchObject({
+      severity: "critical",
+      documentId: "doc-a",
+      evidence: expect.objectContaining({ questionKey: "passport_number" }),
+    })
+    expect(intakeRules.every((finding) => finding.evidence !== null)).toBe(true)
+  })
+
+  it("does not flag matching answers or placeholder passport answers", () => {
+    const base = input()
+    const findings = buildQaFindings({
+      ...base,
+      documents: base.documents.filter((document) => document.id === "doc-a"),
+      checklistItems: base.checklistItems.filter(
+        (item) => item.id === "item-passport"
+      ),
+      facts: base.facts.filter((fact) => fact.documentId === "doc-a"),
+      intakeFacts: [
+        {
+          questionKey: "full_name",
+          canonicalKey: "full_name",
+          value: "Maryam Rahimi",
+        },
+        {
+          questionKey: "date_of_birth",
+          canonicalKey: "date_of_birth",
+          value: "1990-03-21",
+        },
+        {
+          questionKey: "passport_number",
+          canonicalKey: "passport_number",
+          value: "not available",
+        },
+        {
+          questionKey: "passport_expiry",
+          canonicalKey: "passport_expiry",
+          value: "not available",
+        },
+      ],
+    })
+
+    expect(
+      findings.filter((finding) => finding.ruleId.startsWith("intake_"))
+    ).toEqual([])
+  })
+})

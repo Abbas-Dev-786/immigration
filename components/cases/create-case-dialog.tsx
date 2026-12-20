@@ -21,9 +21,10 @@ import { Textarea } from "@/components/ui/textarea"
 import { useToastManager } from "@/components/ui/toast"
 import { ApiClientError, apiRequest } from "@/lib/api-client"
 import {
-  CHECKLIST_TEMPLATES,
-  DEFAULT_CHECKLIST_TEMPLATE_KEY,
-} from "@/lib/checklists/templates"
+  DEFAULT_PLAYBOOK_KEY,
+  PLAYBOOKS,
+  getPlaybook,
+} from "@/lib/playbooks/catalog"
 import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH } from "@/lib/constants"
 import type { CaseCreateResponse } from "@/lib/types"
 
@@ -36,9 +37,8 @@ export function CreateCaseDialog() {
   const [clientName, setClientName] = useState("")
   const [clientEmail, setClientEmail] = useState("")
   const [clientPhone, setClientPhone] = useState("")
-  const [templateKey, setTemplateKey] = useState<string>(
-    DEFAULT_CHECKLIST_TEMPLATE_KEY
-  )
+  const [playbookKey, setPlaybookKey] = useState<string>(DEFAULT_PLAYBOOK_KEY)
+  const selectedPlaybook = getPlaybook(playbookKey)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -73,7 +73,7 @@ export function CreateCaseDialog() {
             clientEmail.trim().length > 0 ? clientEmail.trim() : null,
           client_phone:
             clientPhone.trim().length > 0 ? clientPhone.trim() : null,
-          template_key: templateKey.length > 0 ? templateKey : null,
+          playbook_key: playbookKey.length > 0 ? playbookKey : null,
         }),
       })
       toastManager.add({ title: "Case created", type: "success" })
@@ -82,7 +82,7 @@ export function CreateCaseDialog() {
       setClientName("")
       setClientEmail("")
       setClientPhone("")
-      setTemplateKey(DEFAULT_CHECKLIST_TEMPLATE_KEY)
+      setPlaybookKey(DEFAULT_PLAYBOOK_KEY)
       setOpen(false)
       router.push(`/cases/${result.case.id}`)
     } catch (error) {
@@ -107,8 +107,8 @@ export function CreateCaseDialog() {
         <DialogHeader>
           <DialogTitle>Create a client case</DialogTitle>
           <DialogDescription>
-            Add a client and a consultant-verifiable starter checklist. This
-            demo still uses synthetic data only.
+            Choose a country and route starter playbook for the intake interview
+            and checklist. This demo still uses synthetic data only.
           </DialogDescription>
         </DialogHeader>
 
@@ -174,31 +174,31 @@ export function CreateCaseDialog() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="checklist-template">Starter checklist</Label>
+              <Label htmlFor="starter-playbook">Starter playbook</Label>
               <NativeSelect
-                id="checklist-template"
-                name="template_key"
-                value={templateKey}
-                onChange={(event) => setTemplateKey(event.target.value)}
+                id="starter-playbook"
+                name="playbook_key"
+                value={playbookKey}
+                onChange={(event) => setPlaybookKey(event.target.value)}
                 className="w-full"
               >
-                <NativeSelectOption value="">
-                  Blank checklist
-                </NativeSelectOption>
-                {CHECKLIST_TEMPLATES.map((template) => (
-                  <NativeSelectOption key={template.key} value={template.key}>
-                    {template.name}
+                {PLAYBOOKS.map((playbook) => (
+                  <NativeSelectOption key={playbook.key} value={playbook.key}>
+                    {playbook.countryName} — {playbook.routeName} (
+                    {playbook.applicantProfile})
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
             </div>
           </div>
 
-          <p className="rounded-xl border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            Starter checklists are editable starting points. Verify every item
-            against the current official requirements and the client&apos;s
-            intake before sharing.
-          </p>
+          <div className="flex flex-col gap-1 rounded-xl border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <p className="font-medium text-foreground">
+              {selectedPlaybook?.name ?? "Starter playbook"}
+            </p>
+            <p>{selectedPlaybook?.description}</p>
+            <p>{selectedPlaybook?.verificationNote}</p>
+          </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="case-description">Description (optional)</Label>

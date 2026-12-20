@@ -16,6 +16,8 @@ export interface CreateCaseInput {
   readonly description?: string | null
   readonly clientId?: string | null
   readonly templateKey?: string | null
+  readonly playbookKey?: string | null
+  readonly playbookVersion?: string | null
 }
 
 export async function listCases(
@@ -69,6 +71,8 @@ export async function createCase(
       is_synthetic: true,
       client_id: input.clientId ?? null,
       template_key: input.templateKey ?? null,
+      playbook_key: input.playbookKey ?? null,
+      playbook_version: input.playbookVersion ?? null,
     })
     .select("*")
     .single()

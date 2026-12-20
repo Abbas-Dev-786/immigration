@@ -633,3 +633,68 @@ export const crossExaminationArgumentSchema = z
 export type RawCrossExaminationArgument = z.infer<
   typeof crossExaminationArgumentSchema
 >
+
+// ---------------------------------------------------------------------------
+// Intake summary contract (`intake_summary_schema_v1`)
+// ---------------------------------------------------------------------------
+
+export const INTAKE_SUMMARY_SCHEMA_VERSION = "intake_summary_schema_v1" as const
+
+export const INTAKE_SUMMARY_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "overview",
+    "key_facts",
+    "follow_up_questions",
+    "cited_question_keys",
+  ],
+  properties: {
+    overview: { type: "string", minLength: 1, maxLength: 700 },
+    key_facts: {
+      type: "array",
+      minItems: 1,
+      maxItems: 8,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["label", "value", "question_keys"],
+        properties: {
+          label: { type: "string", minLength: 1, maxLength: 80 },
+          value: { type: "string", minLength: 1, maxLength: 240 },
+          question_keys: {
+            type: "array",
+            minItems: 1,
+            maxItems: 3,
+            items: { type: "string" },
+          },
+        },
+      },
+    },
+    follow_up_questions: {
+      type: "array",
+      maxItems: 5,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["question", "reason", "question_keys"],
+        properties: {
+          question: { type: "string", minLength: 1, maxLength: 300 },
+          reason: { type: "string", minLength: 1, maxLength: 300 },
+          question_keys: {
+            type: "array",
+            minItems: 1,
+            maxItems: 3,
+            items: { type: "string" },
+          },
+        },
+      },
+    },
+    cited_question_keys: {
+      type: "array",
+      minItems: 1,
+      maxItems: 20,
+      items: { type: "string" },
+    },
+  },
+}

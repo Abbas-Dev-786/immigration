@@ -78,6 +78,8 @@ const CASE_ROW: CaseRow = {
   is_synthetic: true,
   client_id: null,
   template_key: null,
+  playbook_key: null,
+  playbook_version: null,
   created_at: "2026-12-17T10:00:00.000Z",
   updated_at: "2026-12-17T10:30:00.000Z",
 }

@@ -13,8 +13,10 @@ import { getClientById } from "@/lib/data/clients"
 import { listCrossExaminationsForCase } from "@/lib/data/cross-examinations"
 import { listDocumentVersions } from "@/lib/data/document-versions"
 import { listDocuments } from "@/lib/data/documents"
+import { listIntakeAnswers, listIntakeSessions } from "@/lib/data/intakes"
 import { listCaseMentionsWithFacts } from "@/lib/data/mentions"
 import { listQaFindings } from "@/lib/data/qa"
+import { getPlaybook } from "@/lib/playbooks/catalog"
 import { listRuns } from "@/lib/data/runs"
 import { createServerSupabaseClient } from "@/lib/supabase/server"
 import type { MentionWithFacts } from "@/lib/types"
@@ -63,6 +65,15 @@ export default async function CaseWorkspacePage({
     showChecklist ? listQaFindings(supabase, caseId) : Promise.resolve([]),
   ])
 
+  const playbook = getPlaybook(caseRow.playbook_key, caseRow.playbook_version)
+  const intakeSessions =
+    playbook !== null ? await listIntakeSessions(supabase, caseId) : []
+  const latestIntakeSession = intakeSessions[0] ?? null
+  const intakeAnswers =
+    latestIntakeSession !== null
+      ? await listIntakeAnswers(supabase, latestIntakeSession.id)
+      : []
+
   const documentNameById = new Map(
     documents.map((document) => [document.id, document.filename] as const)
   )
@@ -107,6 +118,11 @@ export default async function CaseWorkspacePage({
         }
         documentVersions={showChecklist ? documentVersions : undefined}
         qaFindings={showChecklist ? qaFindings : undefined}
+        intake={
+          playbook !== null
+            ? { playbook, session: latestIntakeSession, answers: intakeAnswers }
+            : undefined
+        }
       />
     </div>
   )

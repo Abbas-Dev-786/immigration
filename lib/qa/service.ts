@@ -10,12 +10,17 @@ import type {
   QaSeverity,
 } from "@/lib/supabase/database.types"
 
-import { buildQaFindings, type QaFactInput } from "./rules"
+import {
+  buildQaFindings,
+  type QaFactInput,
+  type QaIntakeFactInput,
+} from "./rules"
 
 export interface QaServiceStore {
   listDocuments(caseId: string): Promise<DocumentRow[]>
   listChecklistItems(caseId: string): Promise<ChecklistItemRow[]>
   listFacts(caseId: string): Promise<QaFactInput[]>
+  listIntakeFacts?(caseId: string): Promise<QaIntakeFactInput[]>
   listExistingFindings(caseId: string): Promise<QaFindingRow[]>
   insertFinding(input: QaFindingInsert): Promise<QaFindingRow>
   updateFinding(id: string, patch: QaFindingUpdate): Promise<QaFindingRow>
@@ -51,12 +56,16 @@ function countSeverity(
 export async function runCaseQa(
   params: RunCaseQaParams
 ): Promise<QaRunSummary> {
-  const [documents, checklistItems, facts, existing] = await Promise.all([
-    params.store.listDocuments(params.caseId),
-    params.store.listChecklistItems(params.caseId),
-    params.store.listFacts(params.caseId),
-    params.store.listExistingFindings(params.caseId),
-  ])
+  const [documents, checklistItems, facts, existing, intakeFacts] =
+    await Promise.all([
+      params.store.listDocuments(params.caseId),
+      params.store.listChecklistItems(params.caseId),
+      params.store.listFacts(params.caseId),
+      params.store.listExistingFindings(params.caseId),
+      params.store.listIntakeFacts !== undefined
+        ? params.store.listIntakeFacts(params.caseId)
+        : Promise.resolve([]),
+    ])
 
   const drafts = buildQaFindings({
     now: params.now ?? new Date(),
@@ -77,6 +86,7 @@ export async function runCaseQa(
       status: item.status,
     })),
     facts,
+    intakeFacts,
   })
 
   const existingByFingerprint = new Map(

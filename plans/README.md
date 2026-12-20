@@ -92,3 +92,5 @@ plans/evidence/
 | [`../docs/superpowers/specs/2026-12-20-client-document-desk.md`](../docs/superpowers/specs/2026-12-20-client-document-desk.md) | Product direction and safety boundaries for the Client Document Desk |
 | [`../docs/superpowers/plans/2026-12-20-client-document-desk.md`](../docs/superpowers/plans/2026-12-20-client-document-desk.md) | Phase-by-phase plan for checklist collection, secure client upload links, file preparation, QA, and pilot hardening |
 | [`evidence/phase-08-preparation-qa-reminders-gate.md`](./evidence/phase-08-preparation-qa-reminders-gate.md) | Verification gate for deterministic preparation, packet QA, reminders, rate limiting, and plan caps |
+| [`../docs/superpowers/specs/2026-12-20-ai-intake-playbooks.md`](../docs/superpowers/specs/2026-12-20-ai-intake-playbooks.md) | AI-guided intake and versioned playbook engine design |
+| [`../docs/superpowers/plans/2026-12-20-ai-intake-playbooks.md`](../docs/superpowers/plans/2026-12-20-ai-intake-playbooks.md) | Phase-by-phase implementation plan for intake playbooks, public interview, AI summary, and answer-to-document QA |
