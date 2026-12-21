@@ -1,19 +1,19 @@
-# IdentityGraph — Project Overview
+# SideEye — Project Overview
 
 **Document status:** Hackathon project brief  
 **Version:** 1.0  
 **Prepared:** 16 December 2026  
-**Project:** IdentityGraph  
+**Project:** SideEye  
 **Category:** Immigration operations / identity evidence reconciliation  
 **Hackathon context:** Fireworks Ultra Fast Buildathon — Indie × Open-weight-only (confirm the current official rules before submission)
 
-> **One-line description:** IdentityGraph helps immigration caseworkers reconcile inconsistent identity information across a document packet by producing ranked, evidence-linked match hypotheses and a human-reviewable identity evidence graph.
+> **One-line description:** SideEye helps immigration caseworkers reconcile inconsistent identity information across a document packet by producing ranked, evidence-linked match hypotheses and a human-reviewable identity evidence graph.
 
 ## 1. Executive summary
 
 Immigration case files may contain multiple records for the same person, but identity details can vary across documents. Names may be transliterated differently or written in a different order; dates may use different calendar systems or formats; records may be incomplete; and family relationships may be described inconsistently.
 
-IdentityGraph is an **identity evidence reconciliation engine**, not an immigration chatbot, document-management system, identity-verification service, or legal decision-maker. It processes a small packet of documents, extracts identity mentions and their source evidence, normalizes supported values, compares candidate records, highlights agreements and conflicts, and presents ranked hypotheses for a human reviewer.
+SideEye is an **identity evidence reconciliation engine**, not an immigration chatbot, document-management system, identity-verification service, or legal decision-maker. It processes a small packet of documents, extracts identity mentions and their source evidence, normalizes supported values, compares candidate records, highlights agreements and conflicts, and presents ranked hypotheses for a human reviewer.
 
 The system never silently merges people or declares that a person's identity has been verified. A caseworker remains responsible for accepting, rejecting, or leaving a proposed relationship unresolved.
 
@@ -35,9 +35,9 @@ Urban Institute research on legal service providers assisting Afghan evacuees re
 
 - [Urban Institute — Navigating the Immigration System: Legal Service Providers Share Their Experience Assisting Afghan Evacuees (March 2024)](https://www.urban.org/sites/default/files/2024-03/Navigating%20the%20Immigration%20System.pdf)
 
-The space is not empty. Products such as [DocketWise](https://www.g2.com/products/8am-docketwise/reviews), [LollyLaw](https://www.g2.com/products/lollylaw/reviews), [ParaLeagle](https://paraleagle.ai/how-it-works), and [InceptionAI](https://inceptionai.co/ai-immigration-case-prep-automation/) address parts of immigration case management, document extraction, consistency checking, or packet preparation. IdentityGraph must therefore differentiate on **reconciliation under inconsistency**, not generic document extraction or case management.
+The space is not empty. Products such as [DocketWise](https://www.g2.com/products/8am-docketwise/reviews), [LollyLaw](https://www.g2.com/products/lollylaw/reviews), [ParaLeagle](https://paraleagle.ai/how-it-works), and [InceptionAI](https://inceptionai.co/ai-immigration-case-prep-automation/) address parts of immigration case management, document extraction, consistency checking, or packet preparation. SideEye must therefore differentiate on **reconciliation under inconsistency**, not generic document extraction or case management.
 
-These sources establish a credible problem area, not proof of demand for IdentityGraph. Customer discovery with caseworkers and legal-service providers remains necessary.
+These sources establish a credible problem area, not proof of demand for SideEye. Customer discovery with caseworkers and legal-service providers remains necessary.
 
 ## 3. Product vision and positioning
 
@@ -45,7 +45,7 @@ These sources establish a credible problem area, not proof of demand for Identit
 
 **An evidence-first identity reconciliation workspace for immigration caseworkers.**
 
-IdentityGraph helps a reviewer inspect possible links between identity mentions across records, understand why records may or may not match, and resolve discrepancies with source evidence in view.
+SideEye helps a reviewer inspect possible links between identity mentions across records, understand why records may or may not match, and resolve discrepancies with source evidence in view.
 
 ### Product promise
 
@@ -57,7 +57,7 @@ Turn a messy packet of identity records into a reviewable map of:
 4. The original source for every extracted fact.
 5. Human decisions and the reasons for those decisions.
 
-### What IdentityGraph is not
+### What SideEye is not
 
 - It does not verify a person's real-world identity.
 - It does not determine immigration eligibility or provide legal advice.
@@ -98,7 +98,7 @@ A reviewer creates a demo case and uploads a small packet of approximately 6–1
 
 ## 6. What makes the project meaningfully AI-native
 
-IdentityGraph uses open-weight models for tasks where language understanding is genuinely useful:
+SideEye uses open-weight models for tasks where language understanding is genuinely useful:
 
 - Extracting identity mentions from varied document layouts and wording.
 - Interpreting name order, transliteration variants, aliases, and ambiguous field labels.
@@ -127,7 +127,7 @@ Use a fictional case with eight synthetic records:
 
 The dataset must include a human-authored answer key identifying true same-person links, definite non-matches, and deliberately unresolved cases. The answer key is for testing and demo narration; it must not be given to the model as input.
 
-The demonstration should show that IdentityGraph can:
+The demonstration should show that SideEye can:
 
 - Process the packet concurrently.
 - Find plausible links despite name-order and transliteration differences.
@@ -213,7 +213,7 @@ The project is successful for the hackathon if it demonstrates all of the follow
 
 ## 12. Suggested project pitch
 
-> Immigration case files often contain conflicting names, dates, and identity details across different documents. Existing extraction tools can collect those facts, but caseworkers still have to reconcile them. IdentityGraph uses open-weight AI to identify candidate relationships and explain inconsistencies, while deterministic checks preserve source evidence and a human reviewer remains in control. It turns a messy packet into an auditable identity evidence graph—without pretending to verify identity or make legal decisions.
+> Immigration case files often contain conflicting names, dates, and identity details across different documents. Existing extraction tools can collect those facts, but caseworkers still have to reconcile them. SideEye uses open-weight AI to identify candidate relationships and explain inconsistencies, while deterministic checks preserve source evidence and a human reviewer remains in control. It turns a messy packet into an auditable identity evidence graph—without pretending to verify identity or make legal decisions.
 
 ## 13. Open questions before production
 

@@ -67,7 +67,7 @@ state persists → export JSON downloads → delete case works.
 
 ### 3.4 README.md (rewrite)
 
-Sections: what IdentityGraph is / is not; features; architecture diagram;
+Sections: what SideEye is / is not; features; architecture diagram;
 data flow; stack + pinned model; setup (env table, Supabase migration, auth
 settings, `pnpm install`, `pnpm dev`); scripts (`test`, `e2e`, `eval`, `bench`,
 `fixtures:generate`); demo walkthrough + `plans/demo-script.md` link; evaluation

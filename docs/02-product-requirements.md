@@ -1,14 +1,14 @@
-# IdentityGraph — Product Requirements Document (PRD)
+# SideEye — Product Requirements Document (PRD)
 
 **Document status:** Hackathon MVP specification  
 **Version:** 1.0  
 **Prepared:** 16 December 2026  
-**Owner:** IdentityGraph project team  
+**Owner:** SideEye project team  
 **Related:** [Project Overview](./01-project-overview.md) · [Technical Design](./03-technical-design.md)
 
 ## 1. Product summary
 
-IdentityGraph is an evidence-first identity reconciliation workspace for immigration caseworkers. It analyzes a small packet of documents, extracts identity mentions and source evidence, normalizes supported values, ranks candidate relationships, surfaces contradictions, and lets a human reviewer accept, reject, or defer each candidate link.
+SideEye is an evidence-first identity reconciliation workspace for immigration caseworkers. It analyzes a small packet of documents, extracts identity mentions and source evidence, normalizes supported values, ranks candidate relationships, surfaces contradictions, and lets a human reviewer accept, reject, or defer each candidate link.
 
 The hackathon MVP uses synthetic data only. It is a decision-support prototype, not an identity-verification service or legal product.
 
@@ -64,11 +64,11 @@ Configures the selected open-weight model, allowed document formats, processing 
 
 ## 5. Primary user journey
 
-1. User opens IdentityGraph and creates a new case.
+1. User opens SideEye and creates a new case.
 2. User uploads 6–12 synthetic documents.
 3. User reviews the document list and starts analysis.
-4. IdentityGraph processes documents concurrently and displays per-document progress.
-5. IdentityGraph shows extracted identity mentions and their source references.
+4. SideEye processes documents concurrently and displays per-document progress.
+5. SideEye shows extracted identity mentions and their source references.
 6. The reconciliation engine generates candidate links and attribute comparisons.
 7. User opens the evidence graph and selects a candidate link.
 8. A detail panel shows supporting evidence, conflicts, missing values, normalization notes, and the original source.

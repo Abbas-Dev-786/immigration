@@ -42,7 +42,7 @@ export async function GET(
     ]);
 
     const exportedAt = new Date().toISOString();
-    const filenameBase = `identitygraph-case-${caseId.slice(0, 8)}`;
+    const filenameBase = `sideeye-case-${caseId.slice(0, 8)}`;
 
     if (format === "md") {
       const markdown = renderCaseMarkdown({

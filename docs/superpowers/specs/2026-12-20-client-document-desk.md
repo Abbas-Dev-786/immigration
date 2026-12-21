@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-20  
 **Status:** Approved direction for implementation  
-**Working name:** IdentityGraph Document Desk (rename later after customer validation)
+**Working name:** SideEye Document Desk (rename later after customer validation)
 
 ## 1. Product direction
 
@@ -54,4 +54,4 @@ Checklist statuses: `missing`, `received`, `needs_review`, `approved`.
 - Email or WhatsApp reminder delivery.
 - Billing.
 - Custom domains or agency branding.
-- Changes to the existing IdentityGraph reconciliation/courtroom workflow; it remains available but secondary.
+- Changes to the existing SideEye reconciliation/courtroom workflow; it remains available but secondary.

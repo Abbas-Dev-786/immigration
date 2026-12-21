@@ -302,7 +302,7 @@ export function renderProofPackMarkdown(input: ProofPackInput): string {
   )
 
   const lines: string[] = []
-  lines.push("# IdentityGraph proof pack", "")
+  lines.push("# SideEye proof pack", "")
   lines.push(`Exported at: ${inline(input.exportedAt)}`, "")
   lines.push("**Audit artifact — not a legal filing.**", "")
   lines.push("- Human reviewer is the only decision-maker.")

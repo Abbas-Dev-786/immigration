@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generates the eight synthetic fixture files for the IdentityGraph demo case.
+// Generates the eight synthetic fixture files for the SideEye demo case.
 //
 // Sources live in fixtures/synthetic-case/source/*.txt (human-editable).
 // Outputs are written to fixtures/synthetic-case/files/ and are committed so

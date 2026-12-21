@@ -273,7 +273,7 @@ describe("renderProofPackMarkdown", () => {
   it("includes the source-to-audit chain and filing boundary", () => {
     const markdown = renderProofPackMarkdown(input())
 
-    expect(markdown).toContain("# IdentityGraph proof pack")
+    expect(markdown).toContain("# SideEye proof pack")
     expect(markdown).toContain("Audit artifact — not a legal filing")
     expect(markdown).toContain("Case metadata")
     expect(markdown).toContain("Synthetic immigration demo")

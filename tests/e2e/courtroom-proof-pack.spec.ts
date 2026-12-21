@@ -197,7 +197,7 @@ test("reviewer cross-examines, rejects, and downloads a proof pack", async ({
   await page.getByRole("menuitem", { name: "Proof pack Markdown" }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toMatch(
-    /^identitygraph-proof-pack-[0-9a-f-]{8}\.md$/
+    /^sideeye-proof-pack-[0-9a-f-]{8}\.md$/
   )
 
   const downloadPath = await download.path()
@@ -205,7 +205,7 @@ test("reviewer cross-examines, rejects, and downloads a proof pack", async ({
     throw new Error("The proof-pack download did not produce a file.")
   }
   const proofPack = await readFile(downloadPath, "utf8")
-  expect(proofPack).toContain("# IdentityGraph proof pack")
+  expect(proofPack).toContain("# SideEye proof pack")
   expect(proofPack).toContain("Adversarial review")
   expect(proofPack).toContain(`— status: ${crossExaminationStatus}`)
   if (crossExaminationReason !== null) {

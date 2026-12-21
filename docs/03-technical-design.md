@@ -1,4 +1,4 @@
-# IdentityGraph — Technical Design Document (TDD)
+# SideEye — Technical Design Document (TDD)
 
 **Document status:** Hackathon implementation design  
 **Version:** 1.0  
@@ -7,7 +7,7 @@
 
 ## 1. Purpose
 
-This document describes a buildable architecture for the IdentityGraph hackathon MVP. It covers document ingestion, open-weight model inference through Fireworks Nexus, deterministic normalization, candidate matching, evidence-linked explanations, graph presentation, human review, persistence, testing, and operational safeguards.
+This document describes a buildable architecture for the SideEye hackathon MVP. It covers document ingestion, open-weight model inference through Fireworks Nexus, deterministic normalization, candidate matching, evidence-linked explanations, graph presentation, human review, persistence, testing, and operational safeguards.
 
 The system is a synthetic-data decision-support prototype. It does not verify identity, determine legal status, make immigration decisions, or automatically merge records.
 
@@ -785,7 +785,7 @@ A two-minute demonstration can follow this sequence:
 4. **Reconciliation (30 seconds):** Show a candidate link with transliteration/date evidence and the exact source excerpts.
 5. **Safety (20 seconds):** Show the lookalike record with conflicts and reject or defer it instead of silently merging.
 6. **Auditability (15 seconds):** Show the review event and source-linked evidence graph.
-7. **Close (5 seconds):** “IdentityGraph turns inconsistent records into reviewable evidence—not automated identity decisions.”
+7. **Close (5 seconds):** “SideEye turns inconsistent records into reviewable evidence—not automated identity decisions.”
 
 ## 19. Build risks and scope controls
 
@@ -830,7 +830,7 @@ Recommended explanation system instruction:
 ## Appendix B — Suggested repository layout
 
 ```text
-identitygraph/
+sideeye/
 ├── app/
 │   ├── (dashboard)/
 │   │   ├── cases/

@@ -1,7 +1,7 @@
 # Phase 6 — Security Review
 
 **Date:** 17 December 2026
-**Scope:** IdentityGraph hackathon MVP (Next.js 16 app, Supabase Postgres/Auth/Storage, Fireworks Nexus inference)
+**Scope:** SideEye hackathon MVP (Next.js 16 app, Supabase Postgres/Auth/Storage, Fireworks Nexus inference)
 **Method:** manual review against the Phase 6 checklist + Supabase skill security checklist + OWASP-style threat pass (BOLA/IDOR, auth/session, secrets, uploads, injection, SSRF, abuse/cost, logging, data handling, headers, RLS). Sandbox cannot reach the live project, so Supabase advisor output and built-bundle greps remain user-run (see §4).
 
 **Threat model in one line:** the app handles synthetic data only; the realistic adversaries for the demo are an unauthenticated visitor, a signed-in user trying to read/modify another user's case, a malicious uploader, and cost abuse via repeated model runs.

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogOutIcon, ScaleIcon, ShieldAlertIcon } from "lucide-react";
+import { EyeIcon, LogOutIcon, ShieldAlertIcon } from "lucide-react";
 
 import { signOutAction } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ export function AppShell({ user, children }: AppShellProps) {
         <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <Link href="/cases" className="flex items-center gap-2 font-semibold tracking-tight">
-              <ScaleIcon className="size-5 text-primary" aria-hidden="true" />
+              <EyeIcon className="size-5 text-primary" aria-hidden="true" />
               {APP_NAME}
             </Link>
             <nav aria-label="Primary">

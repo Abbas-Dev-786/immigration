@@ -7,8 +7,9 @@
  * configuration changes.
  */
 
-export const APP_NAME = "IdentityGraph" as const
-export const APP_TAGLINE = "Evidence-first identity reconciliation" as const
+export const APP_NAME = "SideEye" as const
+export const APP_TAGLINE =
+  "Every claim gets a side-eye. Evidence-first immigration case preparation and review." as const
 
 export const SYNTHETIC_DATA_BANNER =
   "Synthetic data demo — do not upload real client records" as const

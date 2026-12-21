@@ -2,7 +2,7 @@
 
 **Status:** Proposed for approval  
 **Date:** 2026-12-18  
-**Project:** IdentityGraph  
+**Project:** SideEye  
 **Scope:** Case workspace UI/UX redesign
 
 ---
@@ -17,7 +17,7 @@ Replace the current three-column, card-heavy workspace with a **two-pane product
 4. Record a human decision.
 5. Export an audit artifact.
 
-The redesign should make IdentityGraph feel like a professional immigration review tool, not a debug console.
+The redesign should make SideEye feel like a professional immigration review tool, not a debug console.
 
 ---
 
