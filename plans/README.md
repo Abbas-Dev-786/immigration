@@ -1,6 +1,6 @@
-# IdentityGraph — Implementation Plans
+# SideEye — Implementation Plans
 
-This folder is the execution blueprint for building the IdentityGraph hackathon
+This folder is the execution blueprint for building the SideEye hackathon
 MVP from the current scaffold to a deployed, demo-ready, submission-ready
 product. It is derived from the three planning documents in `docs/`, the
 human-authored ground truth in `fixtures/answer-key.json`, the current

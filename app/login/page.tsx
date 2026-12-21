@@ -25,7 +25,7 @@ export default async function LoginPage({
       description="Access your synthetic case workspace."
       footer={
         <>
-          New to IdentityGraph?{" "}
+          New to SideEye?{" "}
           <Link href="/signup" className="font-medium text-foreground underline underline-offset-4">
             Create an account
           </Link>

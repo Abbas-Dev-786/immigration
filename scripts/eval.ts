@@ -1,5 +1,5 @@
 /**
- * IdentityGraph evaluation against the human-authored answer key (Phase 5 gate).
+ * SideEye evaluation against the human-authored answer key (Phase 5 gate).
  *
  * Usage: pnpm eval
  *
@@ -64,7 +64,7 @@ async function main(): Promise<void> {
   const extractions = new Map<string, ValidatedExtraction>();
   const perDocument: PerDocumentResult[] = [];
 
-  console.log(`IdentityGraph evaluation — model ${env.FIREWORKS_MODEL_ID}\n`);
+  console.log(`SideEye evaluation — model ${env.FIREWORKS_MODEL_ID}\n`);
 
   for (const fixture of DEMO_FIXTURE_FILES) {
     const documentStartedAt = Date.now();

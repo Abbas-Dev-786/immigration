@@ -1,4 +1,4 @@
-# IdentityGraph — Master Implementation Plan
+# SideEye — Master Implementation Plan
 
 **Version:** 1.0
 **Created:** 16 December 2026 (IST)
@@ -10,7 +10,7 @@
 
 ## 1. What we are building (one page)
 
-**IdentityGraph** is an evidence-first identity reconciliation workspace for
+**SideEye** is an evidence-first identity reconciliation workspace for
 immigration caseworkers, built as the hackathon MVP for the Fireworks Ultra Fast
 Buildathon (Indie track, Fireworks-hosted open-weight-only model option).
 

@@ -522,7 +522,7 @@ function CandidateInspectorContent({
         </InspectorSection>
 
         <p className="pt-4 text-[11px] leading-relaxed text-muted-foreground">
-          Links are provisional hypotheses until reviewed. IdentityGraph does
+          Links are provisional hypotheses until reviewed. SideEye does
           not verify identity or make legal determinations.
         </p>
       </CardContent>

@@ -290,7 +290,7 @@ test("judge story: follow-ups → grounded Q&A → Evidence Lens → Red Team �
     .click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toMatch(
-    /^identitygraph-review-packet-[0-9a-f-]{8}\.zip$/
+    /^sideeye-review-packet-[0-9a-f-]{8}\.zip$/
   )
   const downloadPath = await download.path()
   if (downloadPath === null) throw new Error("Review packet ZIP had no path")

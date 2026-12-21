@@ -2,14 +2,14 @@
 
 **Status:** Approved for implementation planning  
 **Date:** 2026-12-17  
-**Project:** IdentityGraph  
+**Project:** SideEye  
 **Track:** Fireworks Ultra Fast Buildathon — Indie / Open-weight-only
 
 ---
 
 ## 1. Why this feature exists
 
-IdentityGraph already solves a hard, real problem: it turns inconsistent immigration records into a reviewable identity evidence graph. That is valuable, but it still reads like a careful internal tool.
+SideEye already solves a hard, real problem: it turns inconsistent immigration records into a reviewable identity evidence graph. That is valuable, but it still reads like a careful internal tool.
 
 To win the hackathon, the product needs one unmistakable “this is possible now” moment that judges can feel in the first two minutes.
 
@@ -18,7 +18,7 @@ This design adds two tightly coupled capabilities:
 1. **Adversarial Identity Courtroom** — two AI agents argue for and against a candidate identity match before a human reviewer decides.
 2. **Filing-Grade Proof Pack** — a portable export that shows the full chain from source document → extracted fact → normalized comparison → adversarial review → human decision → audit trail.
 
-Together they turn IdentityGraph from “a reconciliation workspace” into “a courtroom for identity claims with a filing-ready evidence pack.”
+Together they turn SideEye from “a reconciliation workspace” into “a courtroom for identity claims with a filing-ready evidence pack.”
 
 ---
 

@@ -100,7 +100,7 @@ describe("GET /api/cases/:id/review-packet", () => {
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toBe("application/zip")
     expect(response.headers.get("content-disposition")).toContain(
-      'attachment; filename="identitygraph-review-packet-case-1.z'
+      'attachment; filename="sideeye-review-packet-case-1.z'
     )
     expect(response.headers.get("x-review-packet-files")).toBe("1")
     expect(response.headers.get("x-review-packet-warnings")).toBe("0")

@@ -80,7 +80,7 @@ secret-key client after `getClaims()` verification.
 - `app/layout.tsx` — keep existing fonts/ThemeProvider; add `Toaster` from
   `components/ui/toast.tsx` (base-ui toast manager — **not** sonner).
 - `app/(app)/layout.tsx` — server component: `requireUser()`; renders
-  `components/app-shell.tsx` (top bar: brand "IdentityGraph", nav Cases,
+  `components/app-shell.tsx` (top bar: brand "SideEye", nav Cases,
   user email, sign-out form button; persistent synthetic-data banner:
   **"Synthetic data demo — do not upload real client records"**).
 - `app/(app)/cases/page.tsx` — server component: list cases via SSR client;

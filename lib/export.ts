@@ -39,7 +39,7 @@ export interface CaseExportInput {
 export function renderCaseMarkdown(input: CaseExportInput): string {
   const lines: string[] = [];
 
-  lines.push(`# IdentityGraph export — ${input.caseRow.title}`, "");
+  lines.push(`# SideEye export — ${input.caseRow.title}`, "");
   lines.push(`Exported at ${input.exportedAt}. Synthetic data only.`, "");
   lines.push(
     "> Candidate links are provisional hypotheses for human review — they are not verified identities and no records are merged automatically.",

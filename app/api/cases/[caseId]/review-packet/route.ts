@@ -104,7 +104,7 @@ export async function GET(
       warnings,
     })
 
-    const filename = `identitygraph-review-packet-${caseId.slice(0, 8)}.zip`
+    const filename = `sideeye-review-packet-${caseId.slice(0, 8)}.zip`
     return new NextResponse(Buffer.from(packet.zip), {
       headers: {
         "Content-Type": "application/zip",

@@ -726,7 +726,7 @@ Expected: `FAIL` because the proof pack is not implemented.
 
 The Markdown export must include:
 
-- `# IdentityGraph proof pack`
+- `# SideEye proof pack`
 - Case metadata
 - Source documents
 - Fact ledger with raw and normalized values
@@ -913,7 +913,7 @@ test("reviewer cross-examines and exports a proof pack", async ({ page }) => {
   await expect(page.getByText("Prosecutor")).toBeVisible();
   await page.getByRole("button", { name: "Reject" }).first().click();
   await page.getByRole("button", { name: "Export proof pack" }).click();
-  await expect(page.getByText("IdentityGraph proof pack")).toBeVisible();
+  await expect(page.getByText("SideEye proof pack")).toBeVisible();
 });
 ```
 

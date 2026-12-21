@@ -265,17 +265,17 @@ beforeEach(() => {
 
 describe("GET /api/cases/:id/proof-pack", () => {
   it("returns markdown for the case owner", async () => {
-    renderProofPackMarkdownMock.mockReturnValue("# IdentityGraph proof pack")
+    renderProofPackMarkdownMock.mockReturnValue("# SideEye proof pack")
 
     const response = await GET(request("md"), CONTEXT)
 
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toContain("text/markdown")
     expect(response.headers.get("content-disposition")).toBe(
-      'attachment; filename="identitygraph-proof-pack-case-1.md"'
+      'attachment; filename="sideeye-proof-pack-case-1.md"'
     )
     expect(response.headers.get("cache-control")).toBe("no-store")
-    await expect(response.text()).resolves.toBe("# IdentityGraph proof pack")
+    await expect(response.text()).resolves.toBe("# SideEye proof pack")
     expect(listDocumentsMock).toHaveBeenCalledWith(SUPABASE, "case-1")
     expect(listCaseMentionsWithFactsMock).toHaveBeenCalledWith(
       SUPABASE,
@@ -307,7 +307,7 @@ describe("GET /api/cases/:id/proof-pack", () => {
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toContain("application/json")
     expect(response.headers.get("content-disposition")).toBe(
-      'attachment; filename="identitygraph-proof-pack-case-1.json"'
+      'attachment; filename="sideeye-proof-pack-case-1.json"'
     )
     expect(response.headers.get("cache-control")).toBe("no-store")
     await expect(response.json()).resolves.toEqual({

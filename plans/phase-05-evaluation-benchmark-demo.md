@@ -94,7 +94,7 @@ point at, and spoken lines:
 | 0:50–1:20 | Reconciliation | D1–D2 candidate detail | Transliteration + calendar conversion + quotes + ranking breakdown |
 | 1:20–1:40 | Safety | D1–D7 lookalike → Reject; D5–D8 → Defer | "Name similarity isn't identity; conflict surfaced, human decides." |
 | 1:40–1:55 | Auditability | Audit timeline + run history + benchmark panel | Decisions with actor + timestamp; sequential vs concurrent timings |
-| 1:55–2:00 | Close | — | "IdentityGraph turns inconsistent records into reviewable evidence — not automated identity decisions." |
+| 1:55–2:00 | Close | — | "SideEye turns inconsistent records into reviewable evidence — not automated identity decisions." |
 
 Include a fallback plan: if live model latency spikes, pre-load the already
 processed demo case; never fake results.

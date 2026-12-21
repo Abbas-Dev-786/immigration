@@ -1,13 +1,13 @@
-# IdentityGraph
+# SideEye
 
-### Evidence-first immigration case preparation & review workspace
+### Every claim gets a side-eye.
 
-> **From messy client files to a citation-checked review packet — with the consultant in control.**
+> **Evidence-first immigration case preparation & review — from messy client files to a citation-checked review packet, with the consultant in control.**
 
-IdentityGraph is a B2B workflow, document-preparation, and verification platform for small immigration consultancies. It turns fragmented client intake answers and document packets into a traceable evidence workspace: clients submit information through secure links, AI sorts and extracts facts, deterministic rules catch inconsistencies, every AI answer is citation-validated, and the consultant reviews, challenges, and exports the packet.
+SideEye is a B2B workflow, document-preparation, and verification platform for small immigration consultancies. It turns fragmented client intake answers and document packets into a traceable evidence workspace: clients submit information through secure links, AI sorts and extracts facts, deterministic rules catch inconsistencies, every AI answer is citation-validated, and the consultant reviews, challenges, and exports the packet.
 
 **Synthetic data demo — do not upload real client records.**
-This hackathon MVP intentionally enforces synthetic-only cases. IdentityGraph is not legal advice, not an eligibility decision, not an approval prediction, and never submits anything to a government authority.
+This hackathon MVP intentionally enforces synthetic-only cases. SideEye is not legal advice, not an eligibility decision, not an approval prediction, and never submits anything to a government authority.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.4.6-black)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19.3.1-149ECA)](https://react.dev/)
@@ -89,7 +89,7 @@ Existing generic chat tools produce prose. Existing document portals collect fil
 
 ## The solution
 
-IdentityGraph is an **evidence-first review cockpit** built for the consultant workflow:
+SideEye is an **evidence-first review cockpit** built for the consultant workflow:
 
 1. **Collect** — share expiring, token-hashed intake and upload links; clients need no account.
 2. **Sort** — Smart Sorter reads mixed uploads and suggests the right checklist slot before anything is stored.
@@ -167,7 +167,7 @@ flowchart LR
 | **0:55–1:25** | Open **Evidence Matrix**, then click the passport **Full name** cell | Intake says `Asha Verma`; passport extraction says `RAHIMI MARYAM`. The **Evidence Lens** shows both values, the page-1 source quote, method, and `Conflict` status. |
 | **1:25–1:55** | Ask the Case: “Which required checklist items are still missing?” | Grounded answer citing checklist sources; then ask an unsupported question to show **Insufficient evidence** instead of a guess. |
 | **1:55–2:25** | Run **Pre-submission Red Team** | Advocate cites approved/received checklist items and closed QA findings; Challenger cites missing/needs-review items and open QA findings. If the model cites an unsupported source, the UI shows **Citations rejected** — never uncited AI arguments. |
-| **2:25–2:50** | Click **Review packet ZIP** | Downloads `identitygraph-review-packet-*.zip` containing the original/prepared document copies, intake brief, QA report, preparation manifest, audit trail, optional Red Team report, and `manifest.json` with SHA-256 hashes and warnings. |
+| **2:25–2:50** | Click **Review packet ZIP** | Downloads `sideeye-review-packet-*.zip` containing the original/prepared document copies, intake brief, QA report, preparation manifest, audit trail, optional Red Team report, and `manifest.json` with SHA-256 hashes and warnings. |
 | **2:50–3:00** | Open **AI trust & telemetry** and **Document reuse alerts** | Pinned model alignment, tokens, retries, QA resolution, intake status, run history, guardrails, and same-owner cross-case fingerprint reuse alerts. |
 
 ### Optional 8-minute deep dive
@@ -340,7 +340,7 @@ Eight fictional records in `fixtures/synthetic-case/files/` intentionally includ
 **Packet structure**
 
 ```text
-identitygraph-review-packet-<case>.zip
+sideeye-review-packet-<case>.zip
 └── review-packet/
     ├── README.md
     ├── manifest.json
@@ -1062,5 +1062,5 @@ plans/evidence/                Evaluation, benchmark, QA, security, and gate rep
 ---
 
 <p align="center">
-  <strong>IdentityGraph</strong> — evidence first, citations always, human in control.
+  <strong>SideEye</strong> — evidence first, citations always, human in control.
 </p>

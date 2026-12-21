@@ -4,7 +4,7 @@
   "note": "Human-authored ground truth for evaluation and demo narration only. Never send this file to any model and never load it into the application runtime. All persons, numbers, and dates are fictional.",
   "case": {
     "title": "Synthetic Demo Case — Maryam Rahimi",
-    "description": "Eight fictional records for the IdentityGraph hackathon demo: one person described inconsistently across seven records, one lookalike person in a second passport extract, and one contradictory relationship claim.",
+    "description": "Eight fictional records for the SideEye hackathon demo: one person described inconsistently across seven records, one lookalike person in a second passport extract, and one contradictory relationship claim.",
     "is_synthetic": true
   },
   "fictional_persons": {

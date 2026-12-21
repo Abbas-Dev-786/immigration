@@ -81,7 +81,7 @@ export async function GET(
       exportedAt,
     }
     const proofPack = buildProofPack(input)
-    const filenameBase = `identitygraph-proof-pack-${caseId.slice(0, 8)}`
+    const filenameBase = `sideeye-proof-pack-${caseId.slice(0, 8)}`
 
     if (format === "md") {
       return new NextResponse(renderProofPackMarkdown(input), {
